@@ -3,35 +3,29 @@
 Transparent, always-on-top crafting overlay for **Black Desert Online**:
 search **7,978 real recipes** (BDOCodex) and track your gathering materials.
 
-## Run
+## ⚡ Fast install (Windows x64 — one file, nothing else to install)
 
-Double-click **`Start BDO Overlay.bat`** (or `npm start`).
+**▶ [Download `BDO-Self-Compagnon.exe`](https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases/latest/download/BDO-Self-Compagnon.exe)** — always the latest build (95 MB, single file, no setup wizard, no Node.js).
 
-> The overlay appears top-right. Set BDO to **Windowed** or **Borderless Windowed**
-> (Display settings in-game) — exclusive fullscreen blocks all overlays.
+1. Click the link → the `.exe` downloads right away. (Versioned files are on the [**Releases page**](https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases).)
+2. Double-click it. If Windows shows *"Windows protected your PC"* → **More info → Run anyway** (the exe isn't code-signed).
+3. The overlay opens top-right (radial wheel, tray icon, `BDO Self Compagnon` in the tray menu). Nothing else to install — the whole app, the 7,978-recipe library and the grind catalog are inside that one file.
+4. **Updates:** inside the overlay press **⚙ → ⟳ Update**. It reads the manifest from GitHub Releases, downloads the new `.exe`, checks its sha256, swaps itself after exit and relaunches on the new version. Or just use the download link above again — it always gives the newest build.
+
+> Set BDO to **Windowed** or **Borderless Windowed** (Display settings in-game) — exclusive fullscreen blocks all overlays.
+
+### Run from source instead
+
+Double-click **`Start BDO Overlay.bat`** (or `npm start`) in this folder.
 
 ## Move it to another computer
 
-Everything the app needs is inside this folder — **no installer, no Node.js needed** on the new PC
-(Windows x64; the Electron runtime is bundled in `node_modules\electron\dist`).
-
-> **No zip needed:** the folder itself is portable — copy `C:\Users\peter\BDO_Overlay` to a USB
-> drive / network share as-is (about 400 MB) and run `Start BDO Overlay.bat` on the other PC.
-> The zip is only there to make the copy smaller (143 MB).
->
-> **Single file alternative:** `dist\BDO-Crafting-Overlay-2.2.0.exe` (95 MB) is the whole app in
-> one executable — copy that one file to the other PC and double-click it. Rebuild after changes
-> with `npm run dist:exe`. (It shares the same `%APPDATA%\bdo-crafting-overlay` data/settings.)
-
-1. On this PC: **⚙ → ⬇ Export data** → saves `bdo-overlay-data.json` (📦 tracker, ★ favourites,
-   ✎ material edits — everything you personalised).
-2. Copy **`dist\BDO-Crafting-Overlay-portable.zip`** (143 MB) — or the whole `BDO_Overlay` folder — to
-   the new PC. USB, network share, cloud, whatever.
-3. Extract it anywhere (e.g. `C:\Users\<you>\BDO_Overlay`), then double-click
-   **`Start BDO Overlay.bat`**. First launch may show *"Windows protected your PC"* → **More info →
-   Run anyway** (the zip isn't code-signed).
-4. In the overlay: **⚙ → ⬆ Import data** → pick `bdo-overlay-data.json`. Tracker, favourites and
-   edited recipes are back.
+- **Easiest:** download `BDO-Self-Compagnon.exe` on the other PC (link above) and double-click it.
+  Same file, same data — tracker, favourites and settings live in `%APPDATA%\bdo-crafting-overlay`, shared by every copy.
+- **Folder / portable:** copy this folder, or the `BDO-Self-Compagnon-<ver>.zip` asset from a release,
+  and run `Start BDO Overlay.bat` (Windows x64; the Electron runtime is bundled in `node_modules\electron\dist`).
+- **Carry your personal data:** on this PC **⚙ → ⬇ Export data** → `bdo-overlay-data.json`
+  (📦 tracker, ★ favourites, ✎ material edits, craft ×N counts); on the other PC **⚙ → ⬆ Import data**.
 
 Not in the data file (per-PC, cosmetic): window position/size, opacity and the pin state — those
 live in `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`. Copy that file to the same place on

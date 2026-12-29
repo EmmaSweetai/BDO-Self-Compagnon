@@ -351,8 +351,8 @@ app.whenReady().then(async () => {
 
   // ── 📚 Knowledge section in the ⚙ popover ──
   const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), label: !!document.querySelector('#settings .set-sub') && [...document.querySelectorAll('#settings .set-sub')].some(s => /knowledge/i.test(s.textContent)) }; })()`);
-  ok('cogwheel popover has a 📚 Knowledge section (9 collapsible topics)', kb.label && kb.n === 9 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
-  ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
+  ok('cogwheel popover has a 📚 Knowledge section (10 collapsible topics)', kb.label && kb.n === 10 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
+  ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, themes, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'themes', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
   ok('knowledge entries carry real content', kb.bullets >= 20, 'bullets=' + kb.bullets);
   await js(`document.querySelector('#setbtn').click()`);
   await sleep(120);
@@ -362,7 +362,7 @@ app.whenReady().then(async () => {
   ok('expanded knowledge entry stays readable (no horizontal overflow)', await js(`(() => { const s = document.querySelector('#settings'); return s.scrollWidth <= s.clientWidth + 1; })()`));
   const lk = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')].pop(); d.open = true; const rows = d.querySelectorAll('.krow').length; const t = d.textContent; return { rows, wild: /The Wild/.test(t) && /Predation/.test(t) && /Iridescent/.test(t), fortress: /Impregnable Fortress/.test(t), wiki: !!d.querySelector('#kwiki246'), overflow: document.querySelector('#settings').scrollWidth <= document.querySelector('#settings').clientWidth + 1 }; })()`);
   ok('✨ lightstone combinations entry lists the meta combos with stones + effects', lk.rows >= 15 && lk.wild && lk.fortress && lk.wiki && lk.overflow, JSON.stringify(lk));
-  const art = await js(`(() => { const d = document.querySelector('#kbase details:nth-of-type(8)'); d.open = true; const t = d.textContent; return { kabua: /Kabua/.test(t), dehkia: /Dehkia/.test(t), amplified: /Amplified Lightstone/.test(t), fourSlots: /4 slots/.test(t), wiki: !!d.querySelector('#kwiki250') }; })()`);
+  const art = await js(`(() => { const d = document.querySelector('#kbase details:nth-of-type(9)'); d.open = true; const t = d.textContent; return { kabua: /Kabua/.test(t), dehkia: /Dehkia/.test(t), amplified: /Amplified Lightstone/.test(t), fourSlots: /4 slots/.test(t), wiki: !!d.querySelector('#kwiki250') }; })()`);
   ok('🔮 artifacts entry explains slots, types and top-tier artifacts', art.kabua && art.dehkia && art.amplified && art.fourSlots && art.wiki, JSON.stringify(art));
   await js(`document.querySelector('#kwiki246').click()`);
   await sleep(80);
@@ -619,6 +619,9 @@ app.whenReady().then(async () => {
   await js(`applyModeUI('compact')`);
   ok('compact mode hides the panel (only the wheel shows)', await js(`getComputedStyle(document.querySelector('#app')).display === 'none' && getComputedStyle(document.querySelector('#wheel')).display !== 'none'`));
 
+  const hubGeo = await js(`(() => { const r = document.querySelector('#whl-hub').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), iw: innerWidth, ih: innerHeight }; })()`);
+  ok('wheel hub icon is bigger (≥70px) and centred in the window', hubGeo.w >= 70 && hubGeo.w === hubGeo.h && Math.abs(hubGeo.cx - hubGeo.iw / 2) <= 2 && Math.abs(hubGeo.cy - hubGeo.ih / 2) <= 2, JSON.stringify(hubGeo));
+
   lastMode = null;
   await js(`document.querySelector('#wheel .whl[data-act="grind"]').click()`);
   await sleep(300);
@@ -643,6 +646,26 @@ app.whenReady().then(async () => {
   ok('header ◉ button collapses to the radial wheel', (await js(`document.body.dataset.mode`)) === 'compact' && lastMode === 'compact', 'mode=' + lastMode);
   await js(`applyModeUI('panel')`);
 
+  // ── 🎨 themes / skins ──────────────────────────────────────
+  const skReg = await js(`({ ids: SKINS.map(s => s.id).join(','), n: document.querySelectorAll('#skinpick .skinbtn').length })`);
+  ok('three skins registered (dark / light / sweetina) and listed in ⚙ → Theme', skReg.ids === 'dark,light,sweetina' && skReg.n === 3, JSON.stringify(skReg));
+  const skinVars = () => js(`(() => { const cs = getComputedStyle(document.documentElement); return { accent: cs.getPropertyValue('--accent').trim(), bg: cs.getPropertyValue('--bg-rgb').trim(), txt: cs.getPropertyValue('--txt').trim(), attr: document.documentElement.dataset.skin || '' }; })()`);
+  await js(`applySkin('dark')`);
+  const skD = await skinVars();
+  ok('Dark Gold: gold accent #e8b02e on navy', skD.accent === '#e8b02e' && skD.bg === '12,16,25' && skD.txt === '#e9e4d6', JSON.stringify(skD));
+  await js(`applySkin('light')`);
+  const skL = await skinVars();
+  const skLs = await js(`({ on: (document.querySelector('#skinpick .skinbtn.on') || {}).dataset ? document.querySelector('#skinpick .skinbtn.on').dataset.skin : '', stored: localStorage.getItem('bdo.skin'), appBg: getComputedStyle(document.getElementById('app')).backgroundImage })`);
+  ok('Light Paper: dark-gold ink on warm paper, picker highlights it and it persists', skL.accent === '#a86a00' && skL.bg === '247,243,234' && skL.txt === '#1f2430' && skLs.on === 'light' && skLs.stored === 'light' && skLs.appBg.includes('253, 251, 246'), JSON.stringify({ skL, skLs: { on: skLs.on, stored: skLs.stored, bg: skLs.appBg.slice(0, 60) } }));
+  await js(`applySkin('sweetina')`);
+  const skS = await skinVars();
+  ok('Sweetina Twitch: Twitch purple #9146ff on near-black purple', skS.accent === '#9146ff' && skS.bg === '18,12,34' && skS.txt === '#f3ecff', JSON.stringify(skS));
+  await js(`document.querySelector('#skinpick .skinbtn[data-skin="light"]').click()`);
+  await sleep(120);
+  ok('clicking a skin button in ⚙ Theme applies it', (await skinVars()).accent === '#a86a00' && /Light Paper/.test(await js(`document.getElementById('toast').textContent`)));
+  await js(`applySkin('dark')`);
+  await sleep(80);
+
   // ── ✕ hides to the tray, Esc ×2 quits for real ───────────────
   await js(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
   ok('renderer has the quit bridge for Esc ×2 (same path as tray Quit)', (await js(`typeof window.overlay.quit`)) === 'function', 'quit=' + (await js(`typeof window.overlay.quit`)));
@@ -654,6 +677,17 @@ app.whenReady().then(async () => {
   await sleep(120);
   ok('double Esc quits the app for real (not just hides)', hiddenCount === hid0 + 1 && quitCount === quit0 + 1, 'hide=' + hiddenCount + ' quit=' + quitCount);
   ok('✕ tooltip explains it closes to the tray, Esc ×2 quits', await js(`/tray/i.test(document.querySelector('#closebtn').title) && /Esc twice/.test(document.querySelector('#closebtn').title)`));
+
+  // Esc ×2 must also quit while an input is focused (1st Esc clears the search, 2nd quits)
+  const quit1 = quitCount;
+  await js(`(() => { const q = document.querySelector('#q'); q.value = 'steel'; q.focus(); runSearch(); })()`);
+  await sleep(220);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(60);
+  const qCleared = await js(`document.querySelector('#q').value`);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(140);
+  ok('Esc clears the search, the second Esc quits even from the search box', qCleared === '' && quitCount === quit1 + 1, 'cleared=' + JSON.stringify(qCleared) + ' quit=' + (quitCount - quit1));
 
   // ── ⛏ grind tracker ─────────────────────────────────────────
   await js(`switchTab('recipes')`);

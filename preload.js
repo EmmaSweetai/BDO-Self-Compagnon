@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('overlay', {
   setOpacity: (v) => ipcRenderer.send('overlay:setOpacity', v),
   setPinned: (v) => ipcRenderer.send('overlay:setPinned', v),
   setMode: (m) => ipcRenderer.send('overlay:setMode', m),
+  setWheelOpen: (v) => ipcRenderer.send('overlay:wheel', v),
+  hoverDebug: () => ipcRenderer.invoke('overlay:hoverDebug'),
   hide: () => ipcRenderer.send('overlay:hide'),
   quit: () => ipcRenderer.send('overlay:quit'),
   moveBy: (dx, dy) => ipcRenderer.send('overlay:moveBy', dx, dy),

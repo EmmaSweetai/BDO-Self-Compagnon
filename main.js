@@ -10,6 +10,8 @@ let opacity = 1;
 let pinned = true;        // true = always on top (pin)
 let interactive = false;  // current DOM click-through state
 let pollTimer = null;
+const COMPACT_HUB_R = 46; // compact + wheel CLOSED: only the hub circle (76px ⌀ + halo) reacts to the mouse
+let wheelOpen = false;    // compact + wheel OPEN: the whole ring circle reacts (sent by the renderer)
 let mode = 'compact';     // 'compact' = radial wheel, 'panel' = full crafting window
 let tray = null;
 
@@ -100,9 +102,21 @@ function findPython() {
   return null;
 }
 
-// where the app lives on disk: the folder (dev/portable folder) or the folder holding the .exe (packaged)
+// where the app lives on disk: the folder (dev/portable folder) or the folder holding the .exe (packaged).
+// NOTE: an electron-builder "portable" exe unpacks itself into %TEMP% and runs from there, so
+// app.getPath('exe') is the TEMP copy — the real file the user launched is PORTABLE_EXECUTABLE_FILE.
+function launcherExe() {
+  try {
+    if (app.isPackaged) return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  } catch {}
+  return process.execPath;
+}
+
 function appDir() {
-  try { return app.isPackaged ? path.dirname(app.getPath('exe')) : __dirname; } catch { return __dirname; }
+  try {
+    if (!app.isPackaged) return __dirname;
+    return path.dirname(launcherExe());
+  } catch { return __dirname; }
 }
 
 // online manifest URL: env → update-source.json beside the app → update-source.json in userData
@@ -191,7 +205,7 @@ function scheduleApply(zipPath) {
 function scheduleExeApply(newExe, dstName) {
   const DIR = appDir();
   const dst = path.join(DIR, dstName);
-  const oldExe = app.isPackaged ? process.execPath : '';
+  const oldExe = app.isPackaged ? launcherExe() : '';
   const bat = path.join(os.tmpdir(), 'bdo-overlay-exe-update.bat');
   const same = oldExe && path.resolve(oldExe).toLowerCase() === path.resolve(dst).toLowerCase();
   fs.writeFileSync(bat,
@@ -544,6 +558,23 @@ function setInteractive(on) {
   }
 }
 
+// where the cursor counts as "over the overlay":
+//   panel          → the whole window rectangle (minus a 2px border)
+//   compact closed → a small circle around the hub only (the transparent square stays click-through)
+//   compact open   → the full wheel circle
+function hoverHitRadius(b) {
+  return wheelOpen ? Math.min(b.width, b.height) / 2 - 1 : COMPACT_HUB_R;
+}
+
+function hoverTest(pt, b) {
+  if (mode === 'compact') {
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    return Math.hypot(pt.x - cx, pt.y - cy) <= hoverHitRadius(b);
+  }
+  return pt.x >= b.x + 2 && pt.x <= b.x + b.width - 2 &&
+         pt.y >= b.y + 2 && pt.y <= b.y + b.height - 2;
+}
+
 function startHoverPolling() {
   stopHoverPolling();
   pollTimer = setInterval(() => {
@@ -551,17 +582,8 @@ function startHoverPolling() {
     if (locked) { setInteractive(false); return; }
     const pt = screen.getCursorScreenPoint();
     const b = win.getBounds();
-    let inside;
-    if (mode === 'compact') {
-      // circular hit area: the transparent corners of the square stay click-through
-      const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
-      inside = Math.hypot(pt.x - cx, pt.y - cy) <= Math.min(b.width, b.height) / 2 - 1;
-    } else {
-      inside = pt.x >= b.x + 2 && pt.x <= b.x + b.width - 2 &&
-               pt.y >= b.y + 2 && pt.y <= b.y + b.height - 2;
-    }
-    setInteractive(inside);
-  }, 80);
+    setInteractive(hoverTest(pt, b));
+  }, 40);
 }
 
 function stopHoverPolling() {
@@ -706,6 +728,237 @@ ipcMain.handle('market:prices', async (_e, ids) => {
   return out;
 });
 
+// ── 🔌 Twitch chat integration ───────────────────────────────────────────────────────
+// Device-code login (public client, no secret) → IRC over WebSocket (chat:read + chat:edit).
+// Viewer commands:  !price <item>   !recipe <item>   !loot
+// Mod/broadcaster:  !mod theme <dark|light|sweetina> · panel · wheel · pin · opacity <25-100> · lock · unlock · help
+// Settings/token: %APPDATA%\bdo-crafting-overlay\twitch.json
+const TW_SCOPES = 'chat:read chat:edit';
+let TW = { clientId: '', token: '', refresh: '', login: '', userId: '', channel: '', expiresAt: 0 };
+let twSocket = null, twAuth = null, twAsk = null, twAskId = 0, twItemIndex = null, twRecipeCache = null;
+let twState = { state: 'off', userCode: '', url: '', error: '' };
+
+function twPath() { return path.join(app.getPath('userData'), 'twitch.json'); }
+function twLoad() { try { const j = JSON.parse(fs.readFileSync(twPath(), 'utf8')); if (j && typeof j === 'object') Object.assign(TW, j); } catch { /* first run */ } }
+function twSave() { try { fs.writeFileSync(twPath(), JSON.stringify(TW, null, 2)); } catch { /* ignore */ } }
+function twPayload() {
+  return { state: twState.state, login: TW.login, channel: TW.channel || TW.login, clientId: TW.clientId,
+           userCode: twState.userCode, url: twState.url, error: twState.error, hasToken: !!TW.token };
+}
+function twPush(patch) {
+  Object.assign(twState, patch || {});
+  try { if (win && !win.isDestroyed()) win.webContents.send('twitch:status', twPayload()); } catch {}
+  return twPayload();
+}
+async function twPost(url, form) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams(form).toString() });
+  let j = {}; try { j = await r.json(); } catch {}
+  return { status: r.status, ok: r.ok, json: j || {} };
+}
+async function twStartAuth(clientId) {
+  clientId = String(clientId || TW.clientId || '').trim();
+  if (!/^[a-z0-9]{10,40}$/i.test(clientId)) return { ok: false, error: 'Paste the Client ID from dev.twitch.tv (about 30 characters)' };
+  TW.clientId = clientId; twSave();
+  let r;
+  try { r = await twPost('https://id.twitch.tv/oauth2/device', { client_id: clientId, scopes: TW_SCOPES }); }
+  catch (e) { return { ok: false, error: 'Twitch unreachable: ' + String(e.message || e).slice(0, 80) }; }
+  if (!r.ok || !r.json.device_code) return { ok: false, error: (r.json && r.json.message) || ('Twitch refused the request (' + r.status + ')') };
+  const d = r.json;
+  twAuth = { deviceCode: d.device_code, interval: Math.max(2, d.interval || 5), until: Date.now() + (d.expires_in || 1800) * 1000 };
+  twPush({ state: 'pending', userCode: d.user_code, url: d.verification_uri || 'https://www.twitch.tv/activate', error: '' });
+  twPollLoop(twAuth);
+  return { ok: true, userCode: d.user_code, url: d.verification_uri || 'https://www.twitch.tv/activate' };
+}
+async function twPollLoop(a) {
+  while (twAuth === a && Date.now() < a.until) {
+    await new Promise(r => setTimeout(r, a.interval * 1000));
+    if (twAuth !== a) return;
+    let r = { ok: false, json: {} };
+    try {
+      r = await twPost('https://id.twitch.tv/oauth2/token', { client_id: TW.clientId, scopes: TW_SCOPES,
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: a.deviceCode });
+    } catch { continue; }
+    if (r.ok && r.json.access_token) {
+      TW.token = r.json.access_token; TW.refresh = r.json.refresh_token || '';
+      TW.expiresAt = Date.now() + (r.json.expires_in || 0) * 1000;
+      twAuth = null; twSave();
+      twPush({ state: 'connecting', userCode: '', error: '' });
+      await twIdentify();
+      return;
+    }
+    if (/expired|invalid/i.test(String((r.json && r.json.message) || ''))) break;
+  }
+  if (twAuth === a) { twAuth = null; twPush({ state: 'off', userCode: '', error: 'code expired — press Connect again' }); }
+}
+async function twIdentify() {
+  try {
+    const r = await fetch('https://api.twitch.tv/helix/users', { headers: { Authorization: 'Bearer ' + TW.token, 'Client-Id': TW.clientId } });
+    if (!r.ok) { twPush({ state: 'error', error: r.status === 401 ? 'Twitch rejected the token — connect again' : ('Helix ' + r.status) }); return; }
+    const j = await r.json();
+    const u = j && j.data && j.data[0];
+    if (!u) { twPush({ state: 'error', error: 'could not read the Twitch user' }); return; }
+    TW.login = u.login; TW.userId = u.id; twSave();
+    twChatConnect();
+  } catch (e) { twPush({ state: 'error', error: String(e.message || e).slice(0, 100) }); }
+}
+function twChatClose() { try { if (twSocket) { twSocket.onclose = null; twSocket.close(); } } catch {} twSocket = null; }
+function twChatConnect() {
+  twChatClose();
+  if (!TW.token || !TW.login) { twPush({ state: 'off' }); return; }
+  twPush({ state: 'connecting', error: '', userCode: '' });
+  let ws;
+  try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch (e) { twPush({ state: 'error', error: 'WebSocket is unavailable' }); return; }
+  twSocket = ws;
+  ws.onopen = () => {
+    try {
+      ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      ws.send('PASS oauth:' + TW.token);
+      ws.send('NICK ' + TW.login);
+    } catch {}
+  };
+  ws.onmessage = (ev) => {
+    for (const line of String(ev.data || '').split('\r\n')) if (line) twOnLine(ws, line);
+  };
+  ws.onclose = () => { if (twSocket === ws) { twSocket = null; if (twState.state === 'connected') twPush({ state: 'off', error: 'chat disconnected' }); } };
+  ws.onerror = () => { if (twSocket === ws) twPush({ state: 'error', error: 'chat connection failed' }); };
+}
+function twParse(line) {
+  const out = { tags: {}, prefix: '', cmd: '', params: [], trailing: '' };
+  let rest = line;
+  if (rest[0] === '@') {
+    const sp = rest.indexOf(' '); const raw = rest.slice(1, sp); rest = rest.slice(sp + 1);
+    for (const kv of raw.split(';')) { const i = kv.indexOf('='); if (i > 0) out.tags[kv.slice(0, i)] = kv.slice(i + 1); }
+  }
+  if (rest[0] === ':') { const sp = rest.indexOf(' '); out.prefix = rest.slice(1, sp); rest = rest.slice(sp + 1); }
+  const sp = rest.indexOf(' '); out.cmd = sp < 0 ? rest : rest.slice(0, sp);
+  let params = sp < 0 ? '' : rest.slice(sp + 1);
+  const ci = params.indexOf(' :');
+  if (ci >= 0) { out.trailing = params.slice(ci + 2); params = params.slice(0, ci); }
+  out.params = params.split(' ').filter(Boolean);
+  return out;
+}
+function twSay(text) {
+  const chan = (TW.channel || TW.login || '').toLowerCase();
+  if (!twSocket || !chan || !text) return;
+  try { twSocket.send(`PRIVMSG #${chan} :${String(text).replace(/[\r\n]+/g, ' ').slice(0, 450)}`); } catch {}
+}
+function twOnLine(ws, line) {
+  if (line.startsWith('PING')) { try { ws.send('PONG' + line.slice(4)); } catch {} return; }
+  const m = twParse(line);
+  if (m.cmd === '001') {
+    const chan = (TW.channel || TW.login || '').toLowerCase();
+    try { ws.send('JOIN #' + chan); } catch {}
+    twPush({ state: 'connected', error: '', userCode: '' });
+  } else if (m.cmd === 'PRIVMSG') {
+    const nick = String(m.prefix || '').split('!')[0];
+    twOnChat({ nick, channel: String(m.params[0] || '').replace(/^#/, ''), text: m.trailing || '', tags: m.tags });
+  } else if (m.cmd === 'NOTICE' && /login authentication failed/i.test(m.trailing || '')) {
+    twPush({ state: 'error', error: 'Twitch login rejected — connect again' });
+  }
+}
+function twGrindData() { try { if (!grindCache) grindCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'grinditems.json'), 'utf8')); } catch {} return grindCache || {}; }
+function twRecipes() { try { if (!twRecipeCache) twRecipeCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'recipes.json'), 'utf8')).recipes || []; } catch {} return twRecipeCache || []; }
+function twFindItem(q) {
+  const key = String(q || '').trim().toLowerCase();
+  if (!key) return null;
+  if (!twItemIndex) {
+    twItemIndex = new Map();
+    for (const [id, v] of Object.entries(twGrindData())) if (Array.isArray(v) && v[0]) twItemIndex.set(String(v[0]).toLowerCase(), { id: String(id), name: String(v[0]) });
+    for (const r of twRecipes()) for (const o of (r.o || [])) if (o && o.id && o.n && !twItemIndex.has(String(o.n).toLowerCase())) twItemIndex.set(String(o.n).toLowerCase(), { id: String(o.id), name: String(o.n) });
+  }
+  if (twItemIndex.has(key)) return twItemIndex.get(key);
+  for (const [k, v] of twItemIndex) if (k.includes(key)) return v;
+  return null;
+}
+async function twPriceReply(q) {
+  const it = twFindItem(q);
+  if (!it) return `Hmm, no item called "${String(q).slice(0, 40)}" in the library.`;
+  let price = null;
+  try {
+    const region = String((settings && settings.marketRegion) || process.env.BDO_MARKET_REGION || 'na').toLowerCase();
+    const r = await fetch(`https://api.arsha.io/v2/${encodeURIComponent(region)}/item?id=${it.id}`, { headers: { Accept: 'application/json' } });
+    if (r.ok) {
+      const j = await r.json(); const row = Array.isArray(j) ? j[0] : j;
+      if (row) price = { p: row.lastSoldPrice || row.priceMin || row.basePrice || 0, stock: row.currentStock || 0 };
+    }
+  } catch { /* offline */ }
+  if (!price || !price.p) return `⚒ ${it.name}: no live Central Market price right now (id ${it.id}).`;
+  return `⚒ ${it.name} — Central Market ${Math.round(price.p).toLocaleString('en-US')} silver (last sale), stock ${Number(price.stock).toLocaleString('en-US')} · id ${it.id}`;
+}
+function twRecipeReply(q) {
+  const key = String(q || '').trim().toLowerCase();
+  if (!key) return 'Usage: !recipe <item> — e.g. !recipe steel';
+  const list = twRecipes();
+  let r = list.find(x => String(x.n || '').toLowerCase() === key) || list.find(x => String(x.n || '').toLowerCase().startsWith(key)) || list.find(x => String(x.n || '').toLowerCase().includes(key));
+  if (!r) return `No recipe called "${String(q).slice(0, 40)}".`;
+  const mats = (r.m || []).map(m => `${m.qr || m.q || '?'}× ${m.n}`).join(' + ');
+  const out = (r.o && r.o[0] && r.o[0].qr && r.o[0].qr !== '1') ? ` → makes ${r.o[0].qr}` : '';
+  return `📜 ${r.n} (${r.t}${r.lv && r.lv !== 'Beginner 0' ? ', ' + r.lv : ''}): ${mats || 'no materials listed'}${out}`;
+}
+function twAskRenderer(cmd, arg) {
+  return new Promise((resolve) => {
+    if (!win || win.isDestroyed()) return resolve(null);
+    const id = ++twAskId;
+    const done = (text) => { clearTimeout(t); if (twAsk && twAsk.id === id) twAsk = null; resolve(text); };
+    const t = setTimeout(() => done(null), 1500);
+    twAsk = { id, resolve: done };
+    win.webContents.send('twitch:ask', { id, cmd, arg });
+  });
+}
+ipcMain.on('twitch:answer', (_e, p) => { if (twAsk && p && p.id === twAsk.id) twAsk.resolve(String((p && p.text) || '')); });
+function twOverlayCmd(type, value) { try { if (win && !win.isDestroyed()) win.webContents.send('overlay:cmd', { type, value }); } catch {} }
+
+async function twOnChat(msg) {
+  const text = String(msg.text || '').trim();
+  if (!text.startsWith('!')) return;
+  const sp = text.indexOf(' ');
+  const cmd = (sp < 0 ? text : text.slice(0, sp)).toLowerCase();
+  const arg = sp < 0 ? '' : text.slice(sp + 1).trim();
+  const isMod = msg.tags.mod === '1' || /(^|,)(broadcaster|moderator)\//.test(String(msg.tags.badges || ''));
+  try {
+    if (cmd === '!price') { twSay(await twPriceReply(arg)); return; }
+    if (cmd === '!recipe') { twSay(twRecipeReply(arg)); return; }
+    if (cmd === '!loot') {
+      const ans = await twAskRenderer('loot', arg);
+      twSay(ans || 'No grind session is running right now.');
+      return;
+    }
+    if (cmd === '!mod') {
+      if (!isMod) { twSay('⛔ only the broadcaster and mods can use !mod'); return; }
+      const bits = arg.split(/\s+/).filter(Boolean);
+      const sub = (bits[0] || 'help').toLowerCase();
+      const val = bits.slice(1).join(' ');
+      if (sub === 'theme') {
+        const id = val.toLowerCase();
+        if (!['dark', 'light', 'sweetina'].includes(id)) { twSay('Usage: !mod theme dark | light | sweetina'); return; }
+        twOverlayCmd('theme', id); twSay('🎨 theme → ' + id); return;
+      }
+      if (sub === 'panel' || sub === 'wheel' || sub === 'compact') { twOverlayCmd('mode', sub === 'panel' ? 'panel' : 'compact'); twSay('🪟 mode → ' + (sub === 'panel' ? 'panel' : 'radial wheel')); return; }
+      if (sub === 'pin') { const on = !/^(off|no|0)$/.test(val.toLowerCase()); twOverlayCmd('pin', on); twSay(on ? '📌 pinned' : '📌 unpinned'); return; }
+      if (sub === 'opacity') { const n = Math.max(25, Math.min(100, parseInt(val, 10) || 0)); if (!n) { twSay('Usage: !mod opacity 25-100'); return; } twOverlayCmd('opacity', n); twSay('👁 opacity → ' + n + '%'); return; }
+      if (sub === 'lock') { twOverlayCmd('lock', true); twSay('🔒 locked (click-through)'); return; }
+      if (sub === 'unlock') { twOverlayCmd('lock', false); twSay('🔓 unlocked'); return; }
+      twSay('!mod: theme dark|light|sweetina · panel · wheel · pin [on|off] · opacity 25-100 · lock · unlock');
+    }
+  } catch (e) { /* never let a chat command crash the overlay */ }
+}
+
+ipcMain.handle('twitch:state', () => twPayload());
+ipcMain.handle('twitch:connect', async (_e, clientId) => twStartAuth(clientId));
+ipcMain.handle('twitch:disconnect', () => {
+  twAuth = null; twChatClose();
+  TW.token = ''; TW.refresh = ''; TW.login = ''; TW.userId = ''; TW.expiresAt = 0; twSave();
+  twPush({ state: 'off', userCode: '', url: '', error: '' });
+  return twPayload();
+});
+ipcMain.handle('twitch:channel', (_e, ch) => {
+  TW.channel = String(ch || '').replace(/^#/, '').trim().toLowerCase(); twSave();
+  if (twState.state === 'connected' && twSocket) { try { twSocket.send('JOIN #' + (TW.channel || TW.login)); } catch {} }
+  twPush({});
+  return twPayload();
+});
+
 // ── 📷 chat capture: window screenshots + Windows OCR ────────────────
 ipcMain.handle('cap:sources', async () => {
   try {
@@ -801,6 +1054,19 @@ ipcMain.handle('keys:reset', () => {
 });
 
 ipcMain.handle('overlay:getState', () => ({ locked, opacity, pinned, mode, version: app.getVersion() }));
+// the renderer reports when the radial wheel is opened / closed (compact hover area changes)
+ipcMain.on('overlay:wheel', (_e, on) => { wheelOpen = !!on; });
+// debug: what the mouse-trigger area currently is (used by tests / troubleshooting)
+ipcMain.handle('overlay:hoverDebug', () => {
+  const b = win && !win.isDestroyed() ? win.getBounds() : null;
+  const pt = screen.getCursorScreenPoint();
+  return {
+    mode, wheelOpen, locked, interactive,
+    cursor: pt, bounds: b,
+    radius: b ? hoverHitRadius(b) : 0,
+    inside: b ? hoverTest(pt, b) : false,
+  };
+});
 
 ipcMain.on('overlay:reload', () => { if (win && !win.isDestroyed()) win.webContents.reload(); });
 

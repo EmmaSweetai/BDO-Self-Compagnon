@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -64,6 +65,10 @@ def main() -> int:
             return 1
         files.append(exe_path)
         print("exe     : %s (%.1f MB, sha256 ok)" % (exe["name"], os.path.getsize(exe_path) / 1e6))
+        # extra asset with a stable name → https://github.com/<owner>/<repo>/releases/latest/download/BDO-Self-Compagnon.exe
+        stable = os.path.join(tempfile.gettempdir(), "BDO-Self-Compagnon.exe")
+        shutil.copyfile(exe_path, stable)
+        files.append(stable)
     for f in files:
         if not os.path.exists(f):
             print("missing release file:", f)
@@ -74,6 +79,8 @@ def main() -> int:
            f"**Version** {version} · {man.get('date', '')}\n\n" + \
            f"- `{man['zip']}` — sha256 `{man.get('sha256', '')}` (folder / portable app, used by the built-in updater)\n" + \
            (f"- `{exe['name']}` — sha256 `{exe.get('sha256', '')}` (single-file exe, self-updates)\n" if exe else "") + \
+           (f"- `BDO-Self-Compagnon.exe` — same file, stable name → **one-click install:** "
+            f"https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases/latest/download/BDO-Self-Compagnon.exe\n" if exe else "") + \
            f"- `update.json` — manifest read by the overlay (`releases/latest/download/update.json`)\n"
 
     exists = subprocess.run([gh, "release", "view", tag], cwd=HERE, capture_output=True, text=True).returncode == 0
