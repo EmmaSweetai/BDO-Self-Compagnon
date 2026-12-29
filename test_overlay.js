@@ -376,10 +376,23 @@ app.whenReady().then(async () => {
   const tiles = await js(`({ n: document.querySelectorAll('#wtiles .wtile').length, sq: [...document.querySelectorAll('#wtiles .wtile')].every(t => { const r = t.getBoundingClientRect(); return r.width > 60 && Math.abs(r.width - r.height) <= 2; }),
     icons: [...document.querySelectorAll('#wtiles .wtile .wtile-ico')].map(x => x.textContent).join(''), names: [...document.querySelectorAll('#wtiles .wtile b')].map(x => x.textContent).join('|'),
     title: document.getElementById('kview-title').textContent, back: getComputedStyle(document.getElementById('kback')).display })`);
-  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone Effects and ⚔️ PvE Infinite combos',
-    tiles.n === 2 && tiles.sq && tiles.icons === '✨⚔️' && /Lightstone Effects/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
+  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone Effects, ⚡ Amplified Lightstones and ⚔️ PvE Infinite combos',
+    tiles.n === 3 && tiles.sq && tiles.icons === '✨⚡⚔️' && /Lightstone Effects/.test(tiles.names) && /Amplified Lightstones/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
   ok('the 🔮 Artifacts & Lightstones page is gone from the wiki (no page, no tile, no artifacts cards)',
-    await js(`!document.getElementById('kpage-artifacts') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && !document.getElementById('kwiki250') && !document.querySelector('.kart-card') && document.querySelectorAll('#wtiles .wtile').length === 2 && WIKI_SUBJECTS.length === 2`));
+    await js(`!document.getElementById('kpage-artifacts') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && !document.querySelector('.kart-card') && document.querySelectorAll('#wtiles .wtile').length === 3 && WIKI_SUBJECTS.length === 3`));
+  // ⚡ amplified lightstones subject (wikiNo=250 table: base → amplified)
+  await js(`document.querySelector('#wtiles .wtile[data-subject="amp"]').click()`);
+  await sleep(220);
+  const amp = await js(`({ page: document.getElementById('kpage-amp').classList.contains('on'), title: document.getElementById('kview-title').textContent, rows: document.querySelectorAll('#kamp .amprow').length, groups: [...document.querySelectorAll('#kamp .ampgh')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), first: document.querySelector('#kamp .amprow b').textContent, firstEff: document.querySelector('#kamp .amprow em').textContent, firstBase: document.querySelector('#kamp .amprow span').textContent, note: !!document.querySelector('#kamp .ampnote'), backOn: document.getElementById('kback').classList.contains('on'), backTxt: document.getElementById('kback').textContent, hub: document.getElementById('kpage-wiki').classList.contains('on') })`);
+  ok('⚡ Amplified Lightstones lists all 31 stones grouped 🔥 Fire 16 / ⛰️ Earth 8 / 🌪️ Wind 7 with amplified effect + base effect',
+    amp.page && !amp.hub && amp.title === '⚡ Amplified Lightstones' && amp.rows === 31 && amp.groups.length === 3 && /Fire 16/.test(amp.groups[0]) && /Earth 8/.test(amp.groups[1]) && /Wind 7/.test(amp.groups[2]) && amp.first === 'Lightstone of Fire: Rage' && amp.firstEff === 'All AP +4' && amp.firstBase === 'base: All AP +2' && amp.note && amp.backOn && amp.backTxt === 'Back', JSON.stringify(amp));
+  lastExternal = null;
+  ok('the amplified page has a Wiki ↗ link (wikiNo=250) that opens the Artifacts & Lightstones page',
+    await js(`(() => { const b = document.getElementById('kwiki250'); if (!b) return false; b.click(); return b.classList.contains('klink'); })()`) && lastExternal === 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250', String(lastExternal));
+  await js(`document.getElementById('kback').click()`);
+  await sleep(150);
+  ok('Back from the ⚡ Amplified Lightstones page returns to the wiki hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-amp').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  ok('the amplified stone count matches the KB (31 = 16 Fire + 8 Earth + 7 Wind)', await js(`KB_AMPLIFIED.length === 31 && KB_AMPLIFIED.filter(x => x.n.indexOf('Fire:') === 0).length === 16 && KB_AMPLIFIED.filter(x => x.n.indexOf('Earth:') === 0).length === 8 && KB_AMPLIFIED.filter(x => x.n.indexOf('Wind:') === 0).length === 7 && KB_AMPLIFIED.every(x => x.e && x.b && x.e !== x.b)`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   ok('clicking the Lightstone Effects tile opens that page (search focused, "Back" shown in the header)',
@@ -1139,6 +1152,31 @@ app.whenReady().then(async () => {
   await js(`setCraftN('m1', 1); setCraftN('m8', 1);`);
   await js(`el.q.value = ''; runSearch();`);
   await sleep(200);
+
+
+  // ── cursor wake rule (main.js hoverStep): a hidden game cursor must NEVER wake the overlay ──
+  {
+    const msrc = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+    const cut = (name) => { const i = msrc.indexOf('function ' + name + '('); if (i < 0) return ''; let d = 0; for (let k = msrc.indexOf('{', i); k < msrc.length; k++) { if (msrc[k] === '{') d++; else if (msrc[k] === '}') { d--; if (d === 0) return msrc.slice(i, k + 1); } } return ''; };
+    const fns = cut('hoverHitRadius') + '\n' + cut('hoverTest') + '\n' + cut('hoverStep');
+    ok('main.js defines the cursor-wake latch (hoverStep) with the compact rule', /function hoverStep\(st, pt, b, now, compact\)/.test(fns) && /if \(!compact\)/.test(fns));
+    const env = { wheelOpen: false, mode: 'compact', COMPACT_HUB_R: 46 };
+    const api = new Function('env', 'with (env) {' + fns + '\nreturn { hoverStep }; }')(env);
+    const hb = { x: 0, y: 0, width: 200, height: 200 };      // compact: hub circle r=46 at 100,100
+    const fresh = () => ({ prev: null, wasInside: false, armed: false, moveAt: 0 });
+    let st = fresh();
+    const parked = [api.hoverStep(st, { x: 100, y: 100 }, hb, 1000, true), api.hoverStep(st, { x: 100, y: 100 }, hb, 1040, true)];
+    ok('a hidden cursor parked inside the hub never wakes the overlay (no enter-from-outside, no motion)', parked.every(x => x === false), JSON.stringify(parked));
+    st = fresh();
+    const jitter = [api.hoverStep(st, { x: 100, y: 100 }, hb, 1000, true), api.hoverStep(st, { x: 103, y: 101 }, hb, 1040, true), api.hoverStep(st, { x: 99, y: 102 }, hb, 1080, true), api.hoverStep(st, { x: 101, y: 99 }, hb, 1120, true)];
+    ok('a re-centred game cursor jittering inside the circle never wakes the overlay (it never came from outside)', jitter.every(x => x === false), JSON.stringify(jitter));
+    st = fresh();
+    const enter = [api.hoverStep(st, { x: 10, y: 10 }, hb, 1000, true), api.hoverStep(st, { x: 60, y: 100 }, hb, 1040, true), api.hoverStep(st, { x: 60, y: 100 }, hb, 1080, true), api.hoverStep(st, { x: 5, y: 5 }, hb, 1120, true), api.hoverStep(st, { x: 60, y: 100 }, hb, 1160, true)];
+    ok('a real cursor moving in from outside wakes the hub, stays awake while inside, sleeps again when it leaves', enter[0] === false && enter[1] === true && enter[2] === true && enter[3] === false && enter[4] === true, JSON.stringify(enter));
+    st = fresh(); env.mode = 'panel';
+    const panel = [api.hoverStep(st, { x: 5, y: 5 }, hb, 1000, false), api.hoverStep(st, { x: 5, y: 5 }, hb, 1040, false)];
+    ok('panel mode keeps the simple rule: cursor inside the panel rectangle = interactive', panel.every(x => x === true), JSON.stringify(panel));
+  }
 
   console.log('\n===== OVERLAY SELF-TEST =====');
   for (const r of results) console.log((r.pass ? 'PASS' : 'FAIL') + '  ' + r.name + (r.extra ? '   [' + r.extra + ']' : ''));

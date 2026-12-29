@@ -10,6 +10,7 @@ let locked = false;       // true = always click-through (game gets every click)
 let opacity = 1;
 let pinned = true;        // true = always on top (pin)
 let interactive = false;  // current DOM click-through state
+let hoverState = { prev: null, wasInside: false, armed: false, moveAt: 0 };   // cursor-wake latch (see hoverStep)
 let pollTimer = null;
 const COMPACT_HUB_R = 46; // compact + wheel CLOSED: only the hub circle (76px ⌀ + halo) reacts to the mouse
 let wheelOpen = false;    // compact + wheel OPEN: the whole ring circle reacts (sent by the renderer)
@@ -592,14 +593,33 @@ function hoverTest(pt, b) {
          pt.y >= b.y + 2 && pt.y <= b.y + b.height - 2;
 }
 
+// Should the cursor wake the overlay? A hidden game cursor (camera / mouse-look) is never moved in
+// from outside: it sits still or is re-centred by the game, so it must NOT count as hovering.
+// `st` carries prev / wasInside / armed / moveAt; armed latches true when the cursor ENTERS the hit
+// area from outside within 300 ms of moving, and resets when it leaves. Panel mode (a real window
+// rectangle, not a wheel hub floating over the game) keeps the simple "inside = interactive" rule.
+function hoverStep(st, pt, b, now, compact) {
+  const inside = hoverTest(pt, b);
+  const moved = !!st.prev && (pt.x !== st.prev.x || pt.y !== st.prev.y);
+  if (moved) st.moveAt = now;
+  if (!compact) { st.prev = pt; st.wasInside = inside; return inside; }
+  const recent = now - (st.moveAt || 0) <= 300;
+  if (!inside) st.armed = false;
+  else if (!st.wasInside && recent) st.armed = true;   // came in from outside, really moving
+  st.wasInside = inside;
+  st.prev = pt;
+  return !!st.armed;
+}
+
 function startHoverPolling() {
   stopHoverPolling();
+  hoverState = { prev: null, wasInside: false, armed: false, moveAt: 0 };
   pollTimer = setInterval(() => {
     if (!win || win.isDestroyed() || !win.isVisible()) return;
-    if (locked) { setInteractive(false); return; }
+    if (locked) { hoverState.armed = false; setInteractive(false); return; }
     const pt = screen.getCursorScreenPoint();
     const b = win.getBounds();
-    setInteractive(hoverTest(pt, b));
+    setInteractive(hoverStep(hoverState, pt, b, Date.now(), mode === 'compact'));
   }, 40);
 }
 

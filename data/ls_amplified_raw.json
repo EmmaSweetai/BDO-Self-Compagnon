@@ -1,0 +1,162 @@
+[
+ [
+  "Item",
+  "Amplified Lightstone Effects",
+  "Base Lightstone Effects"
+ ],
+ [
+  "Amplified Lightstone of Fire: Rage",
+  "All AP +4",
+  "All AP +2"
+ ],
+ [
+  "Amplified Lightstone of Fire: Marked",
+  "All Accuracy +8",
+  "All Accuracy +4"
+ ],
+ [
+  "Amplified Lightstone of Fire: Predation",
+  "Extra AP Against Monsters +5",
+  "Extra AP Against Monsters +3"
+ ],
+ [
+  "Amplified Lightstone of Fire: Blight",
+  "Extra AP Against Adventurers +6, Extra AP Against Humans +6",
+  "Extra AP Against Adventurers +4, Extra AP Against Humans +4"
+ ],
+ [
+  "Amplified Lightstone of Fire: Roar",
+  "Extra AP Against Demihumans +7",
+  "Extra AP Against Demihumans +5"
+ ],
+ [
+  "Amplified Lightstone of Fire: Fallen",
+  "Extra AP Against Kamasylvian Monsters +7",
+  "Extra AP Against Kamasylvian Monsters +5"
+ ],
+ [
+  "Amplified Lightstone of Fire: Frenzy",
+  "All Special Attack Extra Damage +1%",
+  "All Special Attack Extra Damage +0.5%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Ground",
+  "Down Attack damage +1.5%",
+  "Down Attack damage +1%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Aerial",
+  "Air Attack damage +1.5%",
+  "Air Attack damage +1%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Shadows",
+  "Back Attack damage +1.5%",
+  "Back Attack damage +1%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Strike",
+  "Critical Hit Damage +1.5%",
+  "Critical Hit Damage +1%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Zeal",
+  "Attack/Casting Speed +2",
+  "Attack/Casting Speed +1"
+ ],
+ [
+  "Amplified Lightstone of Fire: Rush",
+  "Movement Speed +2",
+  "Movement Speed +1"
+ ],
+ [
+  "Amplified Lightstone of Fire: Claws",
+  "Critical Hit +2",
+  "Critical Hit +1"
+ ],
+ [
+  "Amplified Lightstone of Fire: Blade",
+  "Critical Hit Rate +3%",
+  "Critical Hit Rate +2%"
+ ],
+ [
+  "Amplified Lightstone of Fire: Twisted",
+  "Extra AP Against Edanian Monsters +7",
+  "Extra AP Against Edanian Monsters +5"
+ ],
+ [
+  "Amplified Lightstone of Earth: Iron Wall",
+  "All Damage Reduction +5",
+  "All Damage Reduction +3"
+ ],
+ [
+  "Amplified Lightstone of Earth: Waves",
+  "All Evasion +10",
+  "All Evasion +6"
+ ],
+ [
+  "Amplified Lightstone of Earth: Fitted",
+  "Monster Damage Reduction +7",
+  "Monster Damage Reduction +5"
+ ],
+ [
+  "Amplified Lightstone of Earth: Veil",
+  "Monster Damage Reduction Rate +1.5%",
+  "Monster Damage Reduction Rate +1%"
+ ],
+ [
+  "Amplified Lightstone of Earth: Mountain",
+  "All Resistance +2%",
+  "All Resistance +1%"
+ ],
+ [
+  "Amplified Lightstone of Earth: Swamp",
+  "Stun/Stiffness/Freezing Resistance +4%",
+  "Stun/Stiffness/Freezing Resistance +2%"
+ ],
+ [
+  "Amplified Lightstone of Earth: Boulder",
+  "Knockdown/Bound Resistance +4%",
+  "Knockdown/Bound Resistance +2%"
+ ],
+ [
+  "Amplified Lightstone of Earth: Roots",
+  "Knockback/Floating Resistance +4%",
+  "Knockback/Floating Resistance +2%"
+ ],
+ [
+  "Amplified Lightstone of Wind: Heart",
+  "Max HP +100",
+  "Max HP +50"
+ ],
+ [
+  "Amplified Lightstone of Wind: Mind",
+  "Max MP/WP/SP +100",
+  "Max MP/WP/SP +50"
+ ],
+ [
+  "Amplified Lightstone of Wind: Lungs",
+  "Max Stamina +50",
+  "Max Stamina +25"
+ ],
+ [
+  "Amplified Lightstone of Wind: Alert (Combat)",
+  "Combat EXP +50%",
+  "Combat EXP +25%"
+ ],
+ [
+  "Amplified Lightstone of Wind: Alert (Skill)",
+  "Skill EXP +25%",
+  "Skill EXP +5%"
+ ],
+ [
+  "Amplified Lightstone of Wind: Feather",
+  "Weight Limit +30 LT",
+  "Weight Limit +20 LT"
+ ],
+ [
+  "Amplified Lightstone of Wind: Fortune",
+  "Luck +2",
+  "Luck +1"
+ ]
+]

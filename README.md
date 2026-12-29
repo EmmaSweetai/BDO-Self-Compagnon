@@ -124,10 +124,12 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 
 While the ring is open a **slow RGB ring** circles the wheel edge (rainbow conic band, `rgbSpin` 20 s + `rgbHue` 26 s, both infinite; hidden when the wheel is closed).
 
+The hub wakes on **real cursor movement only**: the overlay turns interactive when the cursor *enters* the hub circle from outside within 300 ms of moving (`hoverStep`), so a hidden game cursor (camera / mouse-look) that sits still or is re-centred over the hub never triggers the wheel. `⚡ Amplified Lightstones` (wiki wikiNo=250) lists all **31 amplified stones** (🔥 Fire 16 · ⛰️ Earth 8 · 🌪️ Wind 7) with their amplified effect and the base stone's effect; amplified stones still count for every ✨ Lightstone Effects combination.
+
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
-| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos) |
+| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚡ Amplified Lightstones · ⚔️ PvE Infinite combos) |
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 

@@ -612,6 +612,12 @@
   .ksort option{background:var(--solid-bg); color:var(--txt)}
   .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   #kcombos{display:flex; flex-direction:column; gap:3px}
+  #kamp{display:flex; flex-direction:column; gap:3px; padding:2px 2px 8px}
+  .ampgh{font-size:8.8px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin:7px 2px 1px}
+  .ampgh span{opacity:.55; font-weight:700}
+  .amprow em{color:var(--txt); font-weight:700; font-size:9.6px}
+  .amprow span{color:var(--muted); font-size:8.8px}
+  .ampnote{font-size:9.1px; color:var(--muted); line-height:1.5; margin-top:9px; padding-top:7px; border-top:1px dashed rgba(var(--fg-rgb),.16)}
   /* 📖 wiki hub — square subject tiles */
   .wtiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; align-content:start; padding:2px 2px 8px}
   .wtile{aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 7px; overflow:hidden; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:1px solid rgba(var(--fg-rgb),.1); border-radius:10px; cursor:pointer; text-align:center; transition:background .12s, border-color .12s, transform .12s}
@@ -1049,6 +1055,15 @@
       <div class="kview-foot">
         <span class="kfoot-hint">click a combination to see its lightstones</span>
         <button class="klink" id="kwiki246">Wiki ↗</button>
+      </div>
+    </div>
+
+    <!-- subject · ⚡ amplified lightstones (official wiki table: base → amplified) -->
+    <div id="kpage-amp" class="kpage">
+      <div id="kamp" class="kamp"></div>
+      <div class="kview-foot">
+        <span class="kfoot-hint">an amplified stone counts for the same combinations</span>
+        <button class="klink" id="kwiki250">Wiki ↗</button>
       </div>
     </div>
 
@@ -2085,6 +2100,40 @@ const KB_COMBOS = [
   {"n": "Choice & Focus: Training", "s": "2× Lightstone of Flora: Gallop + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Training Mastery -500 · Training EXP +35%"},
   {"n": "Choice & Focus: Sailing", "s": "2× Lightstone of Flora: Uncharted + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Sailing Mastery -500 · Sailing EXP +35%"}
 ];
+// ⚡ Amplified Lightstones (wikiNo=250 table: base stone → amplified effect)
+const KB_AMPLIFIED = [
+  {"n": "Fire: Rage", "e": "All AP +4", "b": "All AP +2"},
+  {"n": "Fire: Marked", "e": "All Accuracy +8", "b": "All Accuracy +4"},
+  {"n": "Fire: Predation", "e": "Extra AP Against Monsters +5", "b": "Extra AP Against Monsters +3"},
+  {"n": "Fire: Blight", "e": "Extra AP Against Adventurers +6, Extra AP Against Humans +6", "b": "Extra AP Against Adventurers +4, Extra AP Against Humans +4"},
+  {"n": "Fire: Roar", "e": "Extra AP Against Demihumans +7", "b": "Extra AP Against Demihumans +5"},
+  {"n": "Fire: Fallen", "e": "Extra AP Against Kamasylvian Monsters +7", "b": "Extra AP Against Kamasylvian Monsters +5"},
+  {"n": "Fire: Frenzy", "e": "All Special Attack Extra Damage +1%", "b": "All Special Attack Extra Damage +0.5%"},
+  {"n": "Fire: Ground", "e": "Down Attack damage +1.5%", "b": "Down Attack damage +1%"},
+  {"n": "Fire: Aerial", "e": "Air Attack damage +1.5%", "b": "Air Attack damage +1%"},
+  {"n": "Fire: Shadows", "e": "Back Attack damage +1.5%", "b": "Back Attack damage +1%"},
+  {"n": "Fire: Strike", "e": "Critical Hit Damage +1.5%", "b": "Critical Hit Damage +1%"},
+  {"n": "Fire: Zeal", "e": "Attack/Casting Speed +2", "b": "Attack/Casting Speed +1"},
+  {"n": "Fire: Rush", "e": "Movement Speed +2", "b": "Movement Speed +1"},
+  {"n": "Fire: Claws", "e": "Critical Hit +2", "b": "Critical Hit +1"},
+  {"n": "Fire: Blade", "e": "Critical Hit Rate +3%", "b": "Critical Hit Rate +2%"},
+  {"n": "Fire: Twisted", "e": "Extra AP Against Edanian Monsters +7", "b": "Extra AP Against Edanian Monsters +5"},
+  {"n": "Earth: Iron Wall", "e": "All Damage Reduction +5", "b": "All Damage Reduction +3"},
+  {"n": "Earth: Waves", "e": "All Evasion +10", "b": "All Evasion +6"},
+  {"n": "Earth: Fitted", "e": "Monster Damage Reduction +7", "b": "Monster Damage Reduction +5"},
+  {"n": "Earth: Veil", "e": "Monster Damage Reduction Rate +1.5%", "b": "Monster Damage Reduction Rate +1%"},
+  {"n": "Earth: Mountain", "e": "All Resistance +2%", "b": "All Resistance +1%"},
+  {"n": "Earth: Swamp", "e": "Stun/Stiffness/Freezing Resistance +4%", "b": "Stun/Stiffness/Freezing Resistance +2%"},
+  {"n": "Earth: Boulder", "e": "Knockdown/Bound Resistance +4%", "b": "Knockdown/Bound Resistance +2%"},
+  {"n": "Earth: Roots", "e": "Knockback/Floating Resistance +4%", "b": "Knockback/Floating Resistance +2%"},
+  {"n": "Wind: Heart", "e": "Max HP +100", "b": "Max HP +50"},
+  {"n": "Wind: Mind", "e": "Max MP/WP/SP +100", "b": "Max MP/WP/SP +50"},
+  {"n": "Wind: Lungs", "e": "Max Stamina +50", "b": "Max Stamina +25"},
+  {"n": "Wind: Alert (Combat)", "e": "Combat EXP +50%", "b": "Combat EXP +25%"},
+  {"n": "Wind: Alert (Skill)", "e": "Skill EXP +25%", "b": "Skill EXP +5%"},
+  {"n": "Wind: Feather", "e": "Weight Limit +30 LT", "b": "Weight Limit +20 LT"},
+  {"n": "Wind: Fortune", "e": "Luck +2", "b": "Luck +1"}
+];
 
 const LS_FIRE = { Rage:'All AP +2 → +4', Marked:'All Accuracy +4 → +8', Predation:'Monster AP +3 → +5', Blight:'Human / Adventurer AP +4 → +6',
   Roar:'Demihuman AP +5 → +7', Fallen:'Kamasylvia AP +5 → +7', Twisted:'Edania AP +5 → +7', Frenzy:'Special attack dmg +0.5% → +1%',
@@ -2163,9 +2212,22 @@ function renderKCombos(){
 // 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
 const WIKI_SUBJECTS = [
   { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: KB_COMBOS.length + ' combinations · combat + life skill' },
+  { id: 'amp', icon: '⚡', name: 'Amplified Lightstones', sub: KB_AMPLIFIED.length + ' stones · base → amplified' },
   { id: 'pve', icon: '⚔️', name: 'PvE Infinite combos', sub: '6 classes · AI rotations · %/s' },
   // (the 🔮 Artifacts & Lightstones subject page was removed from the wiki on user request)
 ];
+function renderAmp(){
+  const box = document.getElementById('kamp'); if (!box) return;
+  const groups = [['Fire', '🔥 Fire'], ['Earth', '⛰️ Earth'], ['Wind', '🌪️ Wind']];
+  const row = (x) => `<div class="krow amprow"><b>Lightstone of ${kEsc(x.n)}</b><em>${kEsc(x.e)}</em><span>base: ${kEsc(x.b)}</span></div>`;
+  if (typeof KB_AMPLIFIED === 'undefined' || !KB_AMPLIFIED.length){ box.innerHTML = '<div class="kempty">No amplified lightstone data.</div>'; return; }
+  box.innerHTML = groups.map(([g, label]) => {
+    const list = KB_AMPLIFIED.filter(x => x.n.indexOf(g + ': ') === 0);
+    if (!list.length) return '';
+    return `<div class="ampgh">${label} <span>${list.length}</span></div>` + list.map(row).join('');
+  }).join('') +
+  `<div class="ampnote">An <b>Amplified</b> stone still counts as the same lightstone for every combination on the ✨ Lightstone Effects page — the combo effect applies normally, and the stone's own stat line is the higher (amplified) number.</div>`;
+}
 function renderWikiTiles(){
   const box = document.getElementById('wtiles'); if (!box) return;
   box.innerHTML = WIKI_SUBJECTS.map(s => `<button class="wtile" data-subject="${kEsc(s.id)}" title="${kEsc(s.name)} — ${kEsc(s.sub)}"><span class="wtile-ico">${s.icon}</span><b>${kEsc(s.name)}</b><em>${kEsc(s.sub)}</em></button>`).join('');
@@ -2175,11 +2237,11 @@ let kPage = 'wiki';        // current wiki page
 let kDetailFrom = 'combos'; // which subject opened the detail page ('combos' | 'pve') — used for the title only
 function showKPage(page){
   // wiki main menu (subject tiles) → subject pages (combos, pve) → detail page
-  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', pve: 'kpage-pve', detail: 'kdetail' };
+  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', amp: 'kpage-amp', pve: 'kpage-pve', detail: 'kdetail' };
   if (!map[page]) page = 'wiki';
   kPage = page;
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone Effects', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
+  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone Effects', amp: '⚡ Amplified Lightstones', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
   const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page];
   // ONE Back button on EVERY page → returns to the wiki main menu (the subject tiles)
   const back = document.getElementById('kback');
@@ -2189,6 +2251,7 @@ function showKPage(page){
     back.title = 'Back to the wiki main menu';
   }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
+  if (page === 'amp') renderAmp();
 }
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
@@ -2273,7 +2336,7 @@ function openKnowledge(){
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
-  renderWikiTiles(); renderKCombos(); showKPage('wiki');
+  renderWikiTiles(); renderKCombos(); renderAmp(); showKPage('wiki');
   const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
