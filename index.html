@@ -669,6 +669,15 @@
     border:1px solid rgba(var(--accent-rgb),.34); box-shadow:0 8px 26px rgba(0,0,0,.55);
     opacity:0; transform:scale(.55); transition:opacity .14s ease, transform .16s ease; pointer-events:none}
   #wheel.open .whl-halo{opacity:1; transform:scale(1)}
+  /* a conic sweep ring inside the halo that keeps spinning while the menu is open */
+  .whl-halo::after{content:''; position:absolute; inset:6px; border-radius:50%; pointer-events:none; opacity:0;
+    background:conic-gradient(from 0deg, rgba(var(--accent-rgb),0) 0deg, rgba(var(--accent-rgb),0) 190deg,
+      rgba(var(--accent-rgb),.55) 320deg, rgba(var(--accent-rgb),.9) 352deg, rgba(var(--accent-rgb),0) 360deg);
+    -webkit-mask:radial-gradient(circle, transparent 70%, #000 71.5%, #000 80%, transparent 81.5%);
+            mask:radial-gradient(circle, transparent 70%, #000 71.5%, #000 80%, transparent 81.5%);
+    transition:opacity .2s ease}
+  #wheel.open .whl-halo::after{opacity:1; animation:haloWhirl 2.6s linear infinite}
+  @keyframes haloWhirl{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   #whl-hub{position:absolute; left:50%; top:50%; width:76px; height:76px; margin:0; padding:0;
     transform:translate(-50%,-50%);
     border-radius:50%; border:2px solid rgba(var(--accent-rgb),.92); cursor:grab;
@@ -688,7 +697,15 @@
     transition:transform .17s cubic-bezier(.2,.9,.3,1.2), opacity .12s ease, border-color .12s}
   .whl b{font-size:7.5px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--accent-hi)}
   #wheel.open .whl{opacity:1; pointer-events:auto;
-    transform:rotate(var(--a)) translateX(70px) rotate(calc(-1 * var(--a))) scale(1)}
+    transform:rotate(var(--a)) translateX(70px) rotate(calc(-1 * var(--a))) scale(1);
+    animation:whlSpinIn .52s cubic-bezier(.2,.85,.3,1.12) both;
+    animation-delay:calc(var(--i, 0) * 45ms)}
+  /* segments whirl out of the hub, orbit 300° clockwise and click into their slot (staggered per segment) */
+  @keyframes whlSpinIn{
+    0%{opacity:0; transform:rotate(calc(var(--a) - 300deg)) translateX(4px) rotate(calc(300deg - var(--a))) scale(.2)}
+    40%{opacity:1}
+    78%{transform:rotate(calc(var(--a) + 16deg)) translateX(74px) rotate(calc(-1 * var(--a) - 16deg)) scale(1.08)}
+    100%{opacity:1; transform:rotate(var(--a)) translateX(70px) rotate(calc(-1 * var(--a))) scale(1)}}
   .whl:hover{border-color:var(--accent-hi); color:var(--hi-ink)}
   .whl:hover b{color:var(--accent-hi)}
   .whl.on{border-color:var(--accent-hi); box-shadow:0 0 10px rgba(var(--accent-rgb),.45)}
@@ -1019,10 +1036,10 @@
 <!-- RADIAL MENU (compact mode) -->
 <div id="wheel">
   <div class="whl-halo"></div>
-  <button class="whl" data-act="craft" style="--a:270deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="knowledge" style="--a:0deg" title="Wiki — Lightstone Effects &amp; PvE Infinite combos"><span>📖</span><b>Wiki</b></button>
-  <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
-  <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
+  <button class="whl" data-act="craft" style="--a:270deg;--i:0" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
+  <button class="whl" data-act="knowledge" style="--a:0deg;--i:1" title="Wiki — Lightstone Effects &amp; PvE Infinite combos"><span>📖</span><b>Wiki</b></button>
+  <button class="whl" data-act="settings" style="--a:90deg;--i:2" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
+  <button class="whl" data-act="pin" style="--a:180deg;--i:3" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
 </div>
 

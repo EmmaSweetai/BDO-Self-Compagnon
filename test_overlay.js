@@ -773,6 +773,10 @@ app.whenReady().then(async () => {
   await js(`(() => { const h = document.querySelector('#whl-hub'); h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, screenX: 500, screenY: 500 })); window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 500, screenY: 500 })); })()`);
   ok('clicking the hub opens the ring', await js(`document.querySelector('#wheel').classList.contains('open')`));
 
+  const whlAnim = await js(`(() => { const segs = [...document.querySelectorAll('#wheel .whl')]; const cs = segs.map(s => getComputedStyle(s)); const halo = getComputedStyle(document.querySelector('.whl-halo'), '::after'); return { names: cs.map(c => c.animationName).join(','), delays: cs.map(c => c.animationDelay).join(','), dur: cs[0].animationDuration, idx: segs.map(s => getComputedStyle(s).getPropertyValue('--i').trim()).join(','), haloAnim: halo.animationName, haloIter: halo.animationIterationCount, haloOp: halo.opacity }; })()`);
+  ok('opening the ring plays a staggered spinning animation: segments orbit in (whlSpinIn, 0/45/90/135 ms) and the halo sweep ring keeps whirling',
+    whlAnim.names === 'whlSpinIn,whlSpinIn,whlSpinIn,whlSpinIn' && whlAnim.delays === '0s,0.045s,0.09s,0.135s' && whlAnim.idx === '0,1,2,3' && whlAnim.haloAnim === 'haloWhirl' && whlAnim.haloIter === 'infinite' && whlAnim.haloOp === '1', JSON.stringify(whlAnim));
+
   await js(`applyModeUI('compact')`);
   ok('compact mode hides the panel (only the wheel shows)', await js(`getComputedStyle(document.querySelector('#app')).display === 'none' && getComputedStyle(document.querySelector('#wheel')).display !== 'none'`));
 
