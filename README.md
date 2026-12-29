@@ -122,6 +122,8 @@ The overlay starts as a **202×202 px radial menu** instead of the full panel �
 the game. **Click the hub** to open a ring of 4 segments; **drag the hub** to move it anywhere.
 Only the circle is clickable (the square's transparent corners stay click-through to the game).
 
+While the ring is open a **slow RGB ring** circles the wheel edge (rainbow conic band, `rgbSpin` 20 s + `rgbHue` 26 s, both infinite; hidden when the wheel is closed).
+
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |

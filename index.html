@@ -727,6 +727,16 @@
             mask:radial-gradient(circle, transparent 70%, #000 71.5%, #000 80%, transparent 81.5%);
     transition:opacity .2s ease}
   #wheel.open .whl-halo::after{opacity:1; animation:haloWhirl 2.6s linear infinite}
+  /* slow RGB ring around the wheel: a rainbow conic band on the halo edge that turns + shifts hue slowly */
+  .whl-halo::before{content:''; position:absolute; inset:-1px; border-radius:50%; pointer-events:none; opacity:0;
+    background:conic-gradient(from 0deg, #ff2d55, #ff9f0a, #ffe600, #30d158, #00d0ff, #5e5ce6, #ff2d55);
+    -webkit-mask:radial-gradient(circle closest-side at 50% 50%, transparent 92%, #000 93.5%, #000 100%, transparent 100%);
+            mask:radial-gradient(circle closest-side at 50% 50%, transparent 92%, #000 93.5%, #000 100%, transparent 100%);
+    filter:hue-rotate(0deg) saturate(1.15) blur(.4px);
+    transition:opacity .25s ease}
+  #wheel.open .whl-halo::before{opacity:.95; animation:rgbSpin 20s linear infinite, rgbHue 26s linear infinite}
+  @keyframes rgbSpin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
+  @keyframes rgbHue{from{filter:hue-rotate(0deg) saturate(1.15) blur(.4px)} to{filter:hue-rotate(360deg) saturate(1.15) blur(.4px)}}
   @keyframes haloWhirl{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   #whl-hub{position:absolute; left:50%; top:50%; width:76px; height:76px; margin:0; padding:0;
     transform:translate(-50%,-50%);
