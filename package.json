@@ -25,7 +25,8 @@
       "assets/ocr.ps1",
       "data/recipes.json",
       "data/descriptions.json",
-      "data/grinditems.json"
+      "data/grinditems.json",
+      "data/pvecombos.json"
     ],
     "win": {
       "target": [

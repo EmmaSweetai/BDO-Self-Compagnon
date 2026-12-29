@@ -527,7 +527,6 @@
   .kcount{font-size:9.2px; color:var(--muted); letter-spacing:.3px; margin:0 0 5px 2px}
   .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   #kcombos{display:flex; flex-direction:column; gap:3px}
-  .kartscroll{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   /* 📖 wiki hub — square subject tiles */
   .wtiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; align-content:start; padding:2px 2px 8px}
   .wtile{aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 7px; overflow:hidden; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:1px solid rgba(var(--fg-rgb),.1); border-radius:10px; cursor:pointer; text-align:center; transition:background .12s, border-color .12s, transform .12s}
@@ -537,6 +536,35 @@
   .wtile em{font-style:normal; font-size:8px; color:var(--muted); line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
   #kview-title{flex:1; min-width:0}
   #kview-close{flex:0 0 auto}
+  /* ⚔️ PvE infinite combos — class cards + rotation detail */
+  .pcard{display:block; width:100%; text-align:left; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:0; border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 7px 7px 0; padding:6px 8px; margin-bottom:5px; cursor:pointer; transition:background .12s, border-color .12s}
+  .pcard:hover{background:rgba(var(--accent-rgb),.12); border-left-color:var(--accent-hi)}
+  .pc-top{display:flex; align-items:center; gap:6px}
+  .pc-top b{font-size:11.4px; color:var(--accent-hi); font-weight:800}
+  .pc-spec{font-style:normal; font-size:8.2px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); border:1px solid rgba(var(--fg-rgb),.15); border-radius:4px; padding:0 4px}
+  .pc-sub{display:block; font-size:9.3px; color:var(--txt2); line-height:1.4; margin-top:2px}
+  .pc-dps{display:block; font-size:10.4px; color:var(--txt); font-weight:800; margin-top:3px}
+  .pc-dps em{font-style:normal; color:var(--muted); font-weight:700}
+  .pc-n{font-weight:700; color:var(--muted); font-size:9px}
+  .pc-src{display:block; font-size:8.6px; color:var(--muted); margin-top:1px; line-height:1.35}
+  .pvesrc{font-size:8.8px; color:var(--muted); margin:6px 0 4px; line-height:1.45; overflow-wrap:anywhere}
+  .pvar{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.5); border-radius:0 6px 6px 0; padding:5px 7px; margin-bottom:5px}
+  .pv-head{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .pv-head b{font-size:10.6px; color:var(--accent-hi)}
+  .pv-dps{font-size:10.6px; font-weight:800; color:var(--txt)}
+  .pv-meta{font-size:9px; color:var(--muted)}
+  .pv-note{font-size:9px; color:var(--muted); line-height:1.4; margin-top:2px; overflow-wrap:anywhere}
+  .pv-combo{font-size:9.2px; color:var(--txt2); line-height:1.45; margin-top:3px; overflow-wrap:anywhere}
+  .pv-steps{margin-top:4px}
+  .pstep{display:flex; gap:5px; align-items:baseline; font-size:9.2px; line-height:1.4; padding:1px 0; border-top:1px solid rgba(var(--fg-rgb),.05)}
+  .pstep .pk{flex:0 0 76px; color:var(--accent-hi); font-weight:700; font-size:8.8px; overflow-wrap:anywhere}
+  .pstep .ps{flex:1; color:var(--txt); min-width:0}
+  .pstep .ps i{font-style:normal; color:var(--muted); font-size:8.4px}
+  .pstep .pt{flex:0 0 auto; color:var(--muted); font-size:8.4px}
+  .pstep.extra{display:none}
+  .pvar.open .pstep.extra{display:flex}
+  .pmore{font-family:inherit; font-size:8.8px; font-weight:700; color:var(--txt2); background:rgba(var(--fg-rgb),.06); border:1px solid rgba(var(--fg-rgb),.14); border-radius:5px; padding:1px 6px; cursor:pointer; margin-top:4px}
+  .pmore:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5)}
   .kpage-back{display:none; font-size:9.4px; flex:0 0 auto}
   .kpage-back.on{display:inline-block}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
@@ -549,7 +577,6 @@
   .kfoot-hint{font-size:9.2px; color:var(--muted); margin-right:auto; align-self:center}
   .kview-foot{gap:4px; align-items:center}
   /* combination detail — the lightstones behind a clicked combination */
-  .kdetail-top{margin-bottom:5px}
   #kdetail-body{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:2px}
   .kd-head b{display:block; color:var(--accent-hi); font-size:13px; letter-spacing:.2px}
   .kd-head span{display:block; color:var(--txt); font-size:11px; margin-top:2px}
@@ -561,20 +588,6 @@
   .kstone .kty{font-size:8.6px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted); margin-left:4px}
   .kd-note{font-size:9.2px; color:var(--muted); line-height:1.5; margin-top:8px}
   /* artifacts & lightstones page */
-  .kart-h{font-size:10.4px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px; margin:8px 0 4px}
-  .kart-h:first-child{margin-top:0}
-  .kart-ul{margin:0 0 6px; padding-left:14px; font-size:9.6px; line-height:1.55; color:var(--txt2)}
-  .kart-ul li{margin:2px 0}
-  .kart-ul b{color:var(--txt)}
-  .kart-card{background:rgba(var(--fg-rgb),.04); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 6px 6px 0; padding:5px 8px; margin-bottom:4px}
-  .kart-card b{display:inline; color:var(--accent-hi); font-size:10.2px}
-  .kart-card i{font-style:normal; font-size:8.6px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; margin-left:4px}
-  .kart-card span{display:block; color:var(--txt2); font-size:9.5px; line-height:1.45; margin-top:1px}
-  .kart-card em{display:block; font-style:normal; color:var(--muted); font-size:8.9px; line-height:1.4; margin-top:2px}
-  .kls-grp{font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin:6px 0 2px}
-  .kls-row{display:flex; gap:6px; font-size:9.5px; line-height:1.45; padding:2px 0; border-bottom:1px solid rgba(var(--fg-rgb),.05)}
-  .kls-row b{flex:0 0 104px; color:var(--txt); font-weight:700}
-  .kls-row span{flex:1; color:var(--txt2)}
   .krow{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 5px 5px 0; padding:3px 6px}
   .krow b{display:block; color:var(--accent-hi); font-size:9.8px; letter-spacing:.2px}
   .krow em{display:block; font-style:normal; color:var(--muted); font-size:9px; line-height:1.4}
@@ -878,7 +891,7 @@
        ✨ Lightstone combos (searchable, click a combo for its stones) and 🔮 Artifacts & Lightstones -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <button id="kback-wiki" class="klink kpage-back" title="Back to the wiki subjects">← wiki</button>
+      <button id="kback" class="klink kpage-back" title="Back">← wiki</button>
       <span id="kview-title">📖 Wiki</span>
       <button id="kview-close" class="set-mini" title="Close the wiki">✕ close</button>
     </div>
@@ -906,36 +919,19 @@
       </div>
     </div>
 
-    <!-- subject · 🔮 artifacts & lightstones -->
-    <div id="kpage-artifacts" class="kpage">
-      <div id="kartscroll" class="kartscroll">
-      <div class="kart-h">⚙️ How the system works</div>
-      <ul class="kart-ul">
-        <li><b>2 artifacts</b> equipped — <b>2 lightstone slots each = 4 slots</b>. Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
-        <li><b>Types:</b> <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop, stamina) · <b>Flora</b> = life skill · <b>Iridescent</b> = wildcard for 4-slot combos.</li>
-        <li>Combos need <b>3 or 4</b> matching lightstones. A <b>3-stone combo stays active</b> while the 4th slot holds another combo's stone; a 4-stone combo needs exactly those four.</li>
-        <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Processing → Heating). Higher numbers, and it <b>still counts for the same-name combination</b>.</li>
-        <li>Imperfect lightstones → Purified Lightstones (Alchemy or Dalishain; 3 unwanted → 1 Purified). Unwanted artifact → 2 Purified Lightstones at Dalishain. Everything is Central Market tradeable except basic artifacts.</li>
-      </ul>
-      <div class="kart-h">🔮 Artifacts</div>
-      <div class="kart-card"><b>Kabua's Artifact</b> <i>top · subjugation</i><span>Extra AP vs Monsters +7 · Monster DR +20 · Max HP +100 · Max Stamina +75</span><em>Darkseekers' Retreat · Yzrahid Highlands · Central Market</em></div>
-      <div class="kart-card"><b>Dehkia's Artifact — All Damage Reduction</b><span>All DR +12 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Earth + 1,000 Magical Lightstone Crystal</em></div>
-      <div class="kart-card"><b>Dehkia's Artifact — All Evasion</b><span>All Evasion +24 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Rifts + 1,000 Magical Lightstone Crystal</em></div>
-      <div class="kart-card"><b>Heralding Artifact</b> <i>reformed</i><span>Kabua's → +3 Monster AP · +5 Monster DR · +250 HP — Dehkia's → All AP +6 · +250 HP</span><em>Flawless Herald's Crystal (Heating: 100 Herald's Crystal + 100 Sharp Black Crystal Shard + 100 Magical Shard + 200 Magical Lightstone Crystal) · account-bound</em></div>
-      <div class="kart-card"><b>Margahan's Artifact</b> <i>life skill</i><span>Life skill Mastery / EXP</span><em>Manufacture: 100 Margahan's Fragment + 100 Pure Magnetite Crystal + 100 Pure Marble</em></div>
-      <div class="kart-card"><b>Basic artifacts</b> <i>not marketable</i><span><b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP / stamina / Black Spirit's Rage · <b>Sethra's</b> life skills</span><em>Subjugation, world bosses, life skills, Kratuga Ancient Ruins — season characters cannot equip the top-tier artifacts</em></div>
-      <div class="kart-h">💎 Lightstones — base stat → amplified</div>
-      <div id="kls-groups"></div>
+    <!-- subject · ⚔️ PvE infinite combos (class rotations, built from C:\Users\peter\sites) -->
+    <div id="kpage-pve" class="kpage">
+      <div id="pveMain" class="kmain">
+        <div id="pveList"></div>
+        <div class="pvesrc" id="pveSrc"></div>
       </div>
       <div class="kview-foot">
-        <span class="kfoot-hint">amplified stone = same combo, bigger numbers</span>
-        <button class="klink" id="kwiki250">Wiki ↗</button>
+        <span class="kfoot-hint">click a class to open its rotations</span>
       </div>
     </div>
 
     <!-- combination detail (opened by clicking a row) -->
     <div id="kdetail" class="kpage">
-      <div class="kdetail-top"><button id="kback" class="klink" title="Back to the combinations">← combinations</button></div>
       <div id="kdetail-body"></div>
     </div>
   </div>
@@ -1564,6 +1560,7 @@ async function boot(){
   loadCraftN();
   applySkin(skinNow());
   await loadDescriptions();
+  await loadPveCombos();
   try {
     const data = await window.overlay.loadRecipes();
     RECIPES = data.recipes || [];
@@ -1842,37 +1839,40 @@ function renderKCombos(){
   if (cnt) cnt.textContent = q ? (hits.length + ' / ' + KB_COMBOS.length + ' combinations') : (KB_COMBOS.length + ' lightstone combinations');
   const cl = document.getElementById('kclear'); if (cl) cl.style.display = q ? 'block' : 'none';
 }
-function renderKStoneGroups(){
-  const box = document.getElementById('kls-groups'); if (!box) return;
-  const order = [['Fire', '🔥 Fire — offense'], ['Earth', '🪨 Earth — defense'], ['Wind', '💨 Wind — special'], ['Flora', '🌿 Flora — life skill'], ['Iridescent', '🌈 Iridescent']];
-  box.innerHTML = order.map(([t, label]) => {
-    const rows = Object.keys(LS_INFO).filter(k => LS_INFO[k].t === t && k !== 'Flora: single-skill')
-      .map(k => `<div class="kls-row"><b>${kEsc(k.replace(/^(Fire|Earth|Wind|Flora): /, ''))}</b><span>${kEsc(LS_INFO[k].e)}</span></div>`).join('');
-    return `<div class="kls-grp">${label}</div>${rows}`;
-  }).join('');
-}
 // 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
 const WIKI_SUBJECTS = [
   { id: 'combos', icon: '✨', name: 'Lightstone combos', sub: '20 meta combinations · searchable' },
-  { id: 'artifacts', icon: '🔮', name: 'Artifacts & Lightstones', sub: 'system · artifacts · all 45 lightstones' },
+  { id: 'pve', icon: '⚔️', name: 'PvE Infinite combos', sub: '6 classes · AI rotations · %/s' },
+  // (the 🔮 Artifacts & Lightstones subject page was removed from the wiki on user request)
 ];
 function renderWikiTiles(){
   const box = document.getElementById('wtiles'); if (!box) return;
   box.innerHTML = WIKI_SUBJECTS.map(s => `<button class="wtile" data-subject="${kEsc(s.id)}" title="${kEsc(s.name)} — ${kEsc(s.sub)}"><span class="wtile-ico">${s.icon}</span><b>${kEsc(s.name)}</b><em>${kEsc(s.sub)}</em></button>`).join('');
   box.querySelectorAll('.wtile').forEach(b => b.addEventListener('click', () => showKPage(b.dataset.subject)));
 }
+let kPage = 'wiki';        // current wiki page — the header back button walks detail → subject → hub
+let kDetailFrom = 'combos'; // which subject opened the detail page ('combos' | 'pve')
 function showKPage(page){
-  // wiki hub → subject pages (combos, artifacts) → combination detail
-  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', artifacts: 'kpage-artifacts', detail: 'kdetail' };
+  // wiki hub → subject pages (combos, pve) → detail page
+  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', pve: 'kpage-pve', detail: 'kdetail' };
   if (!map[page]) page = 'wiki';
+  kPage = page;
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone combos', artifacts: '🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
+  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone combos', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
   const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page];
-  const back = document.getElementById('kback-wiki'); if (back) back.classList.toggle('on', page === 'combos' || page === 'artifacts');
+  // ONE header back button: ← wiki on a subject page, ← combos / ← PvE on a detail page
+  const back = document.getElementById('kback');
+  if (back){
+    back.classList.toggle('on', page !== 'wiki');
+    const fromPve = kDetailFrom === 'pve';
+    back.textContent = page === 'detail' ? (fromPve ? '← PvE' : '← combos') : '← wiki';
+    back.title = page === 'detail' ? (fromPve ? 'Back to the PvE combo classes' : 'Back to the lightstone combos') : 'Back to the wiki subjects';
+  }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
 }
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
+  kDetailFrom = 'combos';
   const parts = kStoneParts(c.s);
   const total = parts.reduce((s, p) => s + p.q, 0);
   const hasIrid = parts.some(p => kStoneKey(p.n) === 'Iridescent');
@@ -1893,14 +1893,62 @@ function showKDetail(i){
   }
   showKPage('detail');
 }
+/* ── ⚔️ PvE infinite combos — class rotation reference (build_pvecombos.py ← C:\Users\peter\sites) ── */
+let PVE = { source: '', updated: '', classes: [] };
+function fmtN(x){ return (x == null || isNaN(x)) ? '—' : Math.round(x).toLocaleString('en-US'); }
+async function loadPveCombos(){
+  try {
+    const d = (window.overlay && window.overlay.loadPveCombos) ? await window.overlay.loadPveCombos() : null;
+    if (d && Array.isArray(d.classes)) PVE = d;
+  } catch {}
+  renderPveList();
+}
+function renderPveList(){
+  const box = document.getElementById('pveList'); if (!box) return;
+  const cs = PVE.classes || [];
+  box.innerHTML = cs.length ? cs.map((c, i) => `<button class="pcard" data-i="${i}" title="Open the ${kEsc(c.title)} rotations">
+      <span class="pc-top"><b>${kEsc(c.title)}</b><i class="pc-spec">${kEsc(c.spec || 'class')}</i></span>
+      <span class="pc-sub">${kEsc(c.sub)}</span>
+      <span class="pc-dps">${fmtN(c.lo)}–${fmtN(c.hi)} <em>%/s</em><span class="pc-n"> · ${(c.variants || []).length} rotation${(c.variants || []).length === 1 ? '' : 's'}</span></span>
+      <span class="pc-src">${kEsc(c.src)}</span>
+    </button>`).join('') : '<div class="kempty">No PvE combo data — run <b>python build_pvecombos.py</b> next to the app.</div>';
+  const src = document.getElementById('pveSrc');
+  if (src) src.innerHTML = cs.length ? `Reference: <b>${kEsc(PVE.source || '')}</b> · updated ${kEsc(PVE.updated || '—')} · ${cs.length} classes · ${cs.reduce((n, c) => n + (c.variants || []).length, 0)} rotations<br>AI-optimised PvE infinite combos — credit to the original authors (shown on each class).` : '';
+  box.querySelectorAll('.pcard').forEach(b => b.addEventListener('click', () => showKPveDetail(+b.dataset.i)));
+}
+function showKPveDetail(i){
+  const c = (PVE.classes || [])[i]; if (!c) return;
+  const vars = (c.variants || []).map(v => {
+    const vs = v.steps || [];
+    const steps = vs.map((st, si) => `<div class="pstep${si >= 10 ? ' extra' : ''}"><span class="pk">${kEsc(st.i || '—')}</span><span class="ps">${kEsc(st.s)}${st.tg && st.tg.length ? ` <i>· ${kEsc(st.tg.join(', '))}</i>` : ''}</span><span class="pt">${st.t != null ? st.t.toFixed(2) + ' s' : ''}${st.p ? (st.t != null ? ' · ' : '') + fmtN(st.p) + ' %/s' : ''}</span></div>`).join('');
+    const extra = Math.max(0, vs.length - 10);
+    const meta = [v.total != null ? fmtN(v.total) + '%' : '', v.time != null ? v.time.toFixed(2) + ' s' : '', vs.length + ' steps'].filter(Boolean).join(' · ');
+    return `<div class="pvar">
+      <div class="pv-head"><b>${kEsc(v.n)}</b>${v.avg != null ? `<span class="pv-dps">${fmtN(v.avg)} %/s</span>` : ''}<span class="pv-meta">${kEsc(meta)}</span></div>
+      ${v.no ? `<div class="pv-note">${kEsc(v.no)}</div>` : ''}
+      ${v.combo ? `<div class="pv-combo">${kEsc(v.combo)}</div>` : ''}
+      <div class="pv-steps">${steps || '<div class="pv-note">no steps listed</div>'}</div>
+      ${extra ? `<button class="pmore" data-more="＋ ${extra} more steps">＋ ${extra} more steps</button>` : ''}
+    </div>`;
+  }).join('');
+  const body = document.getElementById('kdetail-body');
+  if (body){
+    body.innerHTML = `<div class="kd-head"><b>${kEsc(c.title)}</b><span>${kEsc(c.spec)} · ${fmtN(c.lo)}–${fmtN(c.hi)} %/s</span></div>
+      <div class="kd-sub">${(c.variants || []).length} rotation${(c.variants || []).length === 1 ? '' : 's'} · ${kEsc(c.sub)}</div>
+      <div class="pvars">${vars}</div>
+      <div class="kd-note">Credit: ${kEsc(c.src)}. Reference page: <b>${kEsc(PVE.source || '')}\\${kEsc(c.folder || '')}\\index.html</b>. Each step = key combo → skill.</div>`;
+    body.scrollTop = 0;
+  }
+  kDetailFrom = 'pve';
+  showKPage('detail');
+}
 function openKnowledge(){
   const k = document.getElementById('kview'); if (!k) return;
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
-  renderWikiTiles(); renderKCombos(); renderKStoneGroups(); showKPage('wiki');
+  renderWikiTiles(); renderKCombos(); showKPage('wiki');
   const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
-  const ar = document.getElementById('kartscroll'); if (ar) ar.scrollTop = 0;
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
 (function wireKnowledge(){
@@ -1909,9 +1957,10 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const cl = document.getElementById('kclear'); if (cl) cl.addEventListener('click', () => { if (inp){ inp.value = ''; renderKCombos(); inp.focus(); } });
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
-  const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('combos'));
-  const bwiki = document.getElementById('kback-wiki'); if (bwiki) bwiki.addEventListener('click', () => showKPage('wiki'));
-  renderWikiTiles(); renderKCombos(); renderKStoneGroups();
+  const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage(kPage === 'detail' ? kDetailFrom : 'wiki'));
+  const dbody = document.getElementById('kdetail-body');
+  if (dbody) dbody.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('.pmore') : null; if (!b) return; const v = b.closest('.pvar'); if (!v) return; v.classList.toggle('open'); b.textContent = v.classList.contains('open') ? '▴ show fewer steps' : b.dataset.more; });
+  renderWikiTiles(); renderKCombos(); renderPveList();
 })();
 
 function wheelAction(act){

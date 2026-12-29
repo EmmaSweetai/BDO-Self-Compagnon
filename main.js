@@ -716,6 +716,18 @@ ipcMain.handle('data:grinditems', () => {
   return grindCache || {};
 });
 
+// PvE infinite combo reference: {source, updated, classes:[{id,title,spec,sub,src,lo,hi,variants:[…]}]}
+// built by build_pvecombos.py from the class combo pages in C:/Users/peter/sites
+let pveCache = null;
+ipcMain.handle('data:pvecombos', () => {
+  if (pveCache) return pveCache;
+  try {
+    const file = path.join(__dirname, 'data', 'pvecombos.json');
+    if (fs.existsSync(file)) pveCache = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch { /* no pve file → empty */ }
+  return pveCache || { source: '', updated: '', classes: [] };
+});
+
 // live Central Market prices (community API arsha.io — cached ~30 min, no key).
 // One request for a comma-separated id list; returns { id: { price, min, max, last, base, stock, ts } }.
 ipcMain.handle('market:prices', async (_e, ids) => {

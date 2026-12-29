@@ -24,7 +24,7 @@ import zipfile
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_FILES = ["index.html", "main.js", "preload.js", "package.json", os.path.join("assets", "tray.png"), os.path.join("assets", "ocr.ps1"), os.path.join("data", "recipes.json"), os.path.join("data", "descriptions.json"), os.path.join("data", "grinditems.json")]
+APP_FILES = ["index.html", "main.js", "preload.js", "package.json", os.path.join("assets", "tray.png"), os.path.join("assets", "ocr.ps1"), os.path.join("data", "recipes.json"), os.path.join("data", "descriptions.json"), os.path.join("data", "grinditems.json"), os.path.join("data", "pvecombos.json")]
 
 
 def main() -> int:

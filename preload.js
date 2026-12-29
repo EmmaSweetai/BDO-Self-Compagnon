@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('overlay', {
   loadRecipes: () => ipcRenderer.invoke('data:recipes'),
   loadDescriptions: () => ipcRenderer.invoke('data:descriptions'),
   getGrindItems: () => ipcRenderer.invoke('data:grinditems'),
+  loadPveCombos: () => ipcRenderer.invoke('data:pvecombos'),
   getMarketPrices: (ids) => ipcRenderer.invoke('market:prices', ids),
   capSources: () => ipcRenderer.invoke('cap:sources'),
   capFrame: (id) => ipcRenderer.invoke('cap:frame', id),
