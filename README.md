@@ -92,7 +92,7 @@ The overlay can join your Twitch chat, answer viewer commands and take mod-only 
 1. Go to **https://dev.twitch.tv/console/apps** → **Register Your Application**.
    Name anything (`BDO Self Compagnon`), **OAuth Redirect URL** = `http://localhost:17563/twitch` (exactly),
    Category = anything, Client Type = **Public**. Save and copy the **Client ID** (no client secret is needed).
-2. In the overlay: **⚙ → 🔌 Twitch** → paste the Client ID → press **🔗 Link Twitch**.
+2. In the overlay: **⚙ → 🔌 Twitch** → paste the Client ID (the field is **masked** — press **Show** to reveal it, **Hide** to mask again) → press **🔗 Link Twitch**.
    Twitch's consent page opens in its **own login window (a new tab)** — log in with your Twitch
    account, approve the access: the window shows "✓ Twitch linked", closes itself, and the overlay
    status turns **🟢 yourlogin · #channel**. (Login uses OAuth Authorization Code + PKCE with a loopback

@@ -833,6 +833,9 @@ app.whenReady().then(async () => {
     twUi.link && twUi.cid && twUi.chan && /!price/.test(twUi.cmds) && /!recipe/.test(twUi.cmds) && /!loot/.test(twUi.cmds) && /!mod theme/.test(twUi.cmds) && /localhost:17563\/twitch/.test(twUi.hint),
     JSON.stringify({ link: twUi.link, cid: twUi.cid, chan: twUi.chan, cmds: twUi.cmds.slice(0, 60) }));
   ok('Twitch starts unlinked: ⚪ not linked + 🔗 Link Twitch button', /not linked/.test(twUi.state) && /Link Twitch/.test(twUi.btn), twUi.state + ' | ' + twUi.btn);
+  const cidMask = await js(`(() => { const c = document.getElementById('tw-cid'); const b = document.getElementById('tw-cidshow'); c.value = 'abc123clientid0001'; const t0 = c.type; b.click(); const s1 = { t: c.type, l: b.textContent, on: b.classList.contains('on'), press: b.getAttribute('aria-pressed') }; b.click(); const s2 = { t: c.type, l: b.textContent, on: b.classList.contains('on'), press: b.getAttribute('aria-pressed') }; const v = c.value; c.value = ''; return { t0, s1, s2, v, btn: !!b, inWrap: !!b.closest('.tw-cidwrap') }; })()`);
+  ok('Twitch Client ID is masked by default; a Show button reveals it and flips to Hide',
+    cidMask.t0 === 'password' && cidMask.btn && cidMask.inWrap && cidMask.s1.t === 'text' && cidMask.s1.l === 'Hide' && cidMask.s1.on && cidMask.s1.press === 'true' && cidMask.s2.t === 'password' && cidMask.s2.l === 'Show' && !cidMask.s2.on && cidMask.s2.press === 'false' && cidMask.v === 'abc123clientid0001', JSON.stringify(cidMask));
   await js(`document.getElementById('tw-cid').value = ''; document.getElementById('tw-link').click()`);
   await sleep(120);
   ok('Link with no Client ID → asks for the Client ID instead of calling Twitch',

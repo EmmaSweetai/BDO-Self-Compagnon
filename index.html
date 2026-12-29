@@ -504,6 +504,13 @@
   .tw-inp{flex:1; min-width:0; padding:5px 7px; font-size:10.5px; background:var(--card); color:var(--txt);
           border:1px solid var(--line); border-radius:6px; outline:none; user-select:text}
   .tw-inp:focus{border-color:var(--accent)}
+  .tw-cidwrap{position:relative; flex:1; min-width:0; display:flex}
+  .tw-cidwrap .tw-inp{padding-right:46px}
+  .tw-eye{position:absolute; right:3px; top:50%; transform:translateY(-50%); font-family:inherit; font-size:8.6px; font-weight:800;
+          letter-spacing:.3px; text-transform:uppercase; color:var(--txt2); background:rgba(var(--fg-rgb),.08);
+          border:1px solid rgba(var(--fg-rgb),.18); border-radius:5px; padding:2px 6px; cursor:pointer}
+  .tw-eye:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.6)}
+  .tw-eye.on{color:var(--gold); border-color:rgba(var(--accent-rgb),.65)}
   .tw-state{font-size:10px; color:var(--muted); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .tw-link{flex:0 0 auto}
   .tw-link.on{background:rgba(var(--accent-rgb),.2); border-color:var(--accent); color:var(--accent-hi)}
@@ -895,8 +902,11 @@
     <div class="set-hint">moves your data to another PC: tracker · ★ favourites · ✎ edits</div>
     <div class="set-sub">🔌 Twitch</div>
     <div class="tw-row">
-      <input id="tw-cid" class="tw-inp" type="text" placeholder="Twitch Client ID" spellcheck="false" autocomplete="off"
-             title="Client ID of your app at dev.twitch.tv/console/apps">
+      <div class="tw-cidwrap">
+        <input id="tw-cid" class="tw-inp" type="password" placeholder="Twitch Client ID" spellcheck="false" autocomplete="off"
+               title="Client ID of your app at dev.twitch.tv/console/apps — masked until you press Show">
+        <button id="tw-cidshow" type="button" class="tw-eye" title="Show / hide the Client ID" aria-pressed="false">Show</button>
+      </div>
     </div>
     <div class="tw-row">
       <button id="tw-link" class="set-mini tw-link" title="Open Twitch in your browser and link this overlay to your account">🔗 Link Twitch</button>
@@ -1409,6 +1419,16 @@ function twLootAnswer(){
   return bits.join(' · ');
 }
 function wireTwitch(){
+  const cidShow = document.getElementById('tw-cidshow');
+  if (cidShow) cidShow.addEventListener('click', () => {
+    const c = document.getElementById('tw-cid'); if (!c) return;
+    const revealing = c.type === 'password';
+    c.type = revealing ? 'text' : 'password';
+    cidShow.textContent = revealing ? 'Hide' : 'Show';
+    cidShow.classList.toggle('on', revealing);
+    cidShow.setAttribute('aria-pressed', String(revealing));
+    cidShow.title = revealing ? 'Hide the Client ID' : 'Show the Client ID';
+  });
   const btn = document.getElementById('tw-link');
   if (btn) btn.addEventListener('click', async () => {
     if (['connected', 'connecting', 'pending'].includes(TWST.state)) {
