@@ -430,7 +430,7 @@ function refreshTray() {
       { label: 'Quit', click: () => quitApp() },
     ];
     tray.setContextMenu(Menu.buildFromTemplate(template));
-    tray.setToolTip('BDO Self Compagnon v' + app.getVersion() + (pinned ? ' · pinned' : ''));
+    tray.setToolTip('twitch.tv/sweetina v' + app.getVersion() + (pinned ? ' · pinned' : ''));
   } catch { /* best effort */ }
 }
 
@@ -816,7 +816,7 @@ function twOpenAuthWindow(url) {
   try {
     const w = new BrowserWindow({
       width: 470, height: 780, minWidth: 360, minHeight: 520,
-      title: 'Link Twitch — BDO Self Compagnon', autoHideMenuBar: true,
+      title: 'Link Twitch — twitch.tv/sweetina', autoHideMenuBar: true,
       backgroundColor: '#10151f', show: true,
       webPreferences: { contextIsolation: true, nodeIntegration: false, partition: 'persist:twitch-auth' },
     });
@@ -843,7 +843,7 @@ function twCloseWebAuth() {
   twWeb = null;
 }
 function twResultPage(res, title, msg) {
-  const html = `<!doctype html><meta charset="utf-8"><title>BDO Self Compagnon — Twitch</title>
+  const html = `<!doctype html><meta charset="utf-8"><title>twitch.tv/sweetina — Twitch</title>
 <body style="font-family:Segoe UI,system-ui,sans-serif;background:#10151f;color:#e9e4d6;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="text-align:center;max-width:420px"><div style="font-size:44px">${title.includes('✓') ? '🔗' : '⚠️'}</div>
 <h2 style="color:#e8b02e;margin:10px 0">${title}</h2><p style="color:#c3cddd">${msg}</p>

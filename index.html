@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>BDO Self Compagnon</title>
+<title>twitch.tv/sweetina</title>
 <style>
   /* ═══ THEME TOKENS ══════════════════════════════════════════════════════════
      A skin is only this block of variables.  To add one:
@@ -34,18 +34,18 @@
     --err:#b3261e; --err-rgb:179,38,30;
     --info:#1a6c9c; --info-hi:#0f4e74; --info-rgb:26,108,156;
   }
-  /* 💜 SWEETINA TWITCH — Twitch purple & soft lilac on near-black */
+  /* 💗 SWEETINA TWITCH — dark pink & purple (hot pink on deep plum-black) */
   html[data-skin="sweetina"]{
-    --gold:#9146ff; --accent:#9146ff; --accent-rgb:145,70,255; --gold-soft:rgba(145,70,255,.2); --accent-soft:rgba(145,70,255,.2);
-    --accent-hi:#d0b0ff; --accent-btn:#a970ff; --accent-dk:#7b3ae0; --accent-ink:#140424; --ink-rgb:20,4,36; --hi-ink:#ffffff;
+    --gold:#ff4fa3; --accent:#ff4fa3; --accent-rgb:255,79,163; --gold-soft:rgba(255,79,163,.2); --accent-soft:rgba(255,79,163,.2);
+    --accent-hi:#ffa6d0; --accent-btn:#ff69b1; --accent-dk:#d83483; --accent-ink:#1f0312; --ink-rgb:31,3,18; --hi-ink:#ffffff;
     --fg-rgb:255,255,255;
-    --bg-rgb:18,12,34; --bg2-rgb:30,19,54; --bg-deep-rgb:11,7,22;
-    --bg:rgba(18,12,34,.94); --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.09); --solid-bg:#1f1440;
-    --hub-a:#3a2065; --hub-b:#140b26; --seg-a-rgb:42,27,77; --seg-b-rgb:21,13,43;
-    --txt:#f3ecff; --txt2:#cab8ea; --muted:#9a86c4;
-    --ok:#6ee7a0; --ok-hi:#b9ffd0; --ok-rgb:110,231,160;
-    --err:#ff8fa3; --err-rgb:255,80,120;
-    --info:#62b8ff; --info-hi:#d8ecff; --info-rgb:98,184,255;
+    --bg-rgb:26,10,30; --bg2-rgb:38,14,44; --bg-deep-rgb:15,5,16;
+    --bg:rgba(26,10,30,.94); --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.09); --solid-bg:#2b1031;
+    --hub-a:#5e1b50; --hub-b:#1e0a20; --seg-a-rgb:66,22,58; --seg-b-rgb:29,10,30;
+    --txt:#fbe9f5; --txt2:#e8b8d6; --muted:#b585a5;
+    --ok:#7ee8a8; --ok-hi:#c8ffdd; --ok-rgb:126,232,168;
+    --err:#ff8fb0; --err-rgb:255,80,120;
+    --info:#8fb8ff; --info-hi:#dce9ff; --info-rgb:143,184,255;
   }
 
   *{box-sizing:border-box; margin:0; padding:0}
@@ -529,6 +529,44 @@
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
   .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
   .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
+  .kpage{flex:1; min-height:0; display:none; flex-direction:column}
+  .kpage.on{display:flex}
+  .kview-tabs{display:flex; gap:4px; flex:1; justify-content:center}
+  .ktab{font-family:inherit; font-size:9.4px; font-weight:700; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:6px; padding:3px 7px; cursor:pointer}
+  .ktab:hover{color:var(--accent-hi)}
+  .ktab.on{color:var(--accent-hi); background:rgba(var(--accent-rgb),.14); border-color:rgba(var(--accent-rgb),.4)}
+  .krowbtn{display:block; width:100%; text-align:left; font-family:inherit; color:inherit; border:0; border-left:2px solid rgba(var(--accent-rgb),.55); cursor:pointer; transition:background .12s, border-color .12s}
+  .krowbtn:hover{background:rgba(var(--accent-rgb),.12); border-left-color:var(--accent-hi)}
+  .kfoot-hint{font-size:9.2px; color:var(--muted); margin-right:auto; align-self:center}
+  .kview-foot{gap:4px; align-items:center}
+  /* combination detail — the lightstones behind a clicked combination */
+  .kdetail-top{margin-bottom:5px}
+  #kdetail-body{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:2px}
+  .kd-head b{display:block; color:var(--accent-hi); font-size:13px; letter-spacing:.2px}
+  .kd-head span{display:block; color:var(--txt); font-size:11px; margin-top:2px}
+  .kd-sub{font-size:9.3px; color:var(--muted); margin:4px 0 7px}
+  .kstone{display:flex; gap:6px; align-items:baseline; background:rgba(var(--fg-rgb),.04); border-left:2px solid rgba(var(--accent-rgb),.6); border-radius:0 6px 6px 0; padding:5px 8px; margin-bottom:4px}
+  .kstone .kq{color:var(--accent-hi); font-weight:800; font-size:11px; flex:0 0 auto; min-width:22px}
+  .kstone b{display:block; color:var(--txt); font-size:10.4px; font-weight:700}
+  .kstone em{display:inline; font-style:normal; color:var(--txt2); font-size:9.6px; line-height:1.45}
+  .kstone .kty{font-size:8.6px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted); margin-left:4px}
+  .kd-note{font-size:9.2px; color:var(--muted); line-height:1.5; margin-top:8px}
+  /* artifacts & lightstones page */
+  .kartscroll{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
+  .kart-h{font-size:10.4px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px; margin:8px 0 4px}
+  .kart-h:first-child{margin-top:0}
+  .kart-ul{margin:0 0 6px; padding-left:14px; font-size:9.6px; line-height:1.55; color:var(--txt2)}
+  .kart-ul li{margin:2px 0}
+  .kart-ul b{color:var(--txt)}
+  .kart-card{background:rgba(var(--fg-rgb),.04); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 6px 6px 0; padding:5px 8px; margin-bottom:4px}
+  .kart-card b{display:inline; color:var(--accent-hi); font-size:10.2px}
+  .kart-card i{font-style:normal; font-size:8.6px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; margin-left:4px}
+  .kart-card span{display:block; color:var(--txt2); font-size:9.5px; line-height:1.45; margin-top:1px}
+  .kart-card em{display:block; font-style:normal; color:var(--muted); font-size:8.9px; line-height:1.4; margin-top:2px}
+  .kls-grp{font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin:6px 0 2px}
+  .kls-row{display:flex; gap:6px; font-size:9.5px; line-height:1.45; padding:2px 0; border-bottom:1px solid rgba(var(--fg-rgb),.05)}
+  .kls-row b{flex:0 0 104px; color:var(--txt); font-weight:700}
+  .kls-row span{flex:1; color:var(--txt2)}
   .krow{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 5px 5px 0; padding:3px 6px}
   .krow b{display:block; color:var(--accent-hi); font-size:9.8px; letter-spacing:.2px}
   .krow em{display:block; font-style:normal; color:var(--muted); font-size:9px; line-height:1.4}
@@ -692,7 +730,7 @@
 <div id="app">
   <header>
     <span class="mark">⚔</span>
-    <h1>BDO SELF COMPAGNON<small id="dbsize">loading…</small></h1>
+    <h1>TWITCH.TV/SWEETINA<small id="dbsize">loading…</small></h1>
     <span class="spacer"></span>
     <button class="iconbtn" id="wheelbtn" title="Radial menu — shrink to the compact wheel (Ctrl+Shift+O)">◉</button>
     <button class="iconbtn on" id="pinbtn" title="Pinned on top — click to unpin (Ctrl+Shift+P)">📌</button>
@@ -828,17 +866,65 @@
     <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
 
   </div>
-  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): Lightstone combinations + search -->
+  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): two pages — ✨ Lightstone
+       combinations (searchable, every combo opens its stones) and 🔮 Artifacts & Lightstones -->
   <div id="kview" class="kview">
-    <div class="kview-head"><span>✨ Lightstone combinations</span><button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button></div>
-    <div class="ksearchwrap">
-      <span class="ksearchico">🔍</span>
-      <input id="ksearch" class="ksearch" type="text" placeholder="Search a combination, lightstone or effect — e.g. The Wild, Predation, +AP" spellcheck="false" autocomplete="off">
-      <button id="kclear" class="kclear" title="Clear the search">✕</button>
+    <div class="kview-head">
+      <span id="kview-title">✨ Lightstone combinations</span>
+      <div class="kview-tabs">
+        <button class="ktab on" data-kpage="combos">✨ Combinations</button>
+        <button class="ktab" data-kpage="artifacts">🔮 Artifacts &amp; Lightstones</button>
+      </div>
+      <button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button>
     </div>
-    <div id="kcount" class="kcount"></div>
-    <div id="kcombos"></div>
-    <div class="kview-foot"><button class="klink" id="kwiki246">Full combination list (official wiki) ↗</button></div>
+
+    <!-- page 1 · combinations -->
+    <div id="kpage-combos" class="kpage on">
+      <div class="ksearchwrap">
+        <span class="ksearchico">🔍</span>
+        <input id="ksearch" class="ksearch" type="text" placeholder="Search a combination, lightstone or effect — e.g. The Wild, Predation, +AP" spellcheck="false" autocomplete="off">
+        <button id="kclear" class="kclear" title="Clear the search">✕</button>
+      </div>
+      <div id="kcount" class="kcount"></div>
+      <div id="kcombos"></div>
+      <div class="kview-foot">
+        <span class="kfoot-hint">click a combination to see its lightstones</span>
+        <button class="klink" id="kwiki246">Full list (official wiki) ↗</button>
+      </div>
+    </div>
+
+    <!-- combination detail (opened by clicking a row) -->
+    <div id="kdetail" class="kpage">
+      <div class="kdetail-top"><button id="kback" class="klink" title="Back to the combinations">← combinations</button></div>
+      <div id="kdetail-body"></div>
+    </div>
+
+    <!-- page 2 · artifacts & lightstones -->
+    <div id="kpage-artifacts" class="kpage">
+      <div id="kartscroll" class="kartscroll">
+        <div class="kart-h">⚙️ How the system works</div>
+        <ul class="kart-ul">
+          <li><b>2 artifacts</b> equipped — <b>2 lightstone slots each = 4 slots</b>. Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
+          <li><b>Types:</b> <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop, stamina) · <b>Flora</b> = life skill · <b>Iridescent</b> = wildcard for 4-slot combos.</li>
+          <li>Combos need <b>3 or 4</b> matching lightstones. A <b>3-stone combo stays active</b> while the 4th slot holds another combo's stone; a 4-stone combo needs exactly those four.</li>
+          <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Processing → Heating). Higher numbers, and it <b>still counts for the same-name combination</b>.</li>
+          <li>Imperfect lightstones → Purified Lightstones (Alchemy or Dalishain; 3 unwanted → 1 Purified). Unwanted artifact → 2 Purified Lightstones at Dalishain. Everything is Central Market tradeable except basic artifacts.</li>
+        </ul>
+        <div class="kart-h">🔮 Artifacts</div>
+        <div class="kart-card"><b>Kabua's Artifact</b> <i>top · subjugation</i><span>Extra AP vs Monsters +7 · Monster DR +20 · Max HP +100 · Max Stamina +75</span><em>Darkseekers' Retreat · Yzrahid Highlands · Central Market</em></div>
+        <div class="kart-card"><b>Dehkia's Artifact — All Damage Reduction</b><span>All DR +12 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Earth + 1,000 Magical Lightstone Crystal</em></div>
+        <div class="kart-card"><b>Dehkia's Artifact — All Evasion</b><span>All Evasion +24 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Rifts + 1,000 Magical Lightstone Crystal</em></div>
+        <div class="kart-card"><b>Heralding Artifact</b> <i>reformed</i><span>Kabua's → +3 Monster AP · +5 Monster DR · +250 HP — Dehkia's → All AP +6 · +250 HP</span><em>Flawless Herald's Crystal (Heating: 100 Herald's Crystal + 100 Sharp Black Crystal Shard + 100 Magical Shard + 200 Magical Lightstone Crystal) · account-bound</em></div>
+        <div class="kart-card"><b>Margahan's Artifact</b> <i>life skill</i><span>Life skill Mastery / EXP</span><em>Manufacture: 100 Margahan's Fragment + 100 Pure Magnetite Crystal + 100 Pure Marble</em></div>
+        <div class="kart-card"><b>Basic artifacts</b> <i>not marketable</i><span><b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP / stamina / Black Spirit's Rage · <b>Sethra's</b> life skills</span><em>Subjugation, world bosses, life skills, Kratuga Ancient Ruins — season characters cannot equip the top-tier artifacts</em></div>
+        <div class="kart-h">💎 Lightstones — base stat → amplified</div>
+        <div id="kls-groups"></div>
+      </div>
+      <div class="kview-foot">
+        <span class="kfoot-hint">amplified stone = same combo, bigger numbers</span>
+        <button class="klink" id="kwiki250">Artifacts &amp; Lightstones wiki ↗</button>
+      </div>
+    </div>
   </div>
   <div id="toast"></div>
   <div id="tip"></div>
@@ -878,7 +964,7 @@
 
 <script>
 /* ════════════════════════════════════════════════════════════════════
-   BDO Self Compagnon — renderer
+   twitch.tv/sweetina — BDO Self Compagnon overlay renderer
    Data: data/recipes.json (BDOCodex scrape, 7,978 recipes)
    ════════════════════════════════════════════════════════════════════ */
 const $ = (s) => document.querySelector(s);
@@ -1192,7 +1278,7 @@ function saveTracker(){
 const SKINS = [
   { id: 'dark',     name: 'Dark Gold',       accent: '#e8b02e', bg: '#10151f' },
   { id: 'light',    name: 'Light Paper',     accent: '#a86a00', bg: '#faf7f0' },
-  { id: 'sweetina', name: 'Sweetina Twitch', accent: '#9146ff', bg: '#1a1230' },
+  { id: 'sweetina', name: 'Sweetina Twitch', accent: '#ff4fa3', bg: '#2b1031' },
 ];
 function skinNow(){ try { return localStorage.getItem('bdo.skin') || 'dark'; } catch { return 'dark'; } }
 function applySkin(id){
@@ -1628,10 +1714,10 @@ function openPanel(after){
   if (after) setTimeout(after, 140);
 }
 
-/* ── 📚 knowledge view: Lightstone combinations + search ───────────────────────────
-   The guide that lives behind the radial wheel's 📚 Learn segment. Content starts with the
-   ✨ Lightstone combinations list (data: official NA/EU wiki, wikiNo=246) rendered from
-   KB_COMBOS so the search box can filter + highlight name / stones / effect. */
+/* ── 📚 knowledge view — two pages behind the radial wheel's 📚 Learn segment ──────────
+   ✨ Lightstone combinations (searchable; click a combination to open its lightstones)
+   🔮 Artifacts & Lightstones (system, artifact list, every lightstone base → amplified)
+   Data distilled from the official NA/EU wiki (wikiNo=246 combinations, wikiNo=250 artifacts). */
 const KB_COMBOS = [
   {"n": "The Wild — PvE AP", "s": "3× Lightstone of Fire: Predation + Iridescent", "e": "Extra AP vs Monsters +9"},
   {"n": "The Wild: Humans", "s": "3× Fire: Blight + Iridescent", "e": "Extra AP vs Humans +12 · vs Adventurers +12"},
@@ -1654,6 +1740,28 @@ const KB_COMBOS = [
   {"n": "Fortress of Nature", "s": "2× Flora: Wildlife + Flora: Paradise + Iridescent", "e": "Life EXP +12% · Life Skill Mastery +20"},
   {"n": "Single-skill EXP", "s": "3× Flora: Bite / Trap / Secret / Time / Tool …", "e": "+5% (4× same stone → +8%, e.g. Best Stance fishing, Big Catch)"}
 ];
+
+const LS_FIRE = { Rage:'All AP +2 → +4', Marked:'All Accuracy +4 → +8', Predation:'Monster AP +3 → +5', Blight:'Human / Adventurer AP +4 → +6',
+  Roar:'Demihuman AP +5 → +7', Fallen:'Kamasylvia AP +5 → +7', Twisted:'Edania AP +5 → +7', Frenzy:'Special attack dmg +0.5% → +1%',
+  Ground:'Down attack dmg +1% → +1.5%', Aerial:'Air attack dmg (base → amplified)', Shadows:'Back attack dmg (base → amplified)',
+  Strike:'Crit damage +1% → +1.5%', Zeal:'Attack / cast speed +1 → +2', Rush:'Movement speed +1 → +2', Claws:'Crit +1 → +2', Blade:'Crit rate +2% → +3%' };
+const LS_EARTH = { 'Iron Wall':'All DR +3 → +5', Waves:'All Evasion +6 → +10', Fitted:'Monster DR +5 → +7', Veil:'Monster DR rate +1% → +1.5%',
+  Mountain:'All Resistance +1% → +2%', Swamp:'Stun / stiffness / freeze resist +2% → +4%', Boulder:'Knockdown / bound resist +2% → +4%',
+  Roots:'Knockback / floating resist (base → amplified)' };
+const LS_WIND = { Heart:'Max HP +50 → +100', Mind:'Max MP +50 → +100', Lungs:'Max Stamina +25 → +50', 'Alert (Combat)':'Combat EXP +25% → +50%',
+  'Alert (Skill)':'Skill EXP +5% → +25%', Feather:'Weight limit +20 → +30 LT', Fortune:'Luck +1 → +2' };
+const LS_FLORA_SKILL = { Plains:'Gathering', Bite:'Fishing', Trap:'Hunting', Secret:'Cooking', Time:'Alchemy', Tool:'Processing',
+  Gallop:'Training', Wagon:'Trading', Harvest:'Farming', Uncharted:'Sailing', Haggler:'Barter' };
+const LS_INFO = {};
+for (const k in LS_FIRE) LS_INFO['Fire: ' + k] = { t:'Fire', e: LS_FIRE[k] };
+for (const k in LS_EARTH) LS_INFO['Earth: ' + k] = { t:'Earth', e: LS_EARTH[k] };
+for (const k in LS_WIND) LS_INFO['Wind: ' + k] = { t:'Wind', e: LS_WIND[k] };
+for (const k in LS_FLORA_SKILL) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_SKILL[k] + ' EXP stone — 3× same stone → +5%, 4× same → +8%' };
+LS_INFO['Flora: Wildlife'] = { t:'Flora', e:'Life EXP stone — 3× Flora: Wildlife + Iridescent = Delotia (Life EXP +17%)' };
+LS_INFO['Flora: Paradise'] = { t:'Flora', e:'Life Skill Mastery stone — 3× Flora: Paradise + Iridescent = Hand of Manos (+30 mastery)' };
+LS_INFO['Flora: single-skill'] = { t:'Flora', e:'Any 3× the same Flora life-skill stone → +5% EXP for that skill (4× same → +8%, e.g. Best Stance fishing, Big Catch)' };
+LS_INFO['Iridescent'] = { t:'Iridescent', e:'No stats of its own — the wildcard 4th stone of The Wild / Fortress / Boulder / Delotia style combos' };
+
 function kEsc(x){ return String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function kHighlight(text, q){
   const t = String(text);
@@ -1667,36 +1775,96 @@ function kHighlight(text, q){
   }
   return out;
 }
+function kStoneParts(s){
+  return String(s).split(' + ').map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^(\d+)\s*×\s*(.+)$/);
+    return m ? { q: +m[1], n: m[2].trim() } : { q: 1, n: x };
+  });
+}
+function kStoneKey(n){
+  let x = String(n).replace(/^Lightstone of\s+/i, '').trim();
+  if (x.includes('/')) return 'Flora: single-skill';
+  if (/^alert\s*\(/i.test(x)) return 'Wind: ' + x.replace(/^alert/i, 'Alert');
+  if (/^(heart|mind|lungs|feather|fortune)$/i.test(x)) return 'Wind: ' + x[0].toUpperCase() + x.slice(1).toLowerCase();
+  if (/^iridescent/i.test(x)) return 'Iridescent';
+  if (/^[a-z]+$/i.test(x)) { const w = x[0].toUpperCase() + x.slice(1).toLowerCase(); if (LS_FLORA_SKILL[w]) return 'Flora: ' + w; }
+  return x;
+}
+function kStoneLabel(key, raw){
+  if (key === 'Iridescent') return 'Iridescent Lightstone';
+  if (key === 'Flora: single-skill') return raw;
+  if (key.includes(': ')) return 'Lightstone of ' + key;
+  return raw;
+}
 function renderKCombos(){
   const box = document.getElementById('kcombos'); if (!box) return;
   const inp = document.getElementById('ksearch');
   const q = (inp ? inp.value : '').trim().toLowerCase();
-  const hit = KB_COMBOS.filter(c => !q || (c.n + ' ' + c.s + ' ' + c.e).toLowerCase().includes(q));
-  box.innerHTML = hit.length
-    ? hit.map(c => `<div class="krow"><b>${kHighlight(c.n, q)}</b><em>${kHighlight(c.s, q)}</em><span>${kHighlight(c.e, q)}</span></div>`).join('')
+  const hits = KB_COMBOS.map((c, i) => ({ c, i })).filter(({ c }) => !q || (c.n + ' ' + c.s + ' ' + c.e).toLowerCase().includes(q));
+  box.innerHTML = hits.length
+    ? hits.map(({ c, i }) => `<button class="krow krowbtn" data-i="${i}" title="Show the lightstones of ${kEsc(c.n)}"><b>${kHighlight(c.n, q)}</b><em>${kHighlight(c.s, q)}</em><span>${kHighlight(c.e, q)}</span></button>`).join('')
     : `<div class="kempty">No combination matches “${kEsc(q)}”. Try another lightstone or effect — e.g. Predation, EXP, AP, Iridescent.</div>`;
   const cnt = document.getElementById('kcount');
-  if (cnt) cnt.textContent = q ? (hit.length + ' / ' + KB_COMBOS.length + ' combinations') : (KB_COMBOS.length + ' lightstone combinations');
+  if (cnt) cnt.textContent = q ? (hits.length + ' / ' + KB_COMBOS.length + ' combinations') : (KB_COMBOS.length + ' lightstone combinations');
   const cl = document.getElementById('kclear'); if (cl) cl.style.display = q ? 'block' : 'none';
+}
+function renderKStoneGroups(){
+  const box = document.getElementById('kls-groups'); if (!box) return;
+  const order = [['Fire', '🔥 Fire — offense'], ['Earth', '🪨 Earth — defense'], ['Wind', '💨 Wind — special'], ['Flora', '🌿 Flora — life skill'], ['Iridescent', '🌈 Iridescent']];
+  box.innerHTML = order.map(([t, label]) => {
+    const rows = Object.keys(LS_INFO).filter(k => LS_INFO[k].t === t && k !== 'Flora: single-skill')
+      .map(k => `<div class="kls-row"><b>${kEsc(k.replace(/^(Fire|Earth|Wind|Flora): /, ''))}</b><span>${kEsc(LS_INFO[k].e)}</span></div>`).join('');
+    return `<div class="kls-grp">${label}</div>${rows}`;
+  }).join('');
+}
+function showKPage(page){
+  const map = { combos: 'kpage-combos', artifacts: 'kpage-artifacts', detail: 'kdetail' };
+  Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
+  document.querySelectorAll('#kview .ktab').forEach(b => b.classList.toggle('on', page !== 'detail' && b.dataset.kpage === page));
+  const titles = { combos: '✨ Lightstone combinations', artifacts: '🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
+  const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page] || titles.combos;
+}
+function showKDetail(i){
+  const c = KB_COMBOS[i]; if (!c) return;
+  const parts = kStoneParts(c.s);
+  const total = parts.reduce((s, p) => s + p.q, 0);
+  const hasIrid = parts.some(p => kStoneKey(p.n) === 'Iridescent');
+  const needTxt = hasIrid ? 'Iridescent fills the 4th slot — 3 matching stones + wildcard' : (total >= 4 ? 'needs all 4 matching stones' : '3 matching stones — the 4th slot stays free for another combo');
+  const rows = parts.map(p => {
+    const key = kStoneKey(p.n); const info = LS_INFO[key] || null;
+    const ty = info ? info.t : '';
+    const eff = info ? info.e : 'stat stone';
+    return `<div class="kstone" data-key="${kEsc(key)}"><span class="kq">${p.q}×</span><div><b>${kEsc(kStoneLabel(key, p.n))}${ty ? `<span class="kty">${kEsc(ty)}</span>` : ''}</b><em>${kEsc(eff)}</em></div></div>`;
+  }).join('');
+  const body = document.getElementById('kdetail-body');
+  if (body){
+    body.innerHTML = `<div class="kd-head"><b>${kEsc(c.n)}</b><span>${kEsc(c.e)}</span></div>
+      <div class="kd-sub">${parts.length} lightstone${parts.length > 1 ? 's' : ''} · ${total} slot${total > 1 ? 's' : ''} — ${needTxt}</div>
+      <div class="kstones">${rows}</div>
+      <div class="kd-note">A 3-stone combo stays active while the 4th slot holds another combo's stone. An <b>Amplified</b> stone gives the higher number and still counts for the same combination.</div>`;
+    body.scrollTop = 0;
+  }
+  showKPage('detail');
 }
 function openKnowledge(){
   const k = document.getElementById('kview'); if (!k) return;
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
-  renderKCombos();
+  renderKCombos(); renderKStoneGroups(); showKPage('combos');
   const box = document.getElementById('kcombos'); if (box) box.scrollTop = 0;
   if (inp) setTimeout(() => inp.focus(), 60);
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
 (function wireKnowledge(){
-  const c = document.getElementById('kview-close');
-  if (c) c.addEventListener('click', closeKnowledge);
-  const inp = document.getElementById('ksearch');
-  if (inp) inp.addEventListener('input', renderKCombos);
-  const cl = document.getElementById('kclear');
-  if (cl) cl.addEventListener('click', () => { if (inp){ inp.value = ''; renderKCombos(); inp.focus(); } });
-  renderKCombos();
+  const close = document.getElementById('kview-close'); if (close) close.addEventListener('click', closeKnowledge);
+  const inp = document.getElementById('ksearch'); if (inp) inp.addEventListener('input', renderKCombos);
+  const cl = document.getElementById('kclear'); if (cl) cl.addEventListener('click', () => { if (inp){ inp.value = ''; renderKCombos(); inp.focus(); } });
+  const combos = document.getElementById('kcombos');
+  if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
+  const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('combos'));
+  document.querySelectorAll('#kview .ktab').forEach(b => b.addEventListener('click', () => showKPage(b.dataset.kpage)));
+  renderKCombos(); renderKStoneGroups();
 })();
 
 function wheelAction(act){

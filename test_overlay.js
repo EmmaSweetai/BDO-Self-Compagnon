@@ -386,6 +386,45 @@ app.whenReady().then(async () => {
   ok('✕ clear restores the full list (20 rows) and empties the box',
     await js(`document.getElementById('ksearch').value === '' && document.querySelectorAll('#kcombos .krow').length === 20 && document.getElementById('kcount').textContent === '20 lightstone combinations'`));
   ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
+  // click a combination → its lightstones page
+  await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
+  await sleep(150);
+  const kd = await js(`({ detailOn: document.getElementById('kdetail').classList.contains('on'), combosOn: document.getElementById('kpage-combos').classList.contains('on'),
+    title: document.getElementById('kview-title').textContent, head: document.querySelector('#kdetail .kd-head b').textContent,
+    stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => ({ q: x.querySelector('.kq').textContent, name: x.querySelector('b').textContent, eff: x.querySelector('em').textContent, key: x.dataset.key })),
+    sub: document.querySelector('#kdetail .kd-sub').textContent })`);
+  ok('clicking a combination opens its lightstones (The Wild → 3× Fire: Predation + Iridescent, each stone with its own effect)',
+    kd.detailOn && !kd.combosOn && kd.head === 'The Wild — PvE AP' && kd.stones.length === 2 && kd.stones[0].q === '3×' && kd.stones[0].key === 'Fire: Predation'
+    && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /wildcard 4th stone/.test(kd.stones[1].eff)
+    && /Iridescent fills the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
+  await js(`document.getElementById('kback').click()`);
+  await sleep(120);
+  ok('← combinations returns from the stone detail to the list', await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await js(`document.querySelector('#kcombos .krow[data-i="' + KB_COMBOS.findIndex(c => c.n === "Crocodile's Tooth") + '"]').click()`);
+  await sleep(150);
+  const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
+  ok('a 4-slot combo lists its 3 lightstones with qty (2× Predation + Ground + Strike) and says it needs all 4 matching stones',
+    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /4 slots — needs all 4 matching stones/.test(kd2.sub) && /Down attack dmg \+1% → \+1.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
+  await js(`document.getElementById('kback').click()`);
+  await sleep(120);
+  // 🔮 artifacts & lightstones — its own page
+  await js(`document.querySelector('#kview .ktab[data-kpage="artifacts"]').click()`);
+  await sleep(150);
+  const ka = await js(`({ pageOn: document.getElementById('kpage-artifacts').classList.contains('on'), combosOn: document.getElementById('kpage-combos').classList.contains('on'),
+    tabOn: document.querySelector('#kview .ktab[data-kpage="artifacts"]').classList.contains('on'), title: document.getElementById('kview-title').textContent,
+    txt: document.getElementById('kartscroll').textContent, cards: document.querySelectorAll('#kartscroll .kart-card').length,
+    lsis: document.querySelectorAll('#kls-groups .kls-row').length, groups: [...document.querySelectorAll('#kls-groups .kls-grp')].map(x => x.textContent).join('|'),
+    overflow: (() => { const a = document.getElementById('kartscroll'); return a.scrollWidth <= a.clientWidth + 1; })() })`);
+  ok('🔮 Artifacts & Lightstones has its own page: system rules, 6 artifact cards and every lightstone grouped by type',
+    ka.pageOn && !ka.combosOn && ka.tabOn && /Artifacts & Lightstones/.test(ka.title || '') && ka.cards === 6 && ka.lsis >= 40
+    && /Fire/.test(ka.groups) && /Earth/.test(ka.groups) && /Wind/.test(ka.groups) && /Flora/.test(ka.groups) && /Iridescent/.test(ka.groups)
+    && /2 lightstone slots each = 4 slots/.test(ka.txt) && /Kabua/.test(ka.txt) && /Dehkia/.test(ka.txt) && /Amplified Lightstone/.test(ka.txt) && /Monster AP \+3 → \+5/.test(ka.txt) && ka.overflow,
+    JSON.stringify({ cards: ka.cards, lsis: ka.lsis, groups: ka.groups, overflow: ka.overflow }));
+  await js(`document.getElementById('kwiki250').click()`);
+  await sleep(80);
+  ok('artifacts page links to the official wiki (wikiNo=250)', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
+  await js(`document.querySelector('#kview .ktab[data-kpage="combos"]').click()`);
+  await sleep(120);
   await js(`document.querySelector('#kcombos .krow') && document.getElementById('kwiki246').click()`);
   await sleep(80);
   ok('combination list links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
@@ -677,7 +716,9 @@ app.whenReady().then(async () => {
   ok('Light Paper: dark-gold ink on warm paper, picker highlights it and it persists', skL.accent === '#a86a00' && skL.bg === '247,243,234' && skL.txt === '#1f2430' && skLs.on === 'light' && skLs.stored === 'light' && skLs.appBg.includes('253, 251, 246'), JSON.stringify({ skL, skLs: { on: skLs.on, stored: skLs.stored, bg: skLs.appBg.slice(0, 60) } }));
   await js(`applySkin('sweetina')`);
   const skS = await skinVars();
-  ok('Sweetina Twitch: Twitch purple #9146ff on near-black purple', skS.accent === '#9146ff' && skS.bg === '18,12,34' && skS.txt === '#f3ecff', JSON.stringify(skS));
+  ok('Sweetina Twitch: dark pink #ff4fa3 on deep plum', skS.accent === '#ff4fa3' && skS.bg === '26,10,30' && skS.txt === '#fbe9f5', JSON.stringify(skS));
+  ok('visible app name is the streamer address: window title + header read twitch.tv/sweetina',
+    (await js(`document.title`)) === 'twitch.tv/sweetina' && (await js(`document.querySelector('header h1').textContent`)).startsWith('TWITCH.TV/SWEETINA'));
   await js(`document.querySelector('#skinpick .skinbtn[data-skin="light"]').click()`);
   await sleep(120);
   ok('clicking a skin button in ⚙ Theme applies it', (await skinVars()).accent === '#a86a00' && /Light Paper/.test(await js(`document.getElementById('toast').textContent`)));
