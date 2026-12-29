@@ -444,7 +444,7 @@ app.whenReady().then(async () => {
   await sleep(180);
   const kdh = await js(`({ head: document.querySelector('#kdetail .kd-head b').textContent, eff: document.querySelector('#kdetail .kd-head span').textContent, stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent })`);
   ok('Yawning Hedgehog detail: 4 slots (Plains + Forest + Wildlife + Iridescent) each with its Flora effect',
-    kdh.head === 'Yawning Hedgehog' && /Gathering Item Drop Rate \+10%/.test(kdh.eff) && kdh.stones.length === 4 && /^Flora: Plains\|Gathering EXP stone/.test(kdh.stones[0]) && /^Flora: Forest\|Gathering Mastery \+5 stone/.test(kdh.stones[1]) && /^Flora: Wildlife\|Life EXP \+3% stone/.test(kdh.stones[2]) && /^Iridescent\|/.test(kdh.stones[3]) && /Iridescent fills the 4th slot/.test(kdh.sub), JSON.stringify({ head: kdh.head, stones: kdh.stones, sub: kdh.sub }));
+    kdh.head === 'Yawning Hedgehog' && /Gathering Item Drop Rate \+10%/.test(kdh.eff) && kdh.stones.length === 4 && /^Flora: Plains\|Gathering EXP: \+5% at 3× · \+8% at 4×$/.test(kdh.stones[0]) && /^Flora: Forest\|Gathering Mastery \+5$/.test(kdh.stones[1]) && /^Flora: Wildlife\|Life EXP \+3%$/.test(kdh.stones[2]) && /^Iridescent\|Wildcard — no stats, fills the 4th slot$/.test(kdh.stones[3]) && /Iridescent in the 4th slot/.test(kdh.sub), JSON.stringify({ head: kdh.head, stones: kdh.stones, sub: kdh.sub }));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
@@ -495,8 +495,8 @@ app.whenReady().then(async () => {
     sub: document.querySelector('#kdetail .kd-sub').textContent })`);
   ok('clicking a combination opens its lightstones (The Wild → 3× Fire: Predation + Iridescent, each stone with its own effect)',
     kd.detailOn && !kd.combosOn && kd.head === 'The Wild' && kd.stones.length === 2 && kd.stones[0].q === '3×' && kd.stones[0].key === 'Fire: Predation'
-    && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /wildcard 4th stone/.test(kd.stones[1].eff)
-    && /Iridescent fills the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
+    && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /Wildcard — no stats/.test(kd.stones[1].eff)
+    && /Iridescent in the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   ok('the detail page Back button returns to the wiki main menu (tile hub)', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on')`));
@@ -504,6 +504,7 @@ app.whenReady().then(async () => {
   await sleep(220);
   await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
   await sleep(150);
+  ok('the combination detail is clear and simple: name, effect, a short slot line and the stone rows only (no type tags, no footnote paragraph)', await js(`document.querySelectorAll('#kdetail .kty').length === 0 && document.querySelectorAll('#kdetail .kd-note').length === 0 && document.querySelectorAll('#kdetail .kstone').length >= 2 && document.querySelector('#kdetail .kd-head b').textContent.length > 0 && document.querySelector('#kdetail .kd-sub').textContent.length < 40`));
   const dback = await js(`({ txt: document.getElementById('kback').textContent, on: document.getElementById('kback').classList.contains('on'), title: document.getElementById('kback').title, detailOn: document.getElementById('kdetail').classList.contains('on'), dup: !!document.querySelector('.kdetail-top') })`);
   ok('every wiki page carries "Back" in the header (combination page too, no duplicate pill)', dback.on && dback.txt === 'Back' && /wiki main menu/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
   await js(`document.getElementById('kback').click()`);
@@ -515,7 +516,7 @@ app.whenReady().then(async () => {
   await sleep(150);
   const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
   ok('a 4-slot combo lists its 3 lightstones with qty (2× Predation + Ground + Strike) and says it needs all 4 matching stones',
-    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /4 slots — needs all 4 matching stones/.test(kd2.sub) && /Down attack dmg \+1% → \+1\.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1\.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
+    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /all 4 slots match/.test(kd2.sub) && /Down attack dmg \+1% → \+1\.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1\.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
   await js(`document.getElementById('kback').click()`);
   await sleep(120);
   // ← combos → back to the tile hub, then the combos subject page again

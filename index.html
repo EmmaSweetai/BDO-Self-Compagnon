@@ -667,14 +667,14 @@
   .kview-foot{gap:4px; align-items:center}
   /* combination detail — the lightstones behind a clicked combination */
   #kdetail-body{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:2px}
-  .kd-head b{display:block; color:var(--accent-hi); font-size:13px; letter-spacing:.2px}
-  .kd-head span{display:block; color:var(--txt); font-size:11px; margin-top:2px}
-  .kd-sub{font-size:9.3px; color:var(--muted); margin:4px 0 7px}
-  .kstone{display:flex; gap:6px; align-items:baseline; background:rgba(var(--fg-rgb),.04); border-left:2px solid rgba(var(--accent-rgb),.6); border-radius:0 6px 6px 0; padding:5px 8px; margin-bottom:4px}
-  .kstone .kq{color:var(--accent-hi); font-weight:800; font-size:11px; flex:0 0 auto; min-width:22px}
-  .kstone b{display:block; color:var(--txt); font-size:10.4px; font-weight:700}
-  .kstone em{display:inline; font-style:normal; color:var(--txt2); font-size:9.6px; line-height:1.45}
-  .kstone .kty{font-size:8.6px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted); margin-left:4px}
+  .kd-head b{display:block; color:var(--accent-hi); font-size:14.5px; letter-spacing:.2px; font-weight:800}
+  .kd-head span{display:block; color:var(--txt); font-size:11.4px; font-weight:700; margin-top:3px}
+  .kd-sub{font-size:9.4px; color:var(--muted); margin:3px 0 8px}
+  .kstone{display:flex; gap:8px; align-items:center; background:rgba(var(--fg-rgb),.05); border-radius:7px; padding:6px 9px; margin-bottom:4px}
+  .kstone .kq{flex:0 0 auto; min-width:28px; height:21px; display:grid; place-items:center; border-radius:5px;
+    background:rgba(var(--accent-rgb),.18); color:var(--accent-hi); font-weight:800; font-size:11px}
+  .kstone b{display:block; color:var(--txt); font-size:10.8px; font-weight:700}
+  .kstone em{display:block; font-style:normal; color:var(--txt2); font-size:9.8px; line-height:1.4}
   .kd-note{font-size:9.2px; color:var(--muted); line-height:1.5; margin-top:8px}
   /* artifacts & lightstones page */
   .krow{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 5px 5px 0; padding:3px 6px}
@@ -2075,11 +2075,11 @@ const KB_COMBOS = [
 
 const LS_FIRE = { Rage:'All AP +2 → +4', Marked:'All Accuracy +4 → +8', Predation:'Monster AP +3 → +5', Blight:'Human / Adventurer AP +4 → +6',
   Roar:'Demihuman AP +5 → +7', Fallen:'Kamasylvia AP +5 → +7', Twisted:'Edania AP +5 → +7', Frenzy:'Special attack dmg +0.5% → +1%',
-  Ground:'Down attack dmg +1% → +1.5%', Aerial:'Air attack dmg (base → amplified)', Shadows:'Back attack dmg (base → amplified)',
+  Ground:'Down attack dmg +1% → +1.5%', Aerial:'Air attack dmg → amplified', Shadows:'Back attack dmg → amplified',
   Strike:'Crit damage +1% → +1.5%', Zeal:'Attack / cast speed +1 → +2', Rush:'Movement speed +1 → +2', Claws:'Crit +1 → +2', Blade:'Crit rate +2% → +3%' };
 const LS_EARTH = { 'Iron Wall':'All DR +3 → +5', Waves:'All Evasion +6 → +10', Fitted:'Monster DR +5 → +7', Veil:'Monster DR rate +1% → +1.5%',
   Mountain:'All Resistance +1% → +2%', Swamp:'Stun / stiffness / freeze resist +2% → +4%', Boulder:'Knockdown / bound resist +2% → +4%',
-  Roots:'Knockback / floating resist (base → amplified)' };
+  Roots:'Knockback / floating resist → amplified' };
 const LS_WIND = { Heart:'Max HP +50 → +100', Mind:'Max MP +50 → +100', Lungs:'Max Stamina +25 → +50', 'Alert (Combat)':'Combat EXP +25% → +50%',
   'Alert (Skill)':'Skill EXP +5% → +25%', Feather:'Weight limit +20 → +30 LT', Fortune:'Luck +1 → +2' };
 const LS_FLORA_SKILL = { Plains:'Gathering', Bite:'Fishing', Trap:'Hunting', Secret:'Cooking', Time:'Alchemy', Tool:'Processing',
@@ -2088,13 +2088,13 @@ const LS_INFO = {};
 for (const k in LS_FIRE) LS_INFO['Fire: ' + k] = { t:'Fire', e: LS_FIRE[k] };
 for (const k in LS_EARTH) LS_INFO['Earth: ' + k] = { t:'Earth', e: LS_EARTH[k] };
 for (const k in LS_WIND) LS_INFO['Wind: ' + k] = { t:'Wind', e: LS_WIND[k] };
-for (const k in LS_FLORA_SKILL) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_SKILL[k] + ' EXP stone — 3× same stone → +5%, 4× same → +8%' };
+for (const k in LS_FLORA_SKILL) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_SKILL[k] + ' EXP: +5% at 3× · +8% at 4×' };
 const LS_FLORA_MASTERY = { Forest:'Gathering', Patience:'Fishing', Track:'Hunting', Stir:'Cooking', Malleable:'Alchemy', Deft:'Processing', Steed:'Training', Blue:'Sailing' };
-for (const k in LS_FLORA_MASTERY) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_MASTERY[k] + ' Mastery +5 stone' };
-LS_INFO['Flora: Wildlife'] = { t:'Flora', e:'Life EXP +3% stone' };
-LS_INFO['Flora: Paradise'] = { t:'Flora', e:'Life Skill Mastery +5 stone' };
-LS_INFO['Flora: single-skill'] = { t:'Flora', e:'Any 3× the same Flora life-skill stone → +5% EXP for that skill (4× same → +8%, e.g. Best Stance fishing, Big Catch)' };
-LS_INFO['Iridescent'] = { t:'Iridescent', e:'No stats of its own — the wildcard 4th stone of The Wild / Fortress / Boulder / Delotia style combos' };
+for (const k in LS_FLORA_MASTERY) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_MASTERY[k] + ' Mastery +5' };
+LS_INFO['Flora: Wildlife'] = { t:'Flora', e:'Life EXP +3%' };
+LS_INFO['Flora: Paradise'] = { t:'Flora', e:'Life Skill Mastery +5' };
+LS_INFO['Flora: single-skill'] = { t:'Flora', e:'Any 3× the same Flora skill stone → +5% EXP of that skill (4× → +8%)' };
+LS_INFO['Iridescent'] = { t:'Iridescent', e:'Wildcard — no stats, fills the 4th slot' };
 
 function kEsc(x){ return String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function kHighlight(text, q){
@@ -2180,23 +2180,21 @@ function showKPage(page){
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
   kDetailFrom = 'combos';
-  { const h = document.querySelector('#kdetail .kfoot-hint'); if (h) h.textContent = 'each lightstone with its own base → amplified effect'; }
+  { const h = document.querySelector('#kdetail .kfoot-hint'); if (h) h.textContent = 'amplified stone = higher bonus'; }
   const parts = kStoneParts(c.s);
   const total = parts.reduce((s, p) => s + p.q, 0);
   const hasIrid = parts.some(p => kStoneKey(p.n) === 'Iridescent');
-  const needTxt = hasIrid ? 'Iridescent fills the 4th slot — 3 matching stones + wildcard' : (total >= 4 ? 'needs all 4 matching stones' : '3 matching stones — the 4th slot stays free for another combo');
+  const sub = hasIrid ? (total >= 4 ? '3 stones + Iridescent in the 4th slot' : 'Iridescent in the 4th slot')
+            : (total >= 4 ? 'all 4 slots match' : '3 slots used · 4th slot free');
   const rows = parts.map(p => {
     const key = kStoneKey(p.n); const info = LS_INFO[key] || null;
-    const ty = info ? info.t : '';
-    const eff = info ? info.e : 'stat stone';
-    return `<div class="kstone" data-key="${kEsc(key)}"><span class="kq">${p.q}×</span><div><b>${kEsc(kStoneLabel(key, p.n))}${ty ? `<span class="kty">${kEsc(ty)}</span>` : ''}</b><em>${kEsc(eff)}</em></div></div>`;
+    return `<div class="kstone" data-key="${kEsc(key)}"><span class="kq">${p.q}×</span><div><b>${kEsc(kStoneLabel(key, p.n))}</b><em>${kEsc(info ? info.e : 'stat stone')}</em></div></div>`;
   }).join('');
   const body = document.getElementById('kdetail-body');
   if (body){
     body.innerHTML = `<div class="kd-head"><b>${kEsc(c.n)}</b><span>${kEsc(c.e)}</span></div>
-      <div class="kd-sub">${parts.length} lightstone${parts.length > 1 ? 's' : ''} · ${total} slot${total > 1 ? 's' : ''} — ${needTxt}</div>
-      <div class="kstones">${rows}</div>
-      <div class="kd-note">A 3-stone combo stays active while the 4th slot holds another combo's stone. An <b>Amplified</b> stone gives the higher number and still counts for the same combination.</div>`;
+      <div class="kd-sub">${sub}</div>
+      <div class="kstones">${rows}</div>`;
     body.scrollTop = 0;
   }
   showKPage('detail');
