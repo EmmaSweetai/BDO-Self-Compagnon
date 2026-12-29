@@ -77,7 +77,6 @@
   html[data-skin="sweetina"] .chip.active,
   html[data-skin="sweetina"] .iconbtn.on,
   html[data-skin="sweetina"] #kback,
-  html[data-skin="sweetina"] .kbackfoot,
   html[data-skin="sweetina"] .whl.on{
     box-shadow:0 0 12px rgba(255,79,163,.7), 0 0 28px rgba(255,79,163,.4)}
   html[data-skin="sweetina"] #wheel #whl-hub{
@@ -615,7 +614,7 @@
   .wtile-ico{font-size:26px; line-height:1}
   .wtile b{font-size:10px; font-weight:800; color:var(--accent-hi); line-height:1.2; overflow-wrap:anywhere}
   .wtile em{font-style:normal; font-size:8px; color:var(--muted); line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-  #kview-title{flex:1; min-width:0}
+  #kview-title{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   #kview-close{flex:0 0 auto}
   /* ⚔️ PvE infinite combos — class cards + rotation detail */
   .pcard{display:block; width:100%; text-align:left; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:0; border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 7px 7px 0; padding:6px 8px; margin-bottom:5px; cursor:pointer; transition:background .12s, border-color .12s}
@@ -649,13 +648,9 @@
   .kpage-back{display:none; font-size:9.4px; flex:0 0 auto}
   .kpage-back.on{display:inline-block}
   /* the header Back button is a solid gold chip so it is impossible to miss */
-  #kback{font-size:10.2px; font-weight:800; padding:3px 9px; margin-top:0; color:var(--accent-ink); background:var(--gold);
-    border:1px solid var(--gold); border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.35); transition:filter .12s}
+  #kback{font-size:9.6px; font-weight:800; letter-spacing:.1px; padding:3px 9px; margin-top:0; color:var(--accent-ink); background:var(--gold);
+    border:1px solid var(--gold); border-radius:6px; box-shadow:0 1px 6px rgba(0,0,0,.35); transition:filter .12s; white-space:nowrap}
   #kback:hover{background:var(--gold); color:var(--accent-ink); filter:brightness(1.1)}
-  /* big "← Back to the wiki menu" button in the footer of every subject / detail page */
-  .kbackfoot{font-family:inherit; font-size:9.8px; font-weight:800; letter-spacing:.2px; color:var(--accent-ink); background:var(--gold);
-    border:1px solid var(--gold); border-radius:7px; padding:4px 11px; cursor:pointer; white-space:nowrap; flex:0 0 auto; transition:filter .12s}
-  .kbackfoot:hover{filter:brightness(1.1)}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
   .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
   .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
@@ -1000,7 +995,7 @@
        ✨ Lightstone Effects (searchable, click a combo for its stones) -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <button id="kback" class="klink kpage-back" title="Back">← wiki</button>
+      <button id="kback" class="klink kpage-back" title="Back to the wiki main menu">← Back to the wiki menu</button>
       <span id="kview-title">📖 Wiki</span>
       <button id="kview-close" class="set-mini" title="Close the wiki">✕ close</button>
     </div>
@@ -1036,7 +1031,6 @@
       <div class="kview-foot">
         <span class="kfoot-hint">click a combination to see its lightstones</span>
         <button class="klink" id="kwiki246">Wiki ↗</button>
-        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
       </div>
     </div>
 
@@ -1048,7 +1042,6 @@
       </div>
       <div class="kview-foot">
         <span class="kfoot-hint">click a class to open its rotations</span>
-        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
       </div>
     </div>
 
@@ -1057,7 +1050,6 @@
       <div id="kdetail-body"></div>
       <div class="kview-foot">
         <span class="kfoot-hint">each step = key combo → skill</span>
-        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
       </div>
     </div>
   </div>
@@ -2174,7 +2166,7 @@ function showKPage(page){
   const back = document.getElementById('kback');
   if (back){
     back.classList.toggle('on', page !== 'wiki');
-    back.textContent = '← wiki';
+    back.textContent = '← Back to the wiki menu';
     back.title = 'Back to the wiki main menu';
   }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
@@ -2274,7 +2266,6 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
   const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('wiki'));
-  document.querySelectorAll('.kbackfoot').forEach(b => b.addEventListener('click', () => showKPage('wiki')));
   const dbody = document.getElementById('kdetail-body');
   if (dbody) dbody.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('.pmore') : null; if (!b) return; const v = b.closest('.pvar'); if (!v) return; v.classList.toggle('open'); b.textContent = v.classList.contains('open') ? '▴ show fewer steps' : b.dataset.more; });
   renderWikiTiles(); renderKCombos(); renderPveList();

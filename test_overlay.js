@@ -382,8 +382,8 @@ app.whenReady().then(async () => {
     await js(`!document.getElementById('kpage-artifacts') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && !document.getElementById('kwiki250') && !document.querySelector('.kart-card') && document.querySelectorAll('#wtiles .wtile').length === 2 && WIKI_SUBJECTS.length === 2`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
-  ok('clicking the Lightstone Effects tile opens that page (search focused, ← wiki shown)',
-    await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kpage-wiki').classList.contains('on') && document.activeElement === document.getElementById('ksearch') && document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← wiki' && /Lightstone Effects/.test(document.getElementById('kview-title').textContent)`));
+  ok('clicking the Lightstone Effects tile opens that page (search focused, "← Back to the wiki menu" shown in the header)',
+    await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kpage-wiki').classList.contains('on') && document.activeElement === document.getElementById('ksearch') && document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← Back to the wiki menu' && /Lightstone Effects/.test(document.getElementById('kview-title').textContent)`));
   const kq = async (v) => { await js(`(() => { const i = document.getElementById('ksearch'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); return js(`({ rows: document.querySelectorAll('#kcombos .krow').length, count: document.getElementById('kcount').textContent, text: document.getElementById('kcombos').textContent, marks: document.querySelectorAll('#kcombos mark').length, clear: getComputedStyle(document.getElementById('kclear')).display, empty: !!document.querySelector('#kcombos .kempty') })`); };
   const kQ1 = await kq('the wild');
   ok('search "the wild" narrows to the 4 The Wild combos, highlights the match and updates the count',
@@ -461,13 +461,13 @@ app.whenReady().then(async () => {
   await sleep(220);
   await js(`(() => { const i = document.getElementById('ksearch'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(150);
-  // ← Back to the wiki menu — solid gold footer button on every subject/detail page (+ gold header chip)
-  const footBack = await js(`(() => { const fb = document.querySelector('#kpage-combos .kbackfoot'); const hb = document.getElementById('kback'); const r = fb.getBoundingClientRect(); const rh = hb.getBoundingClientRect(); const csf = getComputedStyle(fb); const csh = getComputedStyle(hb); return { foot: !!fb, txt: fb.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), footBg: csf.backgroundColor, headBg: csh.backgroundColor, headW: Math.round(rh.width), headH: Math.round(rh.height), footCount: document.querySelectorAll('.kbackfoot').length, hubFoot: !!document.querySelector('#kpage-wiki .kbackfoot') }; })()`);
-  ok('Lightstone Effects page has a big gold "← Back to the wiki menu" footer button (and a gold header chip)',
-    footBack.foot && footBack.txt === '← Back to the wiki menu' && footBack.w >= 120 && footBack.h >= 18 && footBack.headW >= 50 && footBack.headH >= 20 && footBack.footBg === footBack.headBg && footBack.footBg !== 'rgba(0, 0, 0, 0)' && footBack.footCount === 3 && !footBack.hubFoot, JSON.stringify(footBack));
-  await js(`document.querySelector('#kpage-combos .kbackfoot').click()`);
+  // ← Back to the wiki menu — the gold header button on every wiki page (no footer duplicate)
+  const footBack = await js(`(() => { const hb = document.getElementById('kback'); const r = hb.getBoundingClientRect(); const cs = getComputedStyle(hb); const hd = document.querySelector('.kview-head').getBoundingClientRect(); const cl = document.getElementById('kview-close').getBoundingClientRect(); const ti = document.getElementById('kview-title'); return { txt: hb.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, top: Math.round(r.top - hd.top), left: Math.round(r.left - hd.left), inHead: r.top >= hd.top - 1 && r.bottom <= hd.bottom + 1, footBtns: document.querySelectorAll('.kbackfoot').length, footText: /Back to the wiki menu/.test(document.getElementById('kpage-combos').textContent.replace(hb.textContent, '')), overlap: Math.round(ti.getBoundingClientRect().right) > Math.round(cl.left) + 1, titleEllipsis: getComputedStyle(ti).textOverflow }; })()`);
+  ok('the "← Back to the wiki menu" button sits in the header (top) — solid gold, first element of the head row, no footer duplicate, title truncates instead of overlapping',
+    footBack.txt === '← Back to the wiki menu' && footBack.w >= 110 && footBack.h >= 18 && footBack.bg !== 'rgba(0, 0, 0, 0)' && footBack.inHead && footBack.top <= 6 && footBack.left <= 4 && footBack.footBtns === 0 && !footBack.footText && !footBack.overlap && footBack.titleEllipsis === 'ellipsis', JSON.stringify(footBack));
+  await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  ok('the footer Back button on Lightstone Effects returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  ok('the header "← Back to the wiki menu" on Lightstone Effects returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
@@ -490,10 +490,10 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
   await sleep(150);
   const dback = await js(`({ txt: document.getElementById('kback').textContent, on: document.getElementById('kback').classList.contains('on'), title: document.getElementById('kback').title, detailOn: document.getElementById('kdetail').classList.contains('on'), dup: !!document.querySelector('.kdetail-top') })`);
-  ok('every wiki page carries a Back button to the wiki main menu (← wiki on the combination page, no duplicate pill)', dback.on && dback.txt === '← wiki' && /wiki main menu/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
+  ok('every wiki page carries "← Back to the wiki menu" in the header (combination page too, no duplicate pill)', dback.on && dback.txt === '← Back to the wiki menu' && /wiki main menu/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  ok('header ← wiki on the combination page lands on the wiki main menu and the Back button hides there', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  ok('header "← Back to the wiki menu" on the combination page lands on the wiki main menu and the button hides there', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   await js(`document.querySelector('#kcombos .krow[data-i="' + KB_COMBOS.findIndex(c => c.n === "Crocodile's Tooth") + '"]').click()`);
@@ -506,7 +506,7 @@ app.whenReady().then(async () => {
   // ← combos → back to the tile hub, then the combos subject page again
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  ok('← wiki returns from a subject page to the tile hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  ok('"← Back to the wiki menu" returns from a subject page to the tile hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   await js(`document.getElementById('kwiki246').click()`);
@@ -524,15 +524,14 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#pveList .pcard[data-i="0"]').click()`);
   await sleep(250);
   const pv2 = await js(`({ on: document.getElementById('kdetail').classList.contains('on'), head: document.querySelector('#kdetail .kd-head b').textContent, back: document.getElementById('kback').textContent, backOn: document.getElementById('kback').classList.contains('on'), vars: [...document.querySelectorAll('#kdetail .pvar')].map(v => v.querySelector('.pv-head b').textContent + ' | ' + (v.querySelector('.pv-dps') || {}).textContent), steps: document.querySelectorAll('#kdetail .pstep').length, firstStep: document.querySelector('#kdetail .pstep').textContent })`);
-  ok('clicking Seraph · Sacra opens its rotations: Base Form + Sacra Form with %/s and key combo → skill steps; Back reads ← wiki',
-    pv2.on && pv2.head === 'Seraph · Sacra' && pv2.back === '← wiki' && pv2.backOn && pv2.vars.length === 2 && /Base Form \| 80,913 %\/s/.test(pv2.vars[0]) && /Sacra Form \| 93,648 %\/s/.test(pv2.vars[1]) && pv2.steps >= 15 && /W\+LMB/.test(pv2.firstStep) && /Impelling Thrust/.test(pv2.firstStep),
+  ok('clicking Seraph · Sacra opens its rotations: Base Form + Sacra Form with %/s and key combo → skill steps; header Back reads "← Back to the wiki menu"',
+    pv2.on && pv2.head === 'Seraph · Sacra' && pv2.back === '← Back to the wiki menu' && pv2.backOn && pv2.vars.length === 2 && /Base Form \| 80,913 %\/s/.test(pv2.vars[0]) && /Sacra Form \| 93,648 %\/s/.test(pv2.vars[1]) && pv2.steps >= 15 && /W\+LMB/.test(pv2.firstStep) && /Impelling Thrust/.test(pv2.firstStep),
     JSON.stringify({ head: pv2.head, back: pv2.back, vars: pv2.vars, steps: pv2.steps }));
-  const pvFoot = await js(`(() => { const fb = document.querySelector('#kdetail .kbackfoot'); const r = fb ? fb.getBoundingClientRect() : null; const pf = document.querySelector('#kpage-pve .kbackfoot'); return { detail: !!fb, detailVisible: !!r && r.width > 100 && r.height > 16, detailTxt: fb ? fb.textContent.trim() : '', pve: !!pf, pveTxt: pf ? pf.textContent.trim() : '' }; })()`);
-  ok('the PvE class list and its rotation detail page both carry the "← Back to the wiki menu" footer button',
-    pvFoot.detail && pvFoot.detailVisible && pvFoot.detailTxt === '← Back to the wiki menu' && pvFoot.pve && pvFoot.pveTxt === '← Back to the wiki menu', JSON.stringify(pvFoot));
-  await js(`document.querySelector('#kdetail .kbackfoot').click()`);
+  const pvFoot = await js(`(() => { const hb = document.getElementById('kback'); const r = hb.getBoundingClientRect(); const hd = document.querySelector('.kview-head').getBoundingClientRect(); return { detailTxt: hb.textContent.trim(), detailOn: hb.classList.contains('on'), detailW: Math.round(r.width), detailH: Math.round(r.height), inHead: r.top >= hd.top - 1 && r.bottom <= hd.bottom + 1, foot: document.querySelectorAll('.kbackfoot').length, pveFoot: /Back to the wiki menu/.test(document.getElementById('kpage-pve').textContent.replace(hb.textContent, '')) }; })()`);
+  ok('the header "← Back to the wiki menu" button is shown on the PvE rotation detail and class list too (no footer duplicate anywhere)',
+    pvFoot.detailOn && pvFoot.detailTxt === '← Back to the wiki menu' && pvFoot.detailW >= 110 && pvFoot.detailH >= 18 && pvFoot.inHead && pvFoot.foot === 0 && !pvFoot.pveFoot, JSON.stringify(pvFoot));
+  await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  ok('the footer Back button on a rotation detail page returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
   await sleep(250);
   await js(`document.querySelector('#pveList .pcard[data-i="' + PVE.classes.findIndex(c => c.id === 'witch-succession') + '"]').click()`);
@@ -551,7 +550,7 @@ app.whenReady().then(async () => {
   ok('Back from the witch rotation returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
   await sleep(250);
-  ok('the PvE class list also shows the Back button (← wiki)', await js(`document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← wiki' && document.getElementById('kpage-pve').classList.contains('on')`));
+  ok('the PvE class list also shows the Back button ("← Back to the wiki menu")', await js(`document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← Back to the wiki menu' && document.getElementById('kpage-pve').classList.contains('on')`));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   ok('back from the PvE class list returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
