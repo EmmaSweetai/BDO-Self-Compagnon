@@ -867,7 +867,13 @@ app.whenReady().then(async () => {
   ok('Sweetina Twitch: dark pink #ff4fa3 on deep plum', skS.accent === '#ff4fa3' && skS.bg === '26,10,30' && skS.txt === '#fbe9f5', JSON.stringify(skS));
   ok('Sweetina skin brands the window twitch.tv/sweetiina (title + header)',
     (await js(`document.title`)) === 'twitch.tv/sweetiina' && (await js(`document.querySelector('header h1').textContent`)).startsWith('TWITCH.TV/SWEETIINA'));
+  const skGlow = await js(`(() => { const cs = getComputedStyle(document.getElementById('app')); const h1 = getComputedStyle(document.querySelector('header h1')); const hd = getComputedStyle(document.querySelector('header'), '::after'); const hub = getComputedStyle(document.getElementById('whl-hub')); const halo = getComputedStyle(document.querySelector('.whl-halo')); const pink = 'rgba(255, 79, 163'; return { appAnim: cs.animationName, appDur: cs.animationDuration, insetGlow: cs.boxShadow.includes('inset') && cs.boxShadow.includes(pink), h1Shadow: h1.textShadow, sweep: hd.animationName, sweepBg: hd.backgroundImage.includes('255, 150, 205') || hd.backgroundImage.includes('255, 225, 242'), hubGlow: hub.boxShadow.includes(pink), haloGlow: halo.boxShadow.includes(pink) }; })()`);
+  ok('Sweetiina skin has the light glow: pulsing pink inner light on the panel, neon title, light glint sweeping the header, glowing wheel halo/hub',
+    skGlow.appAnim === 'sweetGlow' && skGlow.insetGlow && skGlow.h1Shadow.includes('rgba(255, 79, 163') && skGlow.sweep === 'sweetSweep' && skGlow.sweepBg && skGlow.hubGlow && skGlow.haloGlow, JSON.stringify(skGlow));
   await js(`applySkin('dark')`);
+  const skNoGlow = await js(`(() => { const cs = getComputedStyle(document.getElementById('app')); const h1 = getComputedStyle(document.querySelector('header h1')); return { appAnim: cs.animationName, h1: h1.textShadow, sweep: getComputedStyle(document.querySelector('header'), '::after').animationName }; })()`);
+  ok('the glow belongs to the Sweetiina skin only — dark skin has no glow animation or pink shadow',
+    skNoGlow.appAnim === 'none' && !String(skNoGlow.h1).includes('255, 79, 163') && skNoGlow.sweep !== 'sweetSweep', JSON.stringify(skNoGlow));
   ok('other skins keep the original name BDO Self Compagnon (title + header)',
     (await js(`document.title`)) === 'BDO Self Compagnon' && (await js(`document.querySelector('header h1').textContent`)).startsWith('BDO SELF COMPAGNON'));
   await js(`document.querySelector('#skinpick .skinbtn[data-skin="light"]').click()`);
