@@ -505,6 +505,13 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
   await sleep(150);
   ok('the combination detail is clear and simple: name, effect, a short slot line and the stone rows only (no type tags, no footnote paragraph)', await js(`document.querySelectorAll('#kdetail .kty').length === 0 && document.querySelectorAll('#kdetail .kd-note').length === 0 && document.querySelectorAll('#kdetail .kstone').length >= 2 && document.querySelector('#kdetail .kd-head b').textContent.length > 0 && document.querySelector('#kdetail .kd-sub').textContent.length < 40`));
+  const kdList = await js(`(() => { const b = document.getElementById('kdback-list'); if (!b) return { missing: true }; const r = b.getBoundingClientRect(); return { txt: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), cursor: getComputedStyle(b).cursor }; })()`);
+  ok('the combination detail has a "← ✨ Lightstone Effects" button back to the list (top of the page, clickable)', !kdList.missing && kdList.txt === '← ✨ Lightstone Effects' && kdList.w >= 90 && kdList.h >= 16 && kdList.cursor === 'pointer', JSON.stringify(kdList));
+  await js(`document.getElementById('kdback-list').click()`);
+  await sleep(150);
+  ok('clicking it returns to the Lightstone Effects list (164 rows, detail closed, header Back still shown)', await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && document.querySelectorAll('#kcombos .krow').length === 164 && document.getElementById('kback').classList.contains('on')`));
+  await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
+  await sleep(150);
   const dback = await js(`({ txt: document.getElementById('kback').textContent, on: document.getElementById('kback').classList.contains('on'), title: document.getElementById('kback').title, detailOn: document.getElementById('kdetail').classList.contains('on'), dup: !!document.querySelector('.kdetail-top') })`);
   ok('every wiki page carries "Back" in the header (combination page too, no duplicate pill)', dback.on && dback.txt === 'Back' && /wiki main menu/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
   await js(`document.getElementById('kback').click()`);
@@ -546,6 +553,13 @@ app.whenReady().then(async () => {
   const pvFoot = await js(`(() => { const hb = document.getElementById('kback'); const r = hb.getBoundingClientRect(); const hd = document.querySelector('.kview-head').getBoundingClientRect(); return { detailTxt: hb.textContent.trim(), detailOn: hb.classList.contains('on'), detailW: Math.round(r.width), detailH: Math.round(r.height), inHead: r.top >= hd.top - 1 && r.bottom <= hd.bottom + 1, foot: document.querySelectorAll('.kbackfoot').length, pveFoot: /Back to the wiki menu/.test(document.getElementById('kpage-pve').textContent.replace(hb.textContent, '')) }; })()`);
   ok('the header "Back" button is shown on the PvE rotation detail and class list too (no footer duplicate anywhere)',
     pvFoot.detailOn && pvFoot.detailTxt === 'Back' && pvFoot.detailW >= 30 && pvFoot.detailH >= 18 && pvFoot.inHead && pvFoot.foot === 0 && !pvFoot.pveFoot, JSON.stringify(pvFoot));
+  const pvListBack = await js(`(() => { const b = document.getElementById('kdback-list'); return b ? { txt: b.textContent.trim(), w: Math.round(b.getBoundingClientRect().width) } : null; })()`);
+  ok('the PvE rotation detail also has a button back to the PvE Infinite combos list', !!pvListBack && pvListBack.txt === '← ⚔️ PvE Infinite combos' && pvListBack.w >= 90, JSON.stringify(pvListBack));
+  await js(`document.getElementById('kdback-list').click()`);
+  await sleep(200);
+  ok('clicking it returns to the PvE class list (6 cards, detail closed)', await js(`document.getElementById('kpage-pve').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && document.querySelectorAll('#pveList .pcard').length === 6`));
+  await js(`document.querySelector('#pveList .pcard[data-i="0"]').click()`);
+  await sleep(250);
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
