@@ -468,6 +468,21 @@ app.whenReady().then(async () => {
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   ok('the header "← Back to the wiki menu" on Lightstone Effects returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  // the Back button must NOT open the Black Desert wiki (it used to share the .klink hook with the "Wiki ↗" button)
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  lastExternal = null;
+  await js(`document.getElementById('kback').click()`);
+  await sleep(200);
+  const kbExt = await js(`({ cls: document.getElementById('kback').className, hub: document.getElementById('kpage-wiki').classList.contains('on'), cursor: getComputedStyle(document.getElementById('kback')).cursor })`);
+  ok('clicking "← Back to the wiki menu" only returns to the hub — it does NOT open the Black Desert wiki in the browser',
+    lastExternal === null && kbExt.hub && kbExt.cls === 'kpage-back' && !/klink/.test(kbExt.cls) && kbExt.cursor === 'pointer', JSON.stringify({ lastExternal, ...kbExt }));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  lastExternal = null;
+  await js(`document.getElementById('kwiki246').click()`);
+  await sleep(150);
+  ok('the explicit "Wiki ↗" button still opens the official BDO wiki page (wikiNo=246)', typeof lastExternal === 'string' && /playblackdesert\.com\/en-us\/Wiki\?wikiNo=246/.test(lastExternal), String(lastExternal));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));

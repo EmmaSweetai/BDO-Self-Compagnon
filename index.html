@@ -653,7 +653,7 @@
   .kpage-back{display:none; font-size:9.4px; flex:0 0 auto}
   .kpage-back.on{display:inline-block}
   /* the header Back button is a solid gold chip so it is impossible to miss */
-  #kback{font-size:9.6px; font-weight:800; letter-spacing:.1px; padding:3px 9px; margin-top:0; color:var(--accent-ink); background:var(--gold);
+  #kback{font-size:9.6px; font-weight:800; letter-spacing:.1px; padding:3px 9px; margin-top:0; cursor:pointer; color:var(--accent-ink); background:var(--gold);
     border:1px solid var(--gold); border-radius:6px; box-shadow:0 1px 6px rgba(0,0,0,.35); transition:filter .12s; white-space:nowrap}
   #kback:hover{background:var(--gold); color:var(--accent-ink); filter:brightness(1.1)}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
@@ -1000,7 +1000,7 @@
        ✨ Lightstone Effects (searchable, click a combo for its stones) -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <button id="kback" class="klink kpage-back" title="Back to the wiki main menu">← Back to the wiki menu</button>
+      <button id="kback" class="kpage-back" title="Back to the wiki main menu">← Back to the wiki menu</button>
       <span id="kview-title">📖 Wiki</span>
       <button id="kview-close" class="set-mini" title="Close the wiki">✕ close</button>
     </div>
@@ -1768,9 +1768,10 @@ async function boot(){
   const kviewLinks = $('#kview');
   if (kviewLinks) kviewLinks.addEventListener('click', (e) => {
     const wl = e.target.closest('.klink'); if (!wl) return;
-    const url = wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250'
-              : 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246';
-    if (window.overlay.openExternal) window.overlay.openExternal(url);
+    // ONLY the explicit "Wiki ↗" buttons open the Black Desert wiki — the header Back button must never navigate out
+    const url = wl.id === 'kwiki246' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246'
+              : wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250' : null;
+    if (url && window.overlay.openExternal) window.overlay.openExternal(url);
   });
   $('#settings').addEventListener('click', (e) => {
     const sk = e.target.closest('.skinbtn');
@@ -1779,9 +1780,9 @@ async function boot(){
     if (kb){ startKeyRec(kb); return; }
     const wl = e.target.closest('.klink');
     if (wl){
-      const url = wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250'
-                : 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246';
-      if (window.overlay.openExternal) window.overlay.openExternal(url);
+      const url = wl.id === 'kwiki246' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246'
+                : wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250' : null;
+      if (url && window.overlay.openExternal) window.overlay.openExternal(url);
       return;
     }
     if (e.target.closest('#keyreset')){
