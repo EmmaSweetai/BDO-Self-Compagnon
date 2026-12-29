@@ -1,6 +1,6 @@
 # BDO Self Compagnon
 
-*(the **Sweetina** skin brands the window **twitch.tv/sweetiina** — dark pink/purple)*
+*(the **Sweetiina** skin brands the window **twitch.tv/sweetiina** — dark pink/purple — with a pulsing pink light glow, a bigger skin name and no recipes/BDO Codex sub-line in the header)*
 
 Transparent, always-on-top crafting overlay for **Black Desert Online**:
 search **7,978 real recipes** (BDOCodex) and track your gathering materials.
@@ -131,9 +131,12 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 
 (Tracked is the 📦 chip inside the Recipes tab; Favorites is the ★ chip; hide is `Ctrl+Shift+H` or the tray menu.)
 
-In the panel, the header **◉** button collapses back to the wheel (`Ctrl+Shift+O` toggles from
-in-game). Wheel position and panel size are saved separately in `overlay-settings.json`
-(`compactBounds` / `bounds`, `mode: "compact" | "panel"`).
+In the panel, the **◉ Turn back to the radial menu** button sits in the **top-left corner of the
+header** (34 px round, `Ctrl+Shift+O` toggles from in-game too, and the tray has *Back to radial
+menu*). The panel is **anchored at that icon**: opening the panel from the wheel puts the ◉
+exactly where the wheel hub was, and collapsing centres the 200 px wheel on the ◉. Wheel position
+and panel size are saved separately in `overlay-settings.json` (`compactBounds` / `bounds`,
+`mode: "compact" | "panel"`).
 
 **Tray icon** (gold crossed-hammers in the notification area): left-click = bring to front,
 double-click = open the crafting panel, right-click = menu (*Open panel / Back to radial menu ·

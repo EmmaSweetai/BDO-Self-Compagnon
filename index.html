@@ -68,7 +68,9 @@
     transform:translateX(-70%); animation:sweetSweep 7s ease-in-out infinite}
   @keyframes sweetSweep{0%,70%{transform:translateX(-70%)} 100%{transform:translateX(140%)}}
   html[data-skin="sweetina"] header h1{
+    font-size:14px; letter-spacing:1.2px;
     color:#fff; text-shadow:0 0 10px rgba(255,79,163,.95), 0 0 24px rgba(255,79,163,.6)}
+  html[data-skin="sweetina"] header h1 small{display:none}   /* no "7,978 recipes · BDOCodex" line on the Sweetiina skin */
   html[data-skin="sweetina"] header h1 span{color:#ffd0e8}
   html[data-skin="sweetina"] #kview-title{
     text-shadow:0 0 10px rgba(255,79,163,.9), 0 0 22px rgba(255,79,163,.5)}
@@ -76,15 +78,18 @@
   html[data-skin="sweetina"] .tab.active,
   html[data-skin="sweetina"] .chip.active,
   html[data-skin="sweetina"] .iconbtn.on,
-  html[data-skin="sweetina"] #kback,
-  html[data-skin="sweetina"] .whl.on{
+  html[data-skin="sweetina"] #kback{
     box-shadow:0 0 12px rgba(255,79,163,.7), 0 0 28px rgba(255,79,163,.4)}
+  html[data-skin="sweetina"] .whl.on{box-shadow:inset 0 0 16px rgba(255,79,163,.62), 0 0 0 1px rgba(255,150,205,.8)}
+  /* wheel glow stays INSIDE the 200×200 window: outer box-shadows got clipped into a pink SQUARE behind the wheel */
   html[data-skin="sweetina"] #wheel #whl-hub{
-    box-shadow:0 4px 16px rgba(0,0,0,.55), 0 0 0 6px rgba(255,79,163,.18), 0 0 20px rgba(255,79,163,.65), 0 0 46px rgba(255,79,163,.35)}
+    box-shadow:0 4px 14px rgba(0,0,0,.5), inset 0 0 0 6px rgba(255,79,163,.22), inset 0 0 18px rgba(255,79,163,.4)}
   html[data-skin="sweetina"] .whl-halo{
-    box-shadow:0 8px 26px rgba(0,0,0,.55), 0 0 30px rgba(255,79,163,.6), 0 0 80px rgba(255,79,163,.38)}
-  html[data-skin="sweetina"] .whl{box-shadow:0 0 10px rgba(255,79,163,.32)}
-  html[data-skin="sweetina"] .whl:hover{box-shadow:0 0 20px rgba(255,79,163,.8), 0 0 40px rgba(255,79,163,.45)}
+    border-color:rgba(255,150,205,.5);
+    background:radial-gradient(circle at 50% 42%, rgba(255,79,163,.3), rgba(32,10,38,.96) 46%, rgba(24,8,30,.86) 70%, rgba(22,7,28,.6));
+    box-shadow:inset 0 0 26px rgba(255,79,163,.4), inset 0 0 70px rgba(255,79,163,.2)}
+  html[data-skin="sweetina"] .whl{box-shadow:inset 0 0 10px rgba(255,79,163,.34)}
+  html[data-skin="sweetina"] .whl:hover{box-shadow:inset 0 0 14px rgba(255,79,163,.62), 0 0 0 1px rgba(255,150,205,.7)}
   html[data-skin="sweetina"] .krowbtn:hover, html[data-skin="sweetina"] .pcard:hover{
     box-shadow:inset 0 0 20px rgba(255,79,163,.16), 0 0 12px rgba(255,79,163,.3)}
   html[data-skin="sweetina"] .wtile:hover{box-shadow:0 0 18px rgba(255,79,163,.7), 0 0 40px rgba(255,79,163,.35)}
@@ -102,13 +107,13 @@
   /* ── header ─────────────────────────────────────────────── */
   header{
     position:relative;
-    -webkit-app-region:drag; display:flex; align-items:center; gap:7px;
+    -webkit-app-region:drag; display:flex; align-items:center; gap:5px;
     padding:6px 10px; border-bottom:1px solid rgba(var(--accent-rgb),.22);
     background:linear-gradient(90deg, rgba(var(--accent-rgb),.13), rgba(var(--accent-rgb),0) 70%);
     cursor:grab;
   }
   header .mark{color:var(--gold); font-size:12px; filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.6))}
-  header h1{font-size:10.4px; letter-spacing:.85px; font-weight:700; color:var(--gold); white-space:nowrap}
+  header h1{font-size:10.4px; letter-spacing:.85px; font-weight:700; color:var(--gold); white-space:nowrap; min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis}
   header h1 small{display:block; font-size:8.5px; letter-spacing:.8px; color:var(--muted); font-weight:500; margin-top:0}
   header .spacer{flex:1}
   .iconbtn{
@@ -120,15 +125,15 @@
   .iconbtn.on{background:rgba(var(--accent-rgb),.22); border-color:rgba(var(--accent-rgb),.7); color:var(--gold)}
   .iconbtn.off{opacity:.4; filter:grayscale(1)}
   .iconbtn.close:hover{background:rgba(var(--err-rgb),.28); border-color:rgba(var(--err-rgb),.7); color:var(--err)}
-  /* ◉ Radial menu — shrink: bigger round button, dead-centre of the panel header */
+  /* ◉ Radial menu — TOP-LEFT corner of the panel: the button anchors the panel (the wheel hub toggles back here) */
   #wheelbtn{
-    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    flex:0 0 auto; margin:0 1px 0 -4px;
     width:34px; height:34px; border-radius:50%; font-size:18px; z-index:3;
     background:rgba(var(--accent-rgb),.16); border:1px solid rgba(var(--accent-rgb),.55); color:var(--gold);
     box-shadow:0 1px 6px rgba(0,0,0,.35);
   }
-  #wheelbtn:hover{background:rgba(var(--accent-rgb),.3); border-color:var(--gold); color:var(--accent-hi); transform:translate(-50%,-50%) scale(1.06)}
-  #wheelbtn:active{transform:translate(-50%,-50%) scale(.95)}
+  #wheelbtn:hover{background:rgba(var(--accent-rgb),.3); border-color:var(--gold); color:var(--accent-hi); transform:scale(1.06)}
+  #wheelbtn:active{transform:scale(.95)}
 
   /* ── tabs ───────────────────────────────────────────────── */
   .tabs{display:flex; gap:5px; padding:7px 10px 0}
@@ -851,10 +856,10 @@
 <body data-mode="panel">
 <div id="app">
   <header>
+    <button class="iconbtn" id="wheelbtn" title="Turn back to the radial menu — compact wheel (Ctrl+Shift+O)">◉</button>
     <span class="mark">⚔</span>
     <h1><span id="appname">BDO SELF COMPAGNON</span><small id="dbsize">loading…</small></h1>
     <span class="spacer"></span>
-    <button class="iconbtn" id="wheelbtn" title="Radial menu — shrink to the compact wheel (Ctrl+Shift+O)">◉</button>
     <button class="iconbtn on" id="pinbtn" title="Pinned on top — click to unpin (Ctrl+Shift+P)">📌</button>
     <button class="iconbtn" id="setbtn" title="Settings — opacity">⚙</button>
     <button class="iconbtn" id="lockbtn" title="Lock overlay (Ctrl+Shift+B)">🔒</button>
@@ -942,7 +947,7 @@
   <footer>
     <span class="mode"><span class="led" id="led"></span><span id="modetxt">Hover = clickable</span></span>
     <span id="foot-keys"><kbd>Ctrl+Shift+B</kbd> lock · <kbd>Ctrl+Shift+H</kbd> hide</span>
-    <span class="ver" id="ver" title="Overlay version">v2.9.8</span>
+    <span class="ver" id="ver" title="Overlay version">v2.9.9</span>
   </footer>
   <div id="settings" class="settings">
     <div class="set-row">
@@ -953,7 +958,7 @@
     </div>
     <div class="set-hint" id="op-hint"><kbd>Ctrl+Shift+↑</kbd> / <kbd>Ctrl+Shift+↓</kbd> also work in game</div>
     <div class="set-row set-upd">
-      <span class="set-lab">Version <b id="set-ver" class="set-ver">v2.9.8</b></span>
+      <span class="set-lab">Version <b id="set-ver" class="set-ver">v2.9.9</b></span>
       <button id="updbtn" class="set-mini" title="Install a newer version, or refresh the recipe data from BDOCodex">⟳ Update</button>
     </div>
     <div class="set-hint" id="upd-hint">checks <code>update.json</code> for a newer version · otherwise refreshes the recipes</div>

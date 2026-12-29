@@ -559,10 +559,10 @@ app.whenReady().then(async () => {
   ok('wiki ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
   await js(`switchTab('recipes')`);
 
-  // ◉ shrink-to-radial button: bigger round button centred in the panel header
-  const wb = await js(`(() => { const b = document.getElementById('wheelbtn'); const r = b.getBoundingClientRect(); const h = document.querySelector('header').getBoundingClientRect(); const cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), hcx: Math.round(h.left + h.width / 2), cy: Math.round(r.top + r.height / 2), hcy: Math.round(h.top + h.height / 2), glyph: b.textContent, radius: cs.borderRadius, font: cs.fontSize, title: b.title }; })()`);
-  ok('◉ Radial-menu shrink button is bigger (34px round) and centred in the header',
-    wb.w >= 32 && wb.w === wb.h && Math.abs(wb.cx - wb.hcx) <= 3 && Math.abs(wb.cy - wb.hcy) <= 3 && wb.glyph === '◉' && /50%|17px/.test(wb.radius) && /Radial menu/.test(wb.title), JSON.stringify(wb));
+  // ◉ radial-menu toggle: bigger round button anchored in the TOP-LEFT corner of the panel header
+  const wb = await js(`(() => { const b = document.getElementById('wheelbtn'); const r = b.getBoundingClientRect(); const h = document.querySelector('header').getBoundingClientRect(); const cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), hcx: Math.round(h.left + h.width / 2), headH: Math.round(h.height), glyph: b.textContent, radius: cs.borderRadius, font: cs.fontSize, title: b.title, first: document.querySelector('header').firstElementChild.id, overflow: document.querySelector('header').scrollWidth > document.querySelector('header').clientWidth + 1 }; })()`);
+  ok('◉ radial-menu button is 34px round, anchored in the TOP-LEFT corner of the header (first element) and titled "Turn back to the radial menu" — it replaced the centred placement',
+    wb.w >= 32 && wb.w === wb.h && wb.first === 'wheelbtn' && wb.cx <= 40 && wb.cy <= 40 && wb.cx < wb.hcx - 40 && wb.glyph === '◉' && /50%|17px/.test(wb.radius) && /radial menu/i.test(wb.title) && /Ctrl\+Shift\+O/.test(wb.title) && !wb.overflow, JSON.stringify(wb));
 
   // ── pin (always on top) ──
   ok('pin button exists and is on by default', await js(`(() => { const b = document.querySelector('header #pinbtn'); return !!b && b.classList.contains('on') && !b.classList.contains('off') && pinned === true; })()`));
@@ -850,6 +850,10 @@ app.whenReady().then(async () => {
   ok('header ◉ button collapses to the radial wheel', (await js(`document.body.dataset.mode`)) === 'compact' && lastMode === 'compact', 'mode=' + lastMode);
   await js(`applyModeUI('panel')`);
 
+  const wbGeo = await js(`(() => { const b = document.getElementById('wheelbtn'); const r = b.getBoundingClientRect(); const hd = document.querySelector('header').getBoundingClientRect(); return { first: document.querySelector('header').firstElementChild.id, left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), headCx: Math.round(hd.left + hd.width / 2), title: b.title, headOverflow: document.querySelector('header').scrollWidth > document.querySelector('header').clientWidth + 1 }; })()`);
+  ok('the ◉ radial-menu icon sits in the TOP-LEFT corner of the header (first element, round 34 px) and its tooltip says it turns back to the radial menu (Ctrl+Shift+O)',
+    wbGeo.first === 'wheelbtn' && wbGeo.left <= 10 && wbGeo.top <= 12 && wbGeo.w === 34 && wbGeo.h === 34 && wbGeo.cx < 40 && wbGeo.cx < wbGeo.headCx - 40 && /radial menu/i.test(wbGeo.title) && /Ctrl\+Shift\+O/.test(wbGeo.title) && !wbGeo.headOverflow, JSON.stringify(wbGeo));
+
   // ── 🎨 themes / skins ──────────────────────────────────────
   const skReg = await js(`({ ids: SKINS.map(s => s.id).join(','), n: document.querySelectorAll('#skinpick .skinbtn').length })`);
   ok('three skins registered (dark / light / sweetina) and listed in ⚙ → Theme', skReg.ids === 'dark,light,sweetina' && skReg.n === 3, JSON.stringify(skReg));
@@ -869,10 +873,18 @@ app.whenReady().then(async () => {
   const skGlow = await js(`(() => { const cs = getComputedStyle(document.getElementById('app')); const h1 = getComputedStyle(document.querySelector('header h1')); const hd = getComputedStyle(document.querySelector('header'), '::after'); const hub = getComputedStyle(document.getElementById('whl-hub')); const halo = getComputedStyle(document.querySelector('.whl-halo')); const pink = 'rgba(255, 79, 163'; return { appAnim: cs.animationName, appDur: cs.animationDuration, insetGlow: cs.boxShadow.includes('inset') && cs.boxShadow.includes(pink), h1Shadow: h1.textShadow, sweep: hd.animationName, sweepBg: hd.backgroundImage.includes('255, 150, 205') || hd.backgroundImage.includes('255, 225, 242'), hubGlow: hub.boxShadow.includes(pink), haloGlow: halo.boxShadow.includes(pink) }; })()`);
   ok('Sweetiina skin has the light glow: pulsing pink inner light on the panel, neon title, light glint sweeping the header, glowing wheel halo/hub',
     skGlow.appAnim === 'sweetGlow' && skGlow.insetGlow && skGlow.h1Shadow.includes('rgba(255, 79, 163') && skGlow.sweep === 'sweetSweep' && skGlow.sweepBg && skGlow.hubGlow && skGlow.haloGlow, JSON.stringify(skGlow));
+  const skHead = await js(`(() => { const h1 = document.querySelector('header h1'); const sm = document.querySelector('header h1 small'); return { size: parseFloat(getComputedStyle(h1).fontSize), small: getComputedStyle(sm).display, txt: h1.textContent.trim(), overflow: h1.scrollWidth > h1.clientWidth + 1 }; })()`);
+  ok('Sweetiina skin: the "7,978 recipes · BDOCodex" sub-line is hidden and the skin name is bigger (14 px)',
+    skHead.small === 'none' && skHead.size >= 13.5 && /TWITCH\.TV\/SWEETIINA/.test(skHead.txt), JSON.stringify(skHead));
+  const skWheelGlow = await js(`(() => { applyModeUI('compact'); const segs = (el) => { const s = getComputedStyle(el).boxShadow; const out = []; let cur = '', d = 0; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur); return out; }; const leak = (el) => segs(el).filter(p => p.includes('255, 79, 163') && !p.includes('inset')).length; const halo = document.querySelector('.whl-halo'); const hub = document.getElementById('whl-hub'); const whls = [...document.querySelectorAll('#wheel .whl')]; const r = halo.getBoundingClientRect(); const res = { haloLeak: leak(halo), hubLeak: leak(hub), whlLeak: whls.map(leak).reduce((a, b) => a + b, 0), haloW: Math.round(r.width), win: innerWidth, haloBg: getComputedStyle(halo).backgroundImage.includes('255, 79, 163'), hubInset: getComputedStyle(hub).boxShadow.includes('inset') }; applyModeUI('panel'); return res; })()`);
+  ok('on the Sweetiina radial menu the pink glow stays INSIDE the wheel — no outer pink box-shadow to get clipped into a square behind it',
+    skWheelGlow.haloLeak === 0 && skWheelGlow.hubLeak === 0 && skWheelGlow.whlLeak === 0 && skWheelGlow.haloBg && skWheelGlow.hubInset, JSON.stringify(skWheelGlow));
   await js(`applySkin('dark')`);
   const skNoGlow = await js(`(() => { const cs = getComputedStyle(document.getElementById('app')); const h1 = getComputedStyle(document.querySelector('header h1')); return { appAnim: cs.animationName, h1: h1.textShadow, sweep: getComputedStyle(document.querySelector('header'), '::after').animationName }; })()`);
   ok('the glow belongs to the Sweetiina skin only — dark skin has no glow animation or pink shadow',
     skNoGlow.appAnim === 'none' && !String(skNoGlow.h1).includes('255, 79, 163') && skNoGlow.sweep !== 'sweetSweep', JSON.stringify(skNoGlow));
+  const dkHead = await js(`(() => { const h1 = document.querySelector('header h1'); return { size: parseFloat(getComputedStyle(h1).fontSize), small: getComputedStyle(document.querySelector('header h1 small')).display }; })()`);
+  ok('other skins keep the "N recipes · BDO Codex" sub-line and the normal 10.4 px title', dkHead.small !== 'none' && dkHead.size < 11.5, JSON.stringify(dkHead));
   ok('other skins keep the original name BDO Self Compagnon (title + header)',
     (await js(`document.title`)) === 'BDO Self Compagnon' && (await js(`document.querySelector('header h1').textContent`)).startsWith('BDO SELF COMPAGNON'));
   await js(`document.querySelector('#skinpick .skinbtn[data-skin="light"]').click()`);

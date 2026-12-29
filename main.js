@@ -41,6 +41,7 @@ function quitApp() {
 const WIDTH = 440;
 const HEIGHT = 820;
 const COMPACT = 200;      // compact radial-wheel window (square)
+const ICON_ANCHOR = { x: 24, y: 24 }; // centre of the ◉ radial-menu button inside the panel (top-left corner) — the panel/wheel toggle pivots on it
 
 // ── persisted settings (window position + opacity) ─────────────────
 let settingsPath = null;
@@ -397,13 +398,15 @@ function applyMode(next, notify) {
   const wa = workAreaFor(cur.x + cur.width / 2, cur.y + cur.height / 2);
   let b;
   if (mode === 'compact') {
-    // collapse to the wheel at the panel's top-right corner
-    b = clampToWork({ x: cur.x + cur.width - COMPACT, y: cur.y, width: COMPACT, height: COMPACT }, wa);
+    // collapse: the wheel is centred on the panel's ◉ radial-menu icon, so the hub lands where the icon was
+    const icx = cur.x + ICON_ANCHOR.x, icy = cur.y + ICON_ANCHOR.y;
+    b = clampToWork({ x: Math.round(icx - COMPACT / 2), y: Math.round(icy - COMPACT / 2), width: COMPACT, height: COMPACT }, wa);
     win.setMinimumSize(COMPACT, COMPACT);
   } else {
-    // expand the panel to the left of the wheel, top edges aligned
+    // expand: the panel is anchored AT the radial-menu icon — its ◉ sits exactly where the wheel hub was
+    const hx = cur.x + cur.width / 2, hy = cur.y + cur.height / 2;
     const w = Math.min(WIDTH, wa.width), h = Math.min(HEIGHT, wa.height - 20);
-    b = clampToWork({ x: cur.x + cur.width - w, y: cur.y, width: w, height: h }, wa);
+    b = clampToWork({ x: Math.round(hx - ICON_ANCHOR.x), y: Math.round(hy - ICON_ANCHOR.y), width: w, height: h }, wa);
     win.setMinimumSize(340, 380);
   }
   win.setBounds(b);
