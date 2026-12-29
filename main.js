@@ -1062,6 +1062,7 @@ function twAskRenderer(cmd, arg) {
   });
 }
 ipcMain.on('twitch:answer', (_e, p) => { if (twAsk && p && p.id === twAsk.id) twAsk.resolve(String((p && p.text) || '')); });
+let twLastEmote = 0;   // chat-emote throttle (ms) — one overlay emote per 2.5 s
 function twOverlayCmd(type, value) { try { if (win && !win.isDestroyed()) win.webContents.send('overlay:cmd', { type, value }); } catch {} }
 
 async function twOnChat(msg) {
@@ -1077,6 +1078,15 @@ async function twOnChat(msg) {
     if (cmd === '!loot') {
       const ans = await twAskRenderer('loot', arg);
       twSay(ans || 'No grind session is running right now.');
+      return;
+    }
+    if (cmd === '!apphi') {
+      // chat greeting → the overlay emotes (👋) for a few seconds; throttled so chat spam can't flood it
+      const who = String((msg.tags && (msg.tags['display-name'] || msg.tags.login)) || msg.nick || 'chat').slice(0, 24);
+      if (Date.now() - twLastEmote < 2500) return;
+      twLastEmote = Date.now();
+      twOverlayCmd('emote', { kind: 'hi', who, text: arg ? String(arg).slice(0, 60) : '' });
+      twSay('👋 Hi ' + who + '!');
       return;
     }
     if (cmd === '!mod') {

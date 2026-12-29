@@ -105,6 +105,7 @@ The overlay can join your Twitch chat, answer viewer commands and take mod-only 
 | `!price <item>` | everyone | live Central Market price + stock of an item (`!price steel`) |
 | `!recipe <item>` | everyone | materials + station of a recipe (`!recipe steel`) |
 | `!loot` | everyone | summary of the last ⛏ grind session (paused for now → answers "No grind session") |
+| `!AppHi` | everyone | **the overlay emotes**: a big 👋 + `Hi <name>!` bursts over the app for ~3.4 s (throttled to one every 2.5 s) and the bot replies 👋 Hi <name>! |
 | `!mod theme dark\|light\|sweetina` | mods / broadcaster | repaint the overlay |
 | `!mod panel` · `!mod wheel` | mods / broadcaster | switch between the panel and the radial wheel |
 | `!mod pin [on\|off]` | mods / broadcaster | always-on-top toggle |

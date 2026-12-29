@@ -872,6 +872,18 @@ app.whenReady().then(async () => {
   await sleep(200);
   ok('!loot makes the renderer answer with the grind session summary',
     twAnswer && twAnswer.id === 4242 && /No grind session|silver/.test(String(twAnswer.text || '')), JSON.stringify(twAnswer));
+  // 👋 !AppHi → the overlay emotes
+  win.webContents.send('overlay:cmd', { type: 'emote', value: { kind: 'hi', who: 'viewer1' } });
+  await sleep(200);
+  const emo = await js(`(() => { const e = document.querySelector('#emote .emo'); if (!e) return null; const l = document.getElementById('emote'); return { ico: (e.querySelector('.e-ico') || {}).textContent, nm: (e.querySelector('.e-nm') || {}).textContent, anim: getComputedStyle(e).animationName, layerPE: getComputedStyle(l).pointerEvents, fixed: getComputedStyle(l).position, parentIsBody: l.parentElement === document.body }; })()`);
+  ok('!AppHi makes the overlay emote: 👋 burst with "Hi viewer1!" on a click-through layer outside #app (works in the wheel too)',
+    !!emo && emo.ico === '👋' && emo.nm === 'Hi viewer1!' && emo.anim === 'emoPop' && emo.layerPE === 'none' && emo.fixed === 'fixed' && emo.parentIsBody, JSON.stringify(emo));
+  const emoStack = await js(`(() => { showEmote('hi', 'a'); showEmote('hi', 'b'); showEmote('hi', 'c'); showEmote('hi', 'd'); return document.querySelectorAll('#emote .emo').length; })()`);
+  ok('emote burst is capped at 3 on screen at once', emoStack === 3, 'n=' + emoStack);
+  await js(`document.getElementById('emote').innerHTML = ''; showEmote('hi', 'tester');`);
+  await sleep(3650);
+  ok('the emote disappears by itself after ~3.4 s', await js(`document.querySelectorAll('#emote .emo').length === 0`));
+
   await js(`applySkin('dark'); setOpacity(1);`);
   await sleep(80);
 

@@ -462,6 +462,20 @@
     box-shadow:0 6px 24px rgba(0,0,0,.5); z-index:50;
   }
   #toast.show{opacity:1; transform:translate(-50%, 0)}
+  /* ── 👋 chat-triggered emote (e.g. !AppHi) ───────────────────────── */
+  #emote{position:fixed; inset:0; pointer-events:none; z-index:70; overflow:hidden}
+  .emo{position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:3px;
+       animation:emoPop 3.4s ease-out forwards}
+  .emo .e-ico{font-size:68px; line-height:1; filter:drop-shadow(0 4px 12px rgba(0,0,0,.6)); animation:emoWave 3.4s ease-in-out}
+  .emo .e-nm{font-size:12.5px; font-weight:800; color:var(--gold); letter-spacing:.4px; text-shadow:0 1px 5px rgba(0,0,0,.9); white-space:nowrap}
+  @keyframes emoPop{0%{opacity:0; transform:translate(-50%,-50%) scale(.35)} 10%{opacity:1; transform:translate(-50%,-50%) scale(1.12)}
+    18%{transform:translate(-50%,-50%) scale(1)} 82%{opacity:1} 100%{opacity:0; transform:translate(-50%,-72%) scale(1)}}
+  @keyframes emoWave{0%,100%{transform:rotate(0)} 10%{transform:rotate(-18deg)} 20%{transform:rotate(16deg)} 30%{transform:rotate(-14deg)}
+    40%{transform:rotate(10deg)} 50%{transform:rotate(-6deg)} 60%{transform:rotate(0)}}
+  /* compact wheel window is only 200 px — shrink the emote so the name still fits */
+  body[data-mode="compact"] .emo{top:44% !important}
+  body[data-mode="compact"] .emo .e-ico{font-size:44px}
+  body[data-mode="compact"] .emo .e-nm{font-size:9.6px; max-width:176px; overflow:hidden; text-overflow:ellipsis}
   /* ── hover tooltip: item description ───────────────────── */
   #tip{
     position:fixed; left:0; top:0; z-index:300; display:none; pointer-events:none;
@@ -894,7 +908,7 @@
     </div>
     <div class="set-hint" id="tw-hint">dev.twitch.tv → Register Your Application · Redirect URL <code>http://localhost:17563/twitch</code></div>
     <div class="tw-cmds">
-      chat: <code>!price &lt;item&gt;</code> · <code>!recipe &lt;item&gt;</code> · <code>!loot</code><br>
+      chat: <code>!price &lt;item&gt;</code> · <code>!recipe &lt;item&gt;</code> · <code>!loot</code> · <code>!AppHi</code> 👋<br>
       mods: <code>!mod theme light</code> · <code>panel</code> · <code>wheel</code> · <code>pin</code> · <code>opacity 80</code> · <code>lock</code> · <code>unlock</code>
     </div>
     <div class="set-sub">🎨 Theme</div>
@@ -990,11 +1004,13 @@
   </div>
 </div>
 
+<div id="emote" aria-hidden="true"></div>
+
 <!-- RADIAL MENU (compact mode) -->
 <div id="wheel">
   <div class="whl-halo"></div>
   <button class="whl" data-act="craft" style="--a:270deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="knowledge" style="--a:0deg" title="Wiki — lightstone combos, artifacts &amp; lightstones"><span>📖</span><b>Wiki</b></button>
+  <button class="whl" data-act="knowledge" style="--a:0deg" title="Wiki — Lightstone Effects &amp; PvE Infinite combos"><span>📖</span><b>Wiki</b></button>
   <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
   <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
@@ -1423,6 +1439,7 @@ function wireTwitch(){
     else if (c.type === 'pin') { applyPinnedUI(!!c.value); window.overlay.setPinned(!!c.value); }
     else if (c.type === 'opacity') { setOpacity((+c.value || 100) / 100); }
     else if (c.type === 'lock') { toggleLock(!!c.value); }
+    else if (c.type === 'emote') { const v = c.value || {}; showEmote(v.kind || 'hi', v.who || v.name || '', v.text || ''); }
   });
   if (window.overlay.onTwitchAsk) window.overlay.onTwitchAsk(p => {
     if (!p) return;
@@ -1574,6 +1591,26 @@ async function runUpdate(){
 /* ── helpers ──────────────────────────────────────────────────── */
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* ── 👋 Emotes — a Twitch chat command like !AppHi makes the overlay emote for a few seconds ── */
+const EMOTES = {
+  hi: { ico: '👋', text: 'Hi {name}!', ms: 3400 },
+};
+function showEmote(kind, who, text) {
+  const e = EMOTES[kind] || EMOTES.hi;
+  const layer = document.getElementById('emote'); if (!layer) return null;
+  const el = document.createElement('div');
+  el.className = 'emo'; el.dataset.kind = kind || 'hi';
+  const line = String(text || e.text || '{name}').replace('{name}', String(who || 'chat').slice(0, 24)).slice(0, 80);
+  el.innerHTML = `<span class="e-ico">${e.ico}</span><span class="e-nm">${kEsc(line)}</span>`;
+  el.style.animationDuration = e.ms + 'ms';
+  const ico = el.querySelector('.e-ico'); if (ico) ico.style.animationDuration = e.ms + 'ms';
+  // stack up to 3 at once so a burst of greets doesn't overlap into one blob
+  if (layer.children.length >= 3) layer.firstElementChild.remove();
+  el.style.top = (34 + 17 * Math.min(layer.children.length, 2)) + '%';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), e.ms + 80);
+  return el;
+}
 function toast(msg){
   el.toast.textContent = msg;
   el.toast.classList.add('show');
