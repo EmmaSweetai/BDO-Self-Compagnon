@@ -508,30 +508,27 @@
     border:1px solid rgba(var(--fg-rgb),.14); border-radius:5px; padding:1px 6px; cursor:pointer;
   }
   .keyreset:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5)}
-  /* knowledge base (collapsible entries in the cogwheel popover) */
   /* ── 📚 knowledge view (opened from the radial wheel → 📚 Learn) ── */
   #kview{position:absolute; inset:0; z-index:46; display:none; flex-direction:column; padding:9px 11px 8px;
          background:var(--solid-bg); border-radius:14px; overflow:hidden}
   #kview.on{display:flex}
   .kview-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;
               font-size:11.5px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px}
-  #kview #kbase{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:2px}
-  .kbase{display:flex; flex-direction:column; gap:4px}
-  .kbase details{border:1px solid rgba(var(--fg-rgb),.09); border-radius:7px; background:rgba(var(--fg-rgb),.03); overflow:hidden}
-  .kbase details[open]{border-color:rgba(var(--accent-rgb),.35); background:rgba(var(--accent-rgb),.045)}
-  .kbase summary{cursor:pointer; padding:5px 7px; font-size:10px; font-weight:700; color:var(--txt2); letter-spacing:.2px; list-style:none; display:flex; align-items:center; gap:5px}
-  .kbase summary::-webkit-details-marker{display:none}
-  .kbase summary::before{content:'▸'; color:var(--accent-hi); font-size:9px; flex:0 0 auto}
-  .kbase details[open] summary::before{content:'▾'}
-  .kbase details[open] summary{color:var(--accent-hi)}
-  .kbody{padding:1px 8px 7px 18px; font-size:9.6px; line-height:1.5; color:var(--txt2); letter-spacing:.15px}
-  .kbody b{color:var(--accent-hi); font-weight:700}
-  .kbody i{color:var(--txt2)}
-  .kbody ul{margin:0; padding-left:11px}
-  .kbody li{margin:2px 0}
-  .kbody kbd{font-size:8.5px; padding:1px 3px}
-  .kbody code{font-family:inherit; font-size:9px; color:var(--txt2); background:rgba(var(--fg-rgb),.07); padding:0 3px; border-radius:3px; word-break:break-all}
-  .kcombo{display:flex; flex-direction:column; gap:3px; margin:1px 0 5px}
+  /* 📚 knowledge view: lightstone combinations + search */
+  .ksearchwrap{display:flex; align-items:center; gap:5px; margin-bottom:5px; padding:4px 7px; background:var(--card);
+               border:1px solid var(--line); border-radius:8px}
+  .ksearchwrap:focus-within{border-color:var(--accent)}
+  .ksearchico{font-size:10px; opacity:.75}
+  .ksearch{flex:1; min-width:0; background:transparent; border:none; outline:none; color:var(--txt);
+           font-family:inherit; font-size:11px; user-select:text}
+  .ksearch::placeholder{color:var(--muted)}
+  .kclear{background:none; border:none; color:var(--muted); cursor:pointer; font-size:10px; padding:0 2px; display:none}
+  .kclear:hover{color:var(--accent-hi)}
+  .kcount{font-size:9.2px; color:var(--muted); letter-spacing:.3px; margin:0 0 5px 2px}
+  #kcombos{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:3px; padding-right:2px}
+  .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
+  .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
+  .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
   .krow{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 5px 5px 0; padding:3px 6px}
   .krow b{display:block; color:var(--accent-hi); font-size:9.8px; letter-spacing:.2px}
   .krow em{display:block; font-style:normal; color:var(--muted); font-size:9px; line-height:1.4}
@@ -831,152 +828,17 @@
     <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
 
   </div>
-  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (Learn) -->
+  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): Lightstone combinations + search -->
   <div id="kview" class="kview">
-    <div class="kview-head"><span>📚 Knowledge</span><button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button></div>
-    <div id="kbase" class="kbase">
-      <details>
-        <summary>🚀 Quick start</summary>
-        <div class="kbody">
-          <ul>
-            <li>The overlay starts as the <b>⚒ radial wheel</b>. Click the hub → <b>🔨 Craft · 📚 Learn · ⚙ Config · 📌 Pin</b>. Drag the hub to move it.</li>
-            <li>The <b>⛏ Grind tracker is paused for now</b> — its tab and wheel slot are hidden.</li>
-            <li><b>📚 Learn</b> is this guide: it opens a full-panel Knowledge view directly from the wheel; press <b>✕ close</b> to go back to the recipes.</li>
-            <li>It stays <b>click-through</b> until the cursor is over it. <kbd>Ctrl+Shift+B</kbd> locks, <kbd>Ctrl+Shift+P</kbd> pins on top, <kbd>Ctrl+Shift+H</kbd> shows / hides.</li>
-            <li><b>✕</b> hides to the system tray. <b>Esc ×2</b> (overlay focused) or tray → <b>Quit</b> really exits — window, tray icon and process gone.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>🔍 Recipes &amp; search</summary>
-        <div class="kbody">
-          <ul>
-            <li><b>7,978 BDOCodex recipes</b>, searchable by product or by material; press <kbd>/</kbd> to jump to the search box.</li>
-            <li>Chips: <b>All · 📦 Tracked · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events</b>.</li>
-            <li><b>+</b> builds the craft tree (drill into sub-ingredients), <b>⇢</b> shows what the item is used in, the item chips open BDOCodex / the description.</li>
-            <li><b>Craft ×</b> on a card: −/+ or type a number (1 · 10 · 100 presets) — the materials, the ＋ track button and the craft tree rescale (sub-recipes show <i>need N → ×M crafts</i>); remembered per recipe.</li>
-            <li><b>✎</b> edits a recipe (names, quantities); your version is kept and marked <b>✎ EDITED</b>.</li>
-            <li><b>＋ Track this way</b> adds the recipe + its materials to the tracker.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>📦 Tracked</summary>
-        <div class="kbody">
-          <ul>
-            <li>Lives inside the <b>🔍 Recipes</b> tab: the <b>📦 Tracked</b> chip next to <i>All</i> (badge = how many tracked).</li>
-            <li>Each tracked item is a group with a type badge and its materials underneath.</li>
-            <li>Tick materials off while gathering, edit the <b>amount</b> inline (Enter to save, <b>0</b> removes it), 🗑 deletes a group. Saved between sessions.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>⛏ Grind tracker (paused)</summary>
-        <div class="kbody">
-          <ul>
-            <li><b>⏸ Paused for now</b> — the ⛏ Grind tab and the wheel's Loot slot are hidden; the code and this guide stay ready for when it returns.</li>
-            <li>Type the grind spot, <b>▶ Start</b> the timer, then add drops (search the 8,379-item catalog).</li>
-            <li>Click a <b>value</b> to edit its price; ★ marks the <b>trash</b> loot (drives trash / h).</li>
-            <li>Stats: <b>silver</b>, <b>silver / h</b>, <b>trash / h</b>. <b>💾 Save</b> stores the session (last 15), <b>↺ New</b> starts fresh.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>💰 Market prices</summary>
-        <div class="kbody">
-          <ul>
-            <li>Every drop is priced from the <b>live Central Market</b> (arsha.io mirror, no key; NA by default).</li>
-            <li><b>⟳ Market</b> re-prices the whole session. Hover a price for last sold · min · max · stock · base.</li>
-            <li>No market data (or offline) → the baked BDOCodex price is used. You can always type your own value.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>📷 Chat capture (OCR)</summary>
-        <div class="kbody">
-          <ul>
-            <li>📷 in the Grind header: pick the game window → <b>📸 Grab</b> → drag a box around the <b>chat box</b> → <b>🔍 Test OCR</b> → <b>✓ Save area</b> → <b>▶ Read chat</b>.</li>
-            <li>It OCRs only that box every 2.5 s and adds only <b>new</b> loot lines (<code>obtained</code>/<code>got</code>/<code>reçu</code>… + item name, <code>xN</code> = qty).</li>
-            <li>Turn on the game's "items you have obtained" chat messages. Windowed / borderless game windows capture best.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>🔄 Updates, data &amp; files</summary>
-        <div class="kbody">
-          <ul>
-            <li><b>⟳ Update</b> checks <code>update.json</code> (GitHub Releases → <code>releases/latest/download/update.json</code>) and installs the newer version — the folder app swaps files from the zip, the single-file exe downloads its new build and swaps itself. Otherwise it refreshes the recipe data from BDOCodex.</li>
-            <li><b>⬇ Export</b> / <b>⬆ Import</b> moves tracker · ★ favourites · ✎ edits · grind history to another PC (JSON file).</li>
-            <li>Settings live in <code>%APPDATA%\bdo-crafting-overlay\overlay-settings.json</code>; tracker/grind data in the app's localStorage.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>🎨 Themes &amp; skins</summary>
-        <div class="kbody">
-          <ul>
-            <li>⚙ → <b>Theme</b>: <b>Dark Gold</b>, <b>Light Paper</b>, <b>Sweetina Twitch</b> — one click repaints the whole overlay; the choice is saved on this PC (<code>bdo.skin</code>).</li>
-            <li>Every colour is a CSS variable — a skin is just one <code>html[data-skin="…"]</code> block in the stylesheet (the <code>THEME TOKENS</code> block at the top).</li>
-            <li><b>Add another skin:</b> copy a block, rename the id, change the values, then add one line to <code>SKINS[]</code> in the script — it shows up in ⚙ → Theme automatically (dot swatch included).</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>🔮 Artifacts &amp; Lightstones</summary>
-        <div class="kbody">
-          <ul>
-            <li>You wear <b>2 artifacts</b>, each holds <b>2 lightstones</b> (4 slots). Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
-            <li>Types: <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop) · <b>Flora</b> = life skill · <b>Iridescent Lightstone</b> = wildcard in 4-slot combos.</li>
-            <li>Top-tier: <b>Kabua's</b> (Monster AP +7 · Monster DR +20 · HP +100 · Stamina +75) · <b>Dehkia's</b> (All DR +12 or All Eva +24 · HP +250 · Stamina +50) · <b>Margahan's</b> (life skill Mastery/EXP) · <b>Heralding</b> = reformed Kabua's/Dehkia's (Flawless Herald's Crystal).</li>
-            <li>Basic (not marketable): <b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP/stamina/rage · <b>Sethra's</b> life skills. Spare artifacts → <b>Dalishain</b> = 2 Purified Lightstones each (3 spare lightstones → 1 Purified).</li>
-            <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Heating). Stronger stats, and it still counts for the same-name combo.</li>
-            <li>Combos need <b>3 or 4</b> matching lightstones; a 3-stone combo stays active while the 4th slot feeds another combo.</li>
-          </ul>
-          <button class="klink" id="kwiki250">Artifacts &amp; Lightstones wiki ↗</button>
-        </div>
-      </details>
-      <details>
-        <summary>🔌 Twitch chat</summary>
-        <div class="kbody">
-          <ul>
-            <li><b>Link Twitch</b> (⚙ → 🔌 Twitch): paste the <b>Client ID</b> of your app from <code>dev.twitch.tv/console/apps</code>, then press <b>🔗 Link Twitch</b>. Twitch's consent page opens in its own login window; approve it, the window closes by itself and the overlay joins your chat.</li>
-            <li>Register the Twitch app as type <b>Public</b> with the Redirect URL <code>http://localhost:17563/twitch</code> exactly. No client secret is needed — the login uses OAuth PKCE.</li>
-            <li>The <b>channel</b> box is whose chat is read; blank = your own channel (the account you linked).</li>
-            <li>Viewer commands: <code>!price &lt;item&gt;</code> (live Central Market price) · <code>!recipe &lt;item&gt;</code> (materials) · <code>!loot</code> (current ⛏ grind session).</li>
-            <li>Mods / broadcaster only: <code>!mod theme dark|light|sweetina</code> · <code>!mod panel</code> · <code>!mod wheel</code> · <code>!mod pin [on|off]</code> · <code>!mod opacity 25-100</code> · <code>!mod lock</code> · <code>!mod unlock</code> · <code>!mod help</code>.</li>
-            <li>The token lives in <code>%APPDATA%\bdo-crafting-overlay\twitch.json</code>. <b>⛓ Unlink</b> forgets it; the chat reconnects by itself on the next launch.</li>
-          </ul>
-        </div>
-      </details>
-      <details>
-        <summary>✨ Lightstone combinations</summary>
-        <div class="kbody">
-          <div class="kcombo">
-            <div class="krow"><b>The Wild — PvE AP</b><em>3× Lightstone of Fire: Predation + Iridescent</em><span>Extra AP vs Monsters +9</span></div>
-            <div class="krow"><b>The Wild: Humans</b><em>3× Fire: Blight + Iridescent</em><span>Extra AP vs Humans +12 · vs Adventurers +12</span></div>
-            <div class="krow"><b>The Wild: Demihumans</b><em>3× Fire: Roar + Iridescent</em><span>Extra dmg to Demihumans +15</span></div>
-            <div class="krow"><b>The Wild: Kamasylvia</b><em>3× Fire: Fallen + Iridescent</em><span>Extra dmg to Kamasylvian monsters +15</span></div>
-            <div class="krow"><b>Crocodile's Tooth</b><em>2× Fire: Predation + Fire: Ground + Fire: Strike</em><span>Monster AP +7 · Down Attack +5% · Crit dmg +2%</span></div>
-            <div class="krow"><b>Vicious Shadows</b><em>2× Fire: Predation + Fire: Shadows + Fire: Strike</em><span>Monster AP +7 · Back Attack +5% · Crit dmg +2%</span></div>
-            <div class="krow"><b>Prayer for Victory</b><em>Wind: Alert (Combat) + Alert (Skill) + Fire: Predation</em><span>Combat EXP +50% · Skill EXP +10% · Monster AP +1</span></div>
-            <div class="krow"><b>Clearing Shadows</b><em>Alert (Combat) + Alert (Skill) + Fire: Predation + Fire: Blight</em><span>Combat EXP +50% · Skill EXP +10% · Monster AP +5 · Human/Adventurer AP +3</span></div>
-            <div class="krow"><b>Dedication</b><em>4× Wind: Alert (Combat)</em><span>Combat EXP +300%</span></div>
-            <div class="krow"><b>Way of the Fighter</b><em>4× Wind: Alert (Skill)</em><span>Skill EXP +50%</span></div>
-            <div class="krow"><b>Progress</b><em>2× Alert (Combat) + 2× Alert (Skill)</em><span>Combat EXP +175% · Skill EXP +30%</span></div>
-            <div class="krow"><b>Impregnable Fortress</b><em>3× Earth: Veil + Iridescent</em><span>Monster DR +20 · Damage from Monsters −3%</span></div>
-            <div class="krow"><b>Reinforcing the Vanguard</b><em>2× Wind: Heart + 2× Earth: Veil</em><span>Max HP +100 · Monster DR +15 · dmg from Monsters −2%</span></div>
-            <div class="krow"><b>Inner Peace</b><em>Alert (Combat) + Alert (Skill) + 2× Earth: Veil</em><span>Combat EXP +100% · Skill EXP +20% · Monster DR +15 · dmg −2%</span></div>
-            <div class="krow"><b>Boulder</b><em>2× Earth: Fitted + Earth: Mountain + Iridescent</em><span>Monster DR +10 · Debuff resist vs Monsters +50%</span></div>
-            <div class="krow"><b>Choice &amp; Focus — drop rate</b><em>Fire: Rush + Wind: Feather + 2× Wind: Fortune</em><span>Item Drop Rate +30% · Move Speed +2% · All AP −150</span></div>
-            <div class="krow"><b>Hand of Manos</b><em>3× Flora: Paradise + Iridescent</em><span>Life Skill Mastery +30</span></div>
-            <div class="krow"><b>Delotia</b><em>3× Flora: Wildlife + Iridescent</em><span>Life EXP +17%</span></div>
-            <div class="krow"><b>Fortress of Nature</b><em>2× Flora: Wildlife + Flora: Paradise + Iridescent</em><span>Life EXP +12% · Life Skill Mastery +20</span></div>
-            <div class="krow"><b>Single-skill EXP</b><em>3× Flora: Bite / Trap / Secret / Time / Tool …</em><span>+5% (4× same stone → +8%, e.g. Best Stance fishing, Big Catch)</span></div>
-          </div>
-          <button class="klink" id="kwiki246">Full combination list (wiki) ↗</button>
-        </div>
-      </details>
+    <div class="kview-head"><span>✨ Lightstone combinations</span><button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button></div>
+    <div class="ksearchwrap">
+      <span class="ksearchico">🔍</span>
+      <input id="ksearch" class="ksearch" type="text" placeholder="Search a combination, lightstone or effect — e.g. The Wild, Predation, +AP" spellcheck="false" autocomplete="off">
+      <button id="kclear" class="kclear" title="Clear the search">✕</button>
     </div>
+    <div id="kcount" class="kcount"></div>
+    <div id="kcombos"></div>
+    <div class="kview-foot"><button class="klink" id="kwiki246">Full combination list (official wiki) ↗</button></div>
   </div>
   <div id="toast"></div>
   <div id="tip"></div>
@@ -1008,7 +870,7 @@
 <div id="wheel">
   <div class="whl-halo"></div>
   <button class="whl" data-act="craft" style="--a:270deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="knowledge" style="--a:0deg" title="Knowledge — how every feature works"><span>📚</span><b>Learn</b></button>
+  <button class="whl" data-act="knowledge" style="--a:0deg" title="Knowledge — ✨ Lightstone combinations, searchable"><span>📚</span><b>Learn</b></button>
   <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
   <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
@@ -1766,18 +1628,75 @@ function openPanel(after){
   if (after) setTimeout(after, 140);
 }
 
-/* ── 📚 knowledge view: the guide that used to live in ⚙ Settings now opens from the
-   radial wheel's 📚 Learn segment (a full-panel view with its own ✕ close button) ── */
+/* ── 📚 knowledge view: Lightstone combinations + search ───────────────────────────
+   The guide that lives behind the radial wheel's 📚 Learn segment. Content starts with the
+   ✨ Lightstone combinations list (data: official NA/EU wiki, wikiNo=246) rendered from
+   KB_COMBOS so the search box can filter + highlight name / stones / effect. */
+const KB_COMBOS = [
+  {"n": "The Wild — PvE AP", "s": "3× Lightstone of Fire: Predation + Iridescent", "e": "Extra AP vs Monsters +9"},
+  {"n": "The Wild: Humans", "s": "3× Fire: Blight + Iridescent", "e": "Extra AP vs Humans +12 · vs Adventurers +12"},
+  {"n": "The Wild: Demihumans", "s": "3× Fire: Roar + Iridescent", "e": "Extra dmg to Demihumans +15"},
+  {"n": "The Wild: Kamasylvia", "s": "3× Fire: Fallen + Iridescent", "e": "Extra dmg to Kamasylvian monsters +15"},
+  {"n": "Crocodile's Tooth", "s": "2× Fire: Predation + Fire: Ground + Fire: Strike", "e": "Monster AP +7 · Down Attack +5% · Crit dmg +2%"},
+  {"n": "Vicious Shadows", "s": "2× Fire: Predation + Fire: Shadows + Fire: Strike", "e": "Monster AP +7 · Back Attack +5% · Crit dmg +2%"},
+  {"n": "Prayer for Victory", "s": "Wind: Alert (Combat) + Alert (Skill) + Fire: Predation", "e": "Combat EXP +50% · Skill EXP +10% · Monster AP +1"},
+  {"n": "Clearing Shadows", "s": "Alert (Combat) + Alert (Skill) + Fire: Predation + Fire: Blight", "e": "Combat EXP +50% · Skill EXP +10% · Monster AP +5 · Human/Adventurer AP +3"},
+  {"n": "Dedication", "s": "4× Wind: Alert (Combat)", "e": "Combat EXP +300%"},
+  {"n": "Way of the Fighter", "s": "4× Wind: Alert (Skill)", "e": "Skill EXP +50%"},
+  {"n": "Progress", "s": "2× Alert (Combat) + 2× Alert (Skill)", "e": "Combat EXP +175% · Skill EXP +30%"},
+  {"n": "Impregnable Fortress", "s": "3× Earth: Veil + Iridescent", "e": "Monster DR +20 · Damage from Monsters −3%"},
+  {"n": "Reinforcing the Vanguard", "s": "2× Wind: Heart + 2× Earth: Veil", "e": "Max HP +100 · Monster DR +15 · dmg from Monsters −2%"},
+  {"n": "Inner Peace", "s": "Alert (Combat) + Alert (Skill) + 2× Earth: Veil", "e": "Combat EXP +100% · Skill EXP +20% · Monster DR +15 · dmg −2%"},
+  {"n": "Boulder", "s": "2× Earth: Fitted + Earth: Mountain + Iridescent", "e": "Monster DR +10 · Debuff resist vs Monsters +50%"},
+  {"n": "Choice & Focus — drop rate", "s": "Fire: Rush + Wind: Feather + 2× Wind: Fortune", "e": "Item Drop Rate +30% · Move Speed +2% · All AP −150"},
+  {"n": "Hand of Manos", "s": "3× Flora: Paradise + Iridescent", "e": "Life Skill Mastery +30"},
+  {"n": "Delotia", "s": "3× Flora: Wildlife + Iridescent", "e": "Life EXP +17%"},
+  {"n": "Fortress of Nature", "s": "2× Flora: Wildlife + Flora: Paradise + Iridescent", "e": "Life EXP +12% · Life Skill Mastery +20"},
+  {"n": "Single-skill EXP", "s": "3× Flora: Bite / Trap / Secret / Time / Tool …", "e": "+5% (4× same stone → +8%, e.g. Best Stance fishing, Big Catch)"}
+];
+function kEsc(x){ return String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function kHighlight(text, q){
+  const t = String(text);
+  if (!q) return kEsc(t);
+  const lower = t.toLowerCase(); let out = '', i = 0;
+  while (true){
+    const j = lower.indexOf(q, i);
+    if (j < 0){ out += kEsc(t.slice(i)); break; }
+    out += kEsc(t.slice(i, j)) + '<mark>' + kEsc(t.slice(j, j + q.length)) + '</mark>';
+    i = j + q.length;
+  }
+  return out;
+}
+function renderKCombos(){
+  const box = document.getElementById('kcombos'); if (!box) return;
+  const inp = document.getElementById('ksearch');
+  const q = (inp ? inp.value : '').trim().toLowerCase();
+  const hit = KB_COMBOS.filter(c => !q || (c.n + ' ' + c.s + ' ' + c.e).toLowerCase().includes(q));
+  box.innerHTML = hit.length
+    ? hit.map(c => `<div class="krow"><b>${kHighlight(c.n, q)}</b><em>${kHighlight(c.s, q)}</em><span>${kHighlight(c.e, q)}</span></div>`).join('')
+    : `<div class="kempty">No combination matches “${kEsc(q)}”. Try another lightstone or effect — e.g. Predation, EXP, AP, Iridescent.</div>`;
+  const cnt = document.getElementById('kcount');
+  if (cnt) cnt.textContent = q ? (hit.length + ' / ' + KB_COMBOS.length + ' combinations') : (KB_COMBOS.length + ' lightstone combinations');
+  const cl = document.getElementById('kclear'); if (cl) cl.style.display = q ? 'block' : 'none';
+}
 function openKnowledge(){
   const k = document.getElementById('kview'); if (!k) return;
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
-  const kb = document.getElementById('kbase'); if (kb) kb.scrollTop = 0;
+  const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
+  renderKCombos();
+  const box = document.getElementById('kcombos'); if (box) box.scrollTop = 0;
+  if (inp) setTimeout(() => inp.focus(), 60);
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
 (function wireKnowledge(){
   const c = document.getElementById('kview-close');
   if (c) c.addEventListener('click', closeKnowledge);
+  const inp = document.getElementById('ksearch');
+  if (inp) inp.addEventListener('input', renderKCombos);
+  const cl = document.getElementById('kclear');
+  if (cl) cl.addEventListener('click', () => { if (inp){ inp.value = ''; renderKCombos(); inp.focus(); } });
+  renderKCombos();
 })();
 
 function wheelAction(act){

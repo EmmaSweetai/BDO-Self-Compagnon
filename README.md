@@ -122,7 +122,7 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
-| 📚 Learn | Opens the **📚 Knowledge** guide (full-panel view, ✕ close returns to the recipes) |
+| 📚 Learn | Opens the **✨ Lightstone combinations** knowledge view with search (✕ close returns to the recipes) |
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
@@ -165,15 +165,11 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   inside the game.
 - **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
-- **📚 Knowledge** (same ⚙ popover, under the keybinds) — a built-in mini manual: 9 collapsible
-  guide opens from the radial wheel's 📚 **Learn** segment (not from ⚙ Settings): 12 collapsible
-  topics (Quick start · Recipes & search · Tracked · Grind (paused) · Market prices · Chat capture · Updates,
-  data & files · 🔮 Artifacts & Lightstones · ✨ Lightstone combinations) explaining every feature
-  right inside the app, no internet needed. The last two summarize artifacts (2 equipped, 2
-  lightstones each, top-tier Kabua's / Dehkia's / Margahan's / Heralding, amplified stones, Flora /
-  Iridescent) and ~20 meta lightstone combos (The Wild, Crocodile's Tooth, Vicious Shadows, Prayer
-  for Victory, Dedication, Impregnable Fortress, Inner Peace, Boulder, Choice & Focus, lifeskill
-  sets…) with their stones and effects, plus buttons that open the official wiki pages.
+- **📚 Knowledge** — opens as a full-panel view from the radial wheel's **📚 Learn** segment: the
+  **✨ Lightstone combinations** list (20 meta combos — stones + effect) with a **search box** that
+  filters and highlights by combination name, lightstone or effect (e.g. `the wild`, `Predation`, `+AP`),
+  a live `N / 20 combinations` count, an ✕ clear button and a link to the full official wiki list.
+  **✕ close** (or opening a tab) returns to the recipes.
 - **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
   running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when
   an `update.json` — `{ "version": "2.2.0", "zip": "BDO-Crafting-Overlay-portable.zip" }` — sits

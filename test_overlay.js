@@ -359,32 +359,37 @@ app.whenReady().then(async () => {
   await sleep(80);
   ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on') && !document.querySelector('#setbtn').classList.contains('on')`));
 
-  // ── 📚 Knowledge view — opened from the radial wheel's 📚 Learn segment (not in ⚙ Settings) ──
-  const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), inSettings: !!document.querySelector('#settings #kbase'), kview: !!document.querySelector('#kview'), learn: !!document.querySelector('#wheel .whl[data-act="knowledge"]'), setSubs: [...document.querySelectorAll('#settings .set-sub')].map(x => x.textContent).join('|') }; })()`);
-  ok('📚 Knowledge left ⚙ Settings and became the radial wheel\'s 📚 Learn segment (11 collapsible topics)',
-    kb.kview && kb.learn && !kb.inSettings && !/knowledge/i.test(kb.setSubs) && kb.n === 11 && kb.allClosed, JSON.stringify({ n: kb.n, inSettings: kb.inSettings, learn: kb.learn, setSubs: kb.setSubs.slice(0, 80) }));
-  ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, themes, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'themes', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
-  ok('knowledge entries carry real content', kb.bullets >= 20, 'bullets=' + kb.bullets);
+  // ── 📚 Knowledge view — the radial wheel's 📚 Learn segment: ✨ Lightstone combinations + search ──
+  const kb0 = await js(`(() => ({ inSettings: !!document.querySelector('#settings #kview'), kview: !!document.getElementById('kview'), learn: !!document.querySelector('#wheel .whl[data-act="knowledge"]'),
+    details: document.querySelectorAll('#kview details').length, kbase: !!document.getElementById('kbase'), search: !!document.getElementById('ksearch'), rows: document.querySelectorAll('#kcombos .krow').length,
+    head: (document.querySelector('.kview-head span') || {}).textContent || '', count: (document.getElementById('kcount') || {}).textContent || '', data: (typeof KB_COMBOS !== 'undefined') ? KB_COMBOS.length : -1 }))()`);
+  ok('📚 Knowledge lives on the radial wheel\'s 📚 Learn segment (not in ⚙ Settings), old topics cleared, starts with ✨ Lightstone combinations',
+    kb0.kview && kb0.learn && !kb0.inSettings && kb0.details === 0 && !kb0.kbase && /lightstone combinations/i.test(kb0.head), JSON.stringify(kb0));
+  ok('20 lightstone combinations render from KB_COMBOS with a count line', kb0.rows === 20 && kb0.data === 20 && kb0.search && /^20 lightstone combinations$/.test(kb0.count), JSON.stringify({ rows: kb0.rows, data: kb0.data, count: kb0.count }));
   lastMode = null;
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="knowledge"]').click()`);
   await sleep(350);
-  ok('📚 Learn segment opens the panel on the knowledge view',
-    (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && (await js(`document.getElementById('kview').classList.contains('on')`)) && !(await js(`document.getElementById('settings').classList.contains('on')`)), 'mode=' + lastMode);
-  await js(`document.querySelector('#kbase details summary').click()`);
+  ok('📚 Learn segment opens the panel on the knowledge view (search box focused)',
+    (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && (await js(`document.getElementById('kview').classList.contains('on')`)) && (await js(`document.activeElement === document.getElementById('ksearch')`)), 'mode=' + lastMode);
+  const kq = async (v) => { await js(`(() => { const i = document.getElementById('ksearch'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); return js(`({ rows: document.querySelectorAll('#kcombos .krow').length, count: document.getElementById('kcount').textContent, text: document.getElementById('kcombos').textContent, marks: document.querySelectorAll('#kcombos mark').length, clear: getComputedStyle(document.getElementById('kclear')).display, empty: !!document.querySelector('#kcombos .kempty') })`); };
+  const kQ1 = await kq('the wild');
+  ok('search "the wild" narrows to the 4 The Wild combos, highlights the match and updates the count',
+    kQ1.rows === 4 && /^4 \/ 20 combinations$/.test(kQ1.count) && kQ1.marks >= 4 && kQ1.clear !== 'none' && /The Wild — PvE AP/.test(kQ1.text), JSON.stringify({ rows: kQ1.rows, count: kQ1.count, marks: kQ1.marks }));
+  const kQ2 = await kq('predation');
+  ok('search "predation" finds every combo that uses Lightstone of Fire: Predation', kQ2.rows >= 4 && kQ2.rows < 20 && /Predation/.test(kQ2.text) && kQ2.marks >= kQ2.rows, JSON.stringify({ rows: kQ2.rows, count: kQ2.count }));
+  const kQ3 = await kq('+9');
+  ok('search also matches the effect column ("+9")', kQ3.rows >= 1 && /Extra AP vs Monsters \+9/.test(kQ3.text), JSON.stringify({ rows: kQ3.rows }));
+  const kQ4 = await kq('zzzz-nothing');
+  ok('a search with no hit shows the empty message and 0 / 20', kQ4.rows === 0 && kQ4.empty && /^0 \/ 20 combinations$/.test(kQ4.count), JSON.stringify({ rows: kQ4.rows, count: kQ4.count }));
+  await js(`document.getElementById('kclear').click()`);
+  await sleep(120);
+  ok('✕ clear restores the full list (20 rows) and empties the box',
+    await js(`document.getElementById('ksearch').value === '' && document.querySelectorAll('#kcombos .krow').length === 20 && document.getElementById('kcount').textContent === '20 lightstone combinations'`));
+  ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
+  await js(`document.querySelector('#kcombos .krow') && document.getElementById('kwiki246').click()`);
   await sleep(80);
-  ok('clicking a knowledge topic expands its body', await js(`(() => { const d = document.querySelector('#kbase details'); const k = document.querySelector('#kview'); return d.open && d.querySelector('.kbody').offsetHeight > 20 && /radial wheel/i.test(d.querySelector('.kbody').textContent) && k.classList.contains('on'); })()`));
-  ok('expanded knowledge entry stays readable (no horizontal overflow)', await js(`(() => { const k = document.querySelector('#kview'); const b = document.querySelector('#kbase'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
-  const lk = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')].pop(); d.open = true; const rows = d.querySelectorAll('.krow').length; const t = d.textContent; return { rows, wild: /The Wild/.test(t) && /Predation/.test(t) && /Iridescent/.test(t), fortress: /Impregnable Fortress/.test(t), wiki: !!d.querySelector('#kwiki246'), overflow: document.querySelector('#kbase').scrollWidth <= document.querySelector('#kbase').clientWidth + 1 }; })()`);
-  ok('✨ lightstone combinations entry lists the meta combos with stones + effects', lk.rows >= 15 && lk.wild && lk.fortress && lk.wiki && lk.overflow, JSON.stringify(lk));
-  const art = await js(`(() => { const d = document.querySelector('#kbase details:nth-of-type(9)'); d.open = true; const t = d.textContent; return { kabua: /Kabua/.test(t), dehkia: /Dehkia/.test(t), amplified: /Amplified Lightstone/.test(t), fourSlots: /4 slots/.test(t), wiki: !!d.querySelector('#kwiki250') }; })()`);
-  ok('🔮 artifacts entry explains slots, types and top-tier artifacts', art.kabua && art.dehkia && art.amplified && art.fourSlots && art.wiki, JSON.stringify(art));
-  await js(`document.querySelector('#kwiki246').click()`);
-  await sleep(80);
-  ok('combos entry links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
-  await js(`document.querySelector('#kwiki250').click()`);
-  await sleep(80);
-  ok('artifacts entry links to the official wiki page', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
-  await js(`document.querySelector('#kbase details').open = false; document.getElementById('kview-close').click()`);
+  ok('combination list links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
+  await js(`document.getElementById('kview-close').click()`);
   await sleep(80);
   ok('knowledge ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
   await js(`switchTab('recipes')`);
