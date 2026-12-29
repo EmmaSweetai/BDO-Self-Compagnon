@@ -468,6 +468,11 @@ app.whenReady().then(async () => {
   ok('wiki ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
   await js(`switchTab('recipes')`);
 
+  // ◉ shrink-to-radial button: bigger round button centred in the panel header
+  const wb = await js(`(() => { const b = document.getElementById('wheelbtn'); const r = b.getBoundingClientRect(); const h = document.querySelector('header').getBoundingClientRect(); const cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), hcx: Math.round(h.left + h.width / 2), cy: Math.round(r.top + r.height / 2), hcy: Math.round(h.top + h.height / 2), glyph: b.textContent, radius: cs.borderRadius, font: cs.fontSize, title: b.title }; })()`);
+  ok('◉ Radial-menu shrink button is bigger (34px round) and centred in the header',
+    wb.w >= 32 && wb.w === wb.h && Math.abs(wb.cx - wb.hcx) <= 3 && Math.abs(wb.cy - wb.hcy) <= 3 && wb.glyph === '◉' && /50%|17px/.test(wb.radius) && /Radial menu/.test(wb.title), JSON.stringify(wb));
+
   // ── pin (always on top) ──
   ok('pin button exists and is on by default', await js(`(() => { const b = document.querySelector('header #pinbtn'); return !!b && b.classList.contains('on') && !b.classList.contains('off') && pinned === true; })()`));
   await js(`document.querySelector('#pinbtn').click()`);

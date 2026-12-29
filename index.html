@@ -60,6 +60,7 @@
   }
   /* ── header ─────────────────────────────────────────────── */
   header{
+    position:relative;
     -webkit-app-region:drag; display:flex; align-items:center; gap:7px;
     padding:6px 10px; border-bottom:1px solid rgba(var(--accent-rgb),.22);
     background:linear-gradient(90deg, rgba(var(--accent-rgb),.13), rgba(var(--accent-rgb),0) 70%);
@@ -78,6 +79,15 @@
   .iconbtn.on{background:rgba(var(--accent-rgb),.22); border-color:rgba(var(--accent-rgb),.7); color:var(--gold)}
   .iconbtn.off{opacity:.4; filter:grayscale(1)}
   .iconbtn.close:hover{background:rgba(var(--err-rgb),.28); border-color:rgba(var(--err-rgb),.7); color:var(--err)}
+  /* ◉ Radial menu — shrink: bigger round button, dead-centre of the panel header */
+  #wheelbtn{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:34px; height:34px; border-radius:50%; font-size:18px; z-index:3;
+    background:rgba(var(--accent-rgb),.16); border:1px solid rgba(var(--accent-rgb),.55); color:var(--gold);
+    box-shadow:0 1px 6px rgba(0,0,0,.35);
+  }
+  #wheelbtn:hover{background:rgba(var(--accent-rgb),.3); border-color:var(--gold); color:var(--accent-hi); transform:translate(-50%,-50%) scale(1.06)}
+  #wheelbtn:active{transform:translate(-50%,-50%) scale(.95)}
 
   /* ── tabs ───────────────────────────────────────────────── */
   .tabs{display:flex; gap:5px; padding:7px 10px 0}
