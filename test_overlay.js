@@ -376,14 +376,14 @@ app.whenReady().then(async () => {
   const tiles = await js(`({ n: document.querySelectorAll('#wtiles .wtile').length, sq: [...document.querySelectorAll('#wtiles .wtile')].every(t => { const r = t.getBoundingClientRect(); return r.width > 60 && Math.abs(r.width - r.height) <= 2; }),
     icons: [...document.querySelectorAll('#wtiles .wtile .wtile-ico')].map(x => x.textContent).join(''), names: [...document.querySelectorAll('#wtiles .wtile b')].map(x => x.textContent).join('|'),
     title: document.getElementById('kview-title').textContent, back: getComputedStyle(document.getElementById('kback')).display })`);
-  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone combos and ⚔️ PvE Infinite combos',
-    tiles.n === 2 && tiles.sq && tiles.icons === '✨⚔️' && /Lightstone combos/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
+  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone Effects and ⚔️ PvE Infinite combos',
+    tiles.n === 2 && tiles.sq && tiles.icons === '✨⚔️' && /Lightstone Effects/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
   ok('the 🔮 Artifacts & Lightstones page is gone from the wiki (no page, no tile, no artifacts cards)',
     await js(`!document.getElementById('kpage-artifacts') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && !document.getElementById('kwiki250') && !document.querySelector('.kart-card') && document.querySelectorAll('#wtiles .wtile').length === 2 && WIKI_SUBJECTS.length === 2`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
-  ok('clicking the Lightstone combos tile opens that page (search focused, ← wiki shown)',
-    await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kpage-wiki').classList.contains('on') && document.activeElement === document.getElementById('ksearch') && document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← wiki' && /Lightstone combos/.test(document.getElementById('kview-title').textContent)`));
+  ok('clicking the Lightstone Effects tile opens that page (search focused, ← wiki shown)',
+    await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kpage-wiki').classList.contains('on') && document.activeElement === document.getElementById('ksearch') && document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← wiki' && /Lightstone Effects/.test(document.getElementById('kview-title').textContent)`));
   const kq = async (v) => { await js(`(() => { const i = document.getElementById('ksearch'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); return js(`({ rows: document.querySelectorAll('#kcombos .krow').length, count: document.getElementById('kcount').textContent, text: document.getElementById('kcombos').textContent, marks: document.querySelectorAll('#kcombos mark').length, clear: getComputedStyle(document.getElementById('kclear')).display, empty: !!document.querySelector('#kcombos .kempty') })`); };
   const kQ1 = await kq('the wild');
   ok('search "the wild" narrows to the 4 The Wild combos, highlights the match and updates the count',
@@ -398,6 +398,41 @@ app.whenReady().then(async () => {
   await sleep(120);
   ok('✕ clear restores the full list (20 rows) and empties the box',
     await js(`document.getElementById('ksearch').value === '' && document.querySelectorAll('#kcombos .krow').length === 20 && document.getElementById('kcount').textContent === '20 lightstone combinations'`));
+  // ↕ sorting options + full-result review (all 20 rows present in every order)
+  const sortRes = await js(`(() => {
+    const sel = document.getElementById('ksort');
+    const rows = () => [...document.querySelectorAll('#kcombos .krow')];
+    const names = () => rows().map(r => r.querySelector('b').textContent);
+    const effects = () => rows().map(r => r.querySelector('span').textContent);
+    const set = (m) => { sel.value = m; sel.dispatchEvent(new Event('change', { bubbles: true })); };
+    const base = KB_COMBOS.map(c => c.n);
+    set('az'); const az = names();
+    set('za'); const za = names();
+    set('eff'); const eff = effects();
+    const effSorted = eff.every((x, i) => i === 0 || eff[i - 1].localeCompare(x) <= 0);
+    const effNames = names();
+    set('def'); const def = names();
+    return { opts: [...sel.options].map(o => o.value), az, za, effOk: effSorted && effNames.length === 20, effN: effNames.length, def, base, stored: localStorage.getItem('bdo.ksort'), rows: rows().length };
+  })()`);
+  const azExp = [...sortRes.base].sort((a, b) => a.localeCompare(b));
+  ok('sort options: Default order / Name A→Z / Name Z→A / Effect A→Z all keep 20 rows',
+    sortRes.opts.join(',') === 'def,az,za,eff' && sortRes.az.length === 20 && sortRes.za.length === 20 && sortRes.rows === 20 && sortRes.stored === 'def', JSON.stringify({ opts: sortRes.opts, rows: sortRes.rows, stored: sortRes.stored }));
+  ok('Name A → Z and Name Z → A reorder the list exactly (reverse of each other); Effect A → Z is sorted by effect',
+    JSON.stringify(sortRes.az) === JSON.stringify(azExp) && JSON.stringify(sortRes.za) === JSON.stringify([...azExp].reverse()) && sortRes.effOk && sortRes.effN === 20, JSON.stringify({ az0: sortRes.az[0], za0: sortRes.za[0] }));
+  ok('Default order restores the original KB_COMBOS order', JSON.stringify(sortRes.def) === JSON.stringify(sortRes.base));
+  await js(`(() => { const s = document.getElementById('ksort'); s.value = 'za'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(120);
+  const zaClick = await js(`(() => { const r = document.querySelector('#kcombos .krow'); const nm = r.querySelector('b').textContent; r.click(); return { nm, head: (document.querySelector('#kdetail .kd-head b') || {}).textContent || '' }; })()`);
+  ok('clicking a row while sorted still opens the right combination', zaClick.nm === sortRes.za[0] && zaClick.head === sortRes.za[0], JSON.stringify(zaClick));
+  await js(`(() => { window.__r == null; document.getElementById('kback').click(); })()`);
+  await sleep(150);
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  await js(`(() => { const s = document.getElementById('ksort'); s.value = 'def'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(120);
+  const present = await js(`(() => { const dom = [...document.querySelectorAll('#kcombos .krow b')].map(x => x.textContent); return { dom: dom.length, unique: new Set(dom).size, missing: KB_COMBOS.filter(c => !dom.includes(c.n)).map(c => c.n), klen: KB_COMBOS.length, bad: KB_COMBOS.filter(c => !c.n || !c.s || !c.e).length }; })()`);
+  ok('review: all 20 lightstone combos are present in the list — 20 unique rows, none missing, every entry has name/stones/effect',
+    present.dom === 20 && present.unique === 20 && present.missing.length === 0 && present.klen === 20 && present.bad === 0, JSON.stringify(present));
   ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
   // click a combination → its lightstones page
   await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
@@ -411,15 +446,19 @@ app.whenReady().then(async () => {
     && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /wildcard 4th stone/.test(kd.stones[1].eff)
     && /Iridescent fills the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
   await js(`document.getElementById('kback').click()`);
-  await sleep(120);
-  ok('← combinations returns from the stone detail to the list', await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await sleep(150);
+  ok('the detail page Back button returns to the wiki main menu (tile hub)', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
   await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
   await sleep(150);
   const dback = await js(`({ txt: document.getElementById('kback').textContent, on: document.getElementById('kback').classList.contains('on'), title: document.getElementById('kback').title, detailOn: document.getElementById('kdetail').classList.contains('on'), dup: !!document.querySelector('.kdetail-top') })`);
-  ok('the header back button is shown on a combination page as ← combos (no duplicate pill above the title)', dback.on && dback.txt === '← combos' && /lightstone combos/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
+  ok('every wiki page carries a Back button to the wiki main menu (← wiki on the combination page, no duplicate pill)', dback.on && dback.txt === '← wiki' && /wiki main menu/i.test(dback.title) && dback.detailOn && !dback.dup, JSON.stringify(dback));
   await js(`document.getElementById('kback').click()`);
-  await sleep(120);
-  ok('header ← combos goes back to the combos list', await js(`document.getElementById('kpage-combos').classList.contains('on') && document.getElementById('kback').textContent === '← wiki'`));
+  await sleep(150);
+  ok('header ← wiki on the combination page lands on the wiki main menu and the Back button hides there', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
   await js(`document.querySelector('#kcombos .krow[data-i="' + KB_COMBOS.findIndex(c => c.n === "Crocodile's Tooth") + '"]').click()`);
   await sleep(150);
   const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
@@ -448,21 +487,27 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#pveList .pcard[data-i="0"]').click()`);
   await sleep(250);
   const pv2 = await js(`({ on: document.getElementById('kdetail').classList.contains('on'), head: document.querySelector('#kdetail .kd-head b').textContent, back: document.getElementById('kback').textContent, backOn: document.getElementById('kback').classList.contains('on'), vars: [...document.querySelectorAll('#kdetail .pvar')].map(v => v.querySelector('.pv-head b').textContent + ' | ' + (v.querySelector('.pv-dps') || {}).textContent), steps: document.querySelectorAll('#kdetail .pstep').length, firstStep: document.querySelector('#kdetail .pstep').textContent })`);
-  ok('clicking Seraph · Sacra opens its rotations: Base Form + Sacra Form with %/s and key combo → skill steps; header back reads ← PvE',
-    pv2.on && pv2.head === 'Seraph · Sacra' && pv2.back === '← PvE' && pv2.backOn && pv2.vars.length === 2 && /Base Form \| 80,913 %\/s/.test(pv2.vars[0]) && /Sacra Form \| 93,648 %\/s/.test(pv2.vars[1]) && pv2.steps >= 15 && /W\+LMB/.test(pv2.firstStep) && /Impelling Thrust/.test(pv2.firstStep),
+  ok('clicking Seraph · Sacra opens its rotations: Base Form + Sacra Form with %/s and key combo → skill steps; Back reads ← wiki',
+    pv2.on && pv2.head === 'Seraph · Sacra' && pv2.back === '← wiki' && pv2.backOn && pv2.vars.length === 2 && /Base Form \| 80,913 %\/s/.test(pv2.vars[0]) && /Sacra Form \| 93,648 %\/s/.test(pv2.vars[1]) && pv2.steps >= 15 && /W\+LMB/.test(pv2.firstStep) && /Impelling Thrust/.test(pv2.firstStep),
     JSON.stringify({ head: pv2.head, back: pv2.back, vars: pv2.vars, steps: pv2.steps }));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  ok('← PvE returns to the class list', await js(`document.getElementById('kpage-pve').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && document.getElementById('kback').textContent === '← wiki'`));
+  ok('Back from a PvE rotation returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-pve').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
+  await sleep(250);
   await js(`document.querySelector('#pveList .pcard[data-i="' + PVE.classes.findIndex(c => c.id === 'witch-succession') + '"]').click()`);
   await sleep(250);
   const pv3 = await js(`(() => { const v = document.querySelector('#kdetail .pvar'); const pm = v ? v.querySelector('.pmore') : null; if (pm) pm.click(); return { hasMore: !!pm, open: v ? v.classList.contains('open') : false, total: v ? v.querySelectorAll('.pstep').length : 0, extraShown: v ? [...v.querySelectorAll('.pstep.extra')].filter(x => getComputedStyle(x).display !== 'none').length : 0, label: pm ? pm.textContent : '' }; })()`);
   ok('a long rotation keeps 10 steps visible and folds the rest behind ＋ N more steps', pv3.hasMore && pv3.open && pv3.total > 10 && pv3.extraShown === pv3.total - 10 && /show fewer/.test(pv3.label), JSON.stringify(pv3));
+  await js(`document.getElementById('kback').click()`);   // witch rotation → main menu
+  await sleep(150);
+  ok('Back from the witch rotation returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
+  await sleep(250);
+  ok('the PvE class list also shows the Back button (← wiki)', await js(`document.getElementById('kback').classList.contains('on') && document.getElementById('kback').textContent === '← wiki' && document.getElementById('kpage-pve').classList.contains('on')`));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
-  await js(`document.getElementById('kback').click()`);
-  await sleep(150);
-  ok('back from the PvE class list returns to the wiki hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && document.getElementById('kback').textContent === '← wiki'`));
+  ok('back from the PvE class list returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
   await js(`document.getElementById('kview-close').click()`);
   await sleep(80);
   ok('wiki ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));

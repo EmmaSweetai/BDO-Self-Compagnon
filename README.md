@@ -124,7 +124,7 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
-| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone combos · ⚔️ PvE Infinite combos) |
+| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos) |
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
@@ -169,16 +169,17 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
 - **📖 Wiki** (formerly Knowledge) — opens as a full-panel view from the radial wheel's **📖 Wiki** segment: a hub of
   **square subject tiles**.
-  - **✨ Lightstone combos** — the 20 meta **Lightstone combinations** with a **search box** that filters and highlights
+  - **✨ Lightstone Effects** — the 20 meta **Lightstone combinations** with a **search box** that filters and highlights
     by combination name, lightstone or effect (e.g. `the wild`, `Predation`, `+AP`) and a live `N / 20 combinations` count.
     **Click any combination** to open its page of lightstones — each stone with quantity, type and its own base → amplified
     stat (e.g. *The Wild* → 3× Lightstone of Fire: Predation — Monster AP +3 → +5 · Iridescent — wildcard 4th stone).
+    **Sort ↕** (next to the count): Default order · Name A → Z · Name Z → A · Effect A → Z (remembered in `localStorage`).
   - **⚔️ PvE Infinite combos** — the 6 class rotation references (Seraph · Sacra, Maegu, Drakania, Agent, Wizard, Witch):
     each class card shows its **%/s range**, rotation count, subtitle and credit; clicking a class opens every rotation
     (name, avg %/s, total %, duration, the full key-combo line and the step table `key combo → skill → time · %/s`,
     long rotations folded behind `＋ N more steps`). Data lives in `data/pvecombos.json` — rebuilt from the reference
     pages in `C:/Users/peter/sites` with `python build_pvecombos.py` (reads their `DATA` blobs + index cards).
-  Header back button: `← combos` / `← PvE` on a detail page, `← wiki` on a subject page; **✕ close** returns to the recipes.
+  Every wiki page has a **`← wiki` Back button** in the header that returns to the wiki main menu (the subject tiles); **✕ close** returns to the recipes.
   (The 🔮 Artifacts & Lightstones subject page was removed on request.)
 - **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
   running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when

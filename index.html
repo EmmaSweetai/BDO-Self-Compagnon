@@ -535,6 +535,14 @@
   .kclear{background:none; border:none; color:var(--muted); cursor:pointer; font-size:10px; padding:0 2px; display:none}
   .kclear:hover{color:var(--accent-hi)}
   .kcount{font-size:9.2px; color:var(--muted); letter-spacing:.3px; margin:0 0 5px 2px}
+  .kbar{display:flex; align-items:center; justify-content:space-between; gap:6px; margin:0 0 5px}
+  .kbar .kcount{margin:0 0 0 2px}
+  .ksortwrap{display:flex; align-items:center; gap:3px; flex:0 0 auto}
+  .ksortico{font-size:9.6px; color:var(--muted)}
+  .ksort{font-family:inherit; font-size:9.2px; font-weight:700; color:var(--txt2); background:var(--card);
+         border:1px solid var(--line); border-radius:6px; padding:2px 4px; cursor:pointer; outline:none; max-width:112px}
+  .ksort:focus{border-color:var(--accent)}
+  .ksort option{background:var(--solid-bg); color:var(--txt)}
   .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   #kcombos{display:flex; flex-direction:column; gap:3px}
   /* 📖 wiki hub — square subject tiles */
@@ -898,7 +906,7 @@
 
   </div>
   <!-- 📖 WIKI VIEW — opened from the radial wheel's 📖 Wiki segment: a hub of square subject tiles;
-       ✨ Lightstone combos (searchable, click a combo for its stones) and 🔮 Artifacts & Lightstones -->
+       ✨ Lightstone Effects (searchable, click a combo for its stones) -->
   <div id="kview" class="kview">
     <div class="kview-head">
       <button id="kback" class="klink kpage-back" title="Back">← wiki</button>
@@ -919,7 +927,18 @@
         <input id="ksearch" class="ksearch" type="text" placeholder="Search a combination, lightstone or effect — e.g. The Wild, Predation, +AP" spellcheck="false" autocomplete="off">
         <button id="kclear" class="kclear" title="Clear the search">✕</button>
       </div>
-      <div id="kcount" class="kcount"></div>
+      <div class="kbar">
+        <div id="kcount" class="kcount"></div>
+        <label class="ksortwrap" title="Sort the list">
+          <span class="ksortico">↕</span>
+          <select id="ksort" class="ksort" aria-label="Sort the Lightstone Effects list">
+            <option value="def">Default order</option>
+            <option value="az">Name A → Z</option>
+            <option value="za">Name Z → A</option>
+            <option value="eff">Effect A → Z</option>
+          </select>
+        </label>
+      </div>
       <div id="kmain" class="kmain">
         <div id="kcombos"></div>
       </div>
@@ -1842,6 +1861,11 @@ function renderKCombos(){
   const inp = document.getElementById('ksearch');
   const q = (inp ? inp.value : '').trim().toLowerCase();
   const hits = KB_COMBOS.map((c, i) => ({ c, i })).filter(({ c }) => !q || (c.n + ' ' + c.s + ' ' + c.e).toLowerCase().includes(q));
+  // sort options (Default order / Name A→Z / Name Z→A / Effect A→Z) — data-i keeps the KB index so detail clicks still work
+  const sm = (document.getElementById('ksort') || {}).value || 'def';
+  if (sm === 'az') hits.sort((a, b) => a.c.n.localeCompare(b.c.n));
+  else if (sm === 'za') hits.sort((a, b) => b.c.n.localeCompare(a.c.n));
+  else if (sm === 'eff') hits.sort((a, b) => a.c.e.localeCompare(b.c.e) || a.c.n.localeCompare(b.c.n));
   box.innerHTML = hits.length
     ? hits.map(({ c, i }) => `<button class="krow krowbtn" data-i="${i}" title="Show the lightstones of ${kEsc(c.n)}"><b>${kHighlight(c.n, q)}</b><em>${kHighlight(c.s, q)}</em><span>${kHighlight(c.e, q)}</span></button>`).join('')
     : `<div class="kempty">No combination matches “${kEsc(q)}”. Try another lightstone or effect — e.g. Predation, EXP, AP, Iridescent.</div>`;
@@ -1851,7 +1875,7 @@ function renderKCombos(){
 }
 // 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
 const WIKI_SUBJECTS = [
-  { id: 'combos', icon: '✨', name: 'Lightstone combos', sub: '20 meta combinations · searchable' },
+  { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: '20 meta combinations · searchable' },
   { id: 'pve', icon: '⚔️', name: 'PvE Infinite combos', sub: '6 classes · AI rotations · %/s' },
   // (the 🔮 Artifacts & Lightstones subject page was removed from the wiki on user request)
 ];
@@ -1860,23 +1884,22 @@ function renderWikiTiles(){
   box.innerHTML = WIKI_SUBJECTS.map(s => `<button class="wtile" data-subject="${kEsc(s.id)}" title="${kEsc(s.name)} — ${kEsc(s.sub)}"><span class="wtile-ico">${s.icon}</span><b>${kEsc(s.name)}</b><em>${kEsc(s.sub)}</em></button>`).join('');
   box.querySelectorAll('.wtile').forEach(b => b.addEventListener('click', () => showKPage(b.dataset.subject)));
 }
-let kPage = 'wiki';        // current wiki page — the header back button walks detail → subject → hub
-let kDetailFrom = 'combos'; // which subject opened the detail page ('combos' | 'pve')
+let kPage = 'wiki';        // current wiki page
+let kDetailFrom = 'combos'; // which subject opened the detail page ('combos' | 'pve') — used for the title only
 function showKPage(page){
-  // wiki hub → subject pages (combos, pve) → detail page
+  // wiki main menu (subject tiles) → subject pages (combos, pve) → detail page
   const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', pve: 'kpage-pve', detail: 'kdetail' };
   if (!map[page]) page = 'wiki';
   kPage = page;
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone combos', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
+  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone Effects', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
   const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page];
-  // ONE header back button: ← wiki on a subject page, ← combos / ← PvE on a detail page
+  // ONE Back button on EVERY page → returns to the wiki main menu (the subject tiles)
   const back = document.getElementById('kback');
   if (back){
     back.classList.toggle('on', page !== 'wiki');
-    const fromPve = kDetailFrom === 'pve';
-    back.textContent = page === 'detail' ? (fromPve ? '← PvE' : '← combos') : '← wiki';
-    back.title = page === 'detail' ? (fromPve ? 'Back to the PvE combo classes' : 'Back to the lightstone combos') : 'Back to the wiki subjects';
+    back.textContent = '← wiki';
+    back.title = 'Back to the wiki main menu';
   }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
 }
@@ -1965,9 +1988,14 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const close = document.getElementById('kview-close'); if (close) close.addEventListener('click', closeKnowledge);
   const inp = document.getElementById('ksearch'); if (inp) inp.addEventListener('input', renderKCombos);
   const cl = document.getElementById('kclear'); if (cl) cl.addEventListener('click', () => { if (inp){ inp.value = ''; renderKCombos(); inp.focus(); } });
+  const ksel = document.getElementById('ksort');
+  if (ksel){
+    try { const sv = localStorage.getItem('bdo.ksort'); if (sv && [...ksel.options].some(o => o.value === sv)) ksel.value = sv; } catch {}
+    ksel.addEventListener('change', () => { try { localStorage.setItem('bdo.ksort', ksel.value); } catch {} renderKCombos(); });
+  }
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
-  const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage(kPage === 'detail' ? kDetailFrom : 'wiki'));
+  const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('wiki'));
   const dbody = document.getElementById('kdetail-body');
   if (dbody) dbody.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('.pmore') : null; if (!b) return; const v = b.closest('.pvar'); if (!v) return; v.classList.toggle('open'); b.textContent = v.classList.contains('open') ? '▴ show fewer steps' : b.dataset.more; });
   renderWikiTiles(); renderKCombos(); renderPveList();
