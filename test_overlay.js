@@ -693,11 +693,11 @@ app.whenReady().then(async () => {
     /Client ID/.test(await js(`document.getElementById('toast').textContent`)) && twConnectArg === null, 'arg=' + JSON.stringify(twConnectArg));
   await js(`document.getElementById('tw-cid').value = 'abc123clientid0001'; document.getElementById('tw-link').click()`);
   await sleep(200);
-  ok('Link Twitch uses the web-login flow (browser opened, pending state shown)',
-    twConnectArg === 'abc123clientid0001' && (await js(`document.getElementById('toast').textContent`)).includes('Browser opened'));
+  ok('Link Twitch uses the web-login flow (login window opened, pending state shown)',
+    twConnectArg === 'abc123clientid0001' && (await js(`document.getElementById('toast').textContent`)).includes('login window opened'));
   await js(`renderTwitch({ state: 'pending', login: '', channel: '', clientId: 'abc123clientid0001', url: 'https://id.twitch.tv/oauth2/authorize?x=1' })`);
   ok('pending login shows ⏳ status and flips the button to ⛓ Unlink',
-    /finish in your browser/.test(await js(`document.getElementById('tw-state').textContent`)) && (await js(`document.getElementById('tw-link').textContent`)).includes('Unlink'));
+    /log in in the Twitch window/.test(await js(`document.getElementById('tw-state').textContent`)) && (await js(`document.getElementById('tw-link').textContent`)).includes('Unlink'));
   await js(`renderTwitch({ state: 'connected', login: 'sweetina', channel: 'sweetina', clientId: 'abc123clientid0001' })`);
   ok('connected shows 🟢 login · #channel', (await js(`document.getElementById('tw-state').textContent`)) === '🟢 sweetina · #sweetina');
   await js(`document.getElementById('tw-link').click()`);

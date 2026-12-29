@@ -939,7 +939,7 @@
         <summary>🔌 Twitch chat</summary>
         <div class="kbody">
           <ul>
-            <li><b>Link Twitch</b> (⚙ → 🔌 Twitch): paste the <b>Client ID</b> of your app from <code>dev.twitch.tv/console/apps</code>, then press <b>🔗 Link Twitch</b>. The browser opens Twitch's consent page; approve it and the overlay joins your chat.</li>
+            <li><b>Link Twitch</b> (⚙ → 🔌 Twitch): paste the <b>Client ID</b> of your app from <code>dev.twitch.tv/console/apps</code>, then press <b>🔗 Link Twitch</b>. Twitch's consent page opens in its own login window; approve it, the window closes by itself and the overlay joins your chat.</li>
             <li>Register the Twitch app as type <b>Public</b> with the Redirect URL <code>http://localhost:17563/twitch</code> exactly. No client secret is needed — the login uses OAuth PKCE.</li>
             <li>The <b>channel</b> box is whose chat is read; blank = your own channel (the account you linked).</li>
             <li>Viewer commands: <code>!price &lt;item&gt;</code> (live Central Market price) · <code>!recipe &lt;item&gt;</code> (materials) · <code>!loot</code> (current ⛏ grind session).</li>
@@ -1353,7 +1353,7 @@ let TWST = { state: 'off' };
 function twStatusLine(t){
   switch ((t || {}).state) {
     case 'connected': return '🟢 ' + (t.login || 'twitch') + ' · #' + (t.channel || t.login || '');
-    case 'pending': return '⏳ finish in your browser…';
+    case 'pending': return '⏳ log in in the Twitch window…';
     case 'connecting': return '… joining chat';
     case 'error': return '⚠ ' + (t.error || 'error');
     default: return (t && t.error) ? ('⚠ ' + t.error) : '⚪ not linked';
@@ -1374,7 +1374,7 @@ function renderTwitch(t){
   }
   const hint = document.getElementById('tw-hint');
   if (hint) hint.innerHTML = TWST.state === 'pending'
-    ? 'approve the access in the Twitch page that just opened, then come back'
+    ? 'log in inside the Twitch login window — it closes by itself once linked'
     : 'dev.twitch.tv → Register Your Application · Redirect URL <code>http://localhost:17563/twitch</code>';
 }
 function twLootAnswer(){
@@ -1404,7 +1404,7 @@ function wireTwitch(){
       const st = document.getElementById('tw-state'); if (st) st.textContent = '⚠ ' + m;
       toast('Twitch: ' + m); return;
     }
-    toast('🔗 Browser opened — approve the access for Twitch');
+    toast('🔗 Twitch login window opened — log in there');
   });
   const chEl = document.getElementById('tw-chan');
   if (chEl) chEl.addEventListener('change', async () => {

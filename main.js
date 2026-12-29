@@ -801,6 +801,40 @@ async function twPollLoop(a) {
 const TW_REDIRECT_PORT = 17563;
 const TW_REDIRECT_URI = `http://localhost:${TW_REDIRECT_PORT}/twitch`;
 let twWeb = null;   // { server, state, verifier, timer }
+let twAuthWin = null;   // in-app login window ("new tab") that shows Twitch's consent page
+
+function twCloseAuthWindow() {
+  try { if (twAuthWin && !twAuthWin.isDestroyed()) { twAuthWin.removeAllListeners('closed'); twAuthWin.close(); } } catch {}
+  twAuthWin = null;
+}
+function twCloseAuthWindowSoon(ms) { setTimeout(() => twCloseAuthWindow(), ms == null ? 1100 : ms); }
+// The login runs in its own window instead of the system browser: it opens the Twitch consent
+// page, the redirect to http://localhost:17563/twitch lands in this same window (our loopback
+// server answers with the result page) and the window closes itself once the account is linked.
+function twOpenAuthWindow(url) {
+  twCloseAuthWindow();
+  try {
+    const w = new BrowserWindow({
+      width: 470, height: 780, minWidth: 360, minHeight: 520,
+      title: 'Link Twitch — BDO Self Compagnon', autoHideMenuBar: true,
+      backgroundColor: '#10151f', show: true,
+      webPreferences: { contextIsolation: true, nodeIntegration: false, partition: 'persist:twitch-auth' },
+    });
+    twAuthWin = w;
+    w.on('closed', () => {
+      if (twAuthWin === w) twAuthWin = null;
+      if (twWeb) { twCloseWebAuth(); twPush({ state: 'off', userCode: '', url: '', error: 'login window closed — press Link Twitch again' }); }
+    });
+    // links that want a new window (help pages, …) open in the system browser instead
+    w.webContents.setWindowOpenHandler(({ url: u }) => {
+      if (/^https:\/\/([a-z0-9-]+\.)*twitch\.tv\//i.test(u)) return { action: 'allow' };
+      try { shell.openExternal(u); } catch {}
+      return { action: 'deny' };
+    });
+    w.loadURL(url).catch(() => {});
+    return true;
+  } catch { twAuthWin = null; return false; }
+}
 
 function twB64url(buf) { return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function twCloseWebAuth() {
@@ -820,7 +854,7 @@ async function twStartWebAuth(clientId) {
   clientId = String(clientId || TW.clientId || '').trim();
   if (!/^[a-z0-9]{10,40}$/i.test(clientId)) return { ok: false, error: 'Paste the Client ID from dev.twitch.tv (about 30 characters)' };
   TW.clientId = clientId; twSave();
-  twCloseWebAuth(); twAuth = null;
+  twCloseWebAuth(); twCloseAuthWindow(); twAuth = null;
   const state = twB64url(crypto.randomBytes(16));
   const verifier = twB64url(crypto.randomBytes(32));
   const challenge = twB64url(crypto.createHash('sha256').update(verifier).digest());
@@ -839,7 +873,7 @@ async function twStartWebAuth(clientId) {
     const st = u.searchParams.get('state');
     if (err || !code || st !== pending.state) {
       twResultPage(res, '⚠️ Twitch login not completed', err === 'access_denied' ? 'You declined access. Press Link Twitch again.' : 'The login response was not valid. Press Link Twitch again.');
-      twCloseWebAuth();
+      twCloseWebAuth(); twCloseAuthWindowSoon();
       twPush({ state: 'off', userCode: '', url: '', error: err === 'access_denied' ? 'login cancelled' : 'login failed — try again' });
       return;
     }
@@ -849,20 +883,20 @@ async function twStartWebAuth(clientId) {
         grant_type: 'authorization_code', redirect_uri: TW_REDIRECT_URI, code_verifier: pending.verifier });
     } catch (e) {
       twResultPage(res, '⚠️ Twitch unreachable', 'Could not reach Twitch to finish the login.');
-      twCloseWebAuth(); twPush({ state: 'error', error: 'Twitch unreachable' });
+      twCloseWebAuth(); twCloseAuthWindowSoon(); twPush({ state: 'error', error: 'Twitch unreachable' });
       return;
     }
     if (!r.ok || !r.json.access_token) {
       const m = (r.json && r.json.message) || ('token exchange failed (' + r.status + ')');
       twResultPage(res, '⚠️ Twitch login failed', String(m));
-      twCloseWebAuth(); twPush({ state: 'error', error: String(m).slice(0, 120) });
+      twCloseWebAuth(); twCloseAuthWindowSoon(); twPush({ state: 'error', error: String(m).slice(0, 120) });
       return;
     }
     TW.token = r.json.access_token; TW.refresh = r.json.refresh_token || '';
     TW.expiresAt = Date.now() + (r.json.expires_in || 0) * 1000;
     twSave();
-    twResultPage(res, '✓ Twitch linked', 'The overlay is now joined to your chat.');
-    twCloseWebAuth();
+    twResultPage(res, '✓ Twitch linked', 'The overlay is now joined to your chat. This window closes by itself.');
+    twCloseWebAuth(); twCloseAuthWindowSoon(1800);
     twPush({ state: 'connecting', userCode: '', url: '', error: '' });
     await twIdentify();
   });
@@ -873,10 +907,13 @@ async function twStartWebAuth(clientId) {
   }
   pending.server = server;
   pending.timer = setTimeout(() => {
-    if (twWeb === pending) { twCloseWebAuth(); twPush({ state: 'off', error: 'login timed out — press Link Twitch again' }); }
+    if (twWeb === pending) { twCloseWebAuth(); twCloseAuthWindowSoon(0); twPush({ state: 'off', error: 'login timed out — press Link Twitch again' }); }
   }, 5 * 60 * 1000);
   twWeb = pending;
-  try { if (!process.env.BDO_TWITCH_NO_BROWSER) shell.openExternal(authUrl); } catch { /* no browser → the URL is still shown below */ }
+  if (!process.env.BDO_TWITCH_NO_BROWSER) {
+    // login in its own app window ("new tab"); if that can't open, fall back to the system browser
+    if (!twOpenAuthWindow(authUrl)) { try { shell.openExternal(authUrl); } catch {} }
+  }
   twPush({ state: 'pending', userCode: '', url: authUrl, error: '' });
   return { ok: true, url: authUrl };
 }
@@ -1036,7 +1073,7 @@ async function twOnChat(msg) {
 ipcMain.handle('twitch:state', () => twPayload());
 ipcMain.handle('twitch:connect', async (_e, clientId) => twStartWebAuth(clientId));
 ipcMain.handle('twitch:disconnect', () => {
-  twAuth = null; twCloseWebAuth(); twChatClose();
+  twAuth = null; twCloseWebAuth(); twCloseAuthWindow(); twChatClose();
   TW.token = ''; TW.refresh = ''; TW.login = ''; TW.userId = ''; TW.expiresAt = 0; twSave();
   twPush({ state: 'off', userCode: '', url: '', error: '' });
   return twPayload();
