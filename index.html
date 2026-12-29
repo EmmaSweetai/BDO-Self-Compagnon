@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>twitch.tv/sweetina</title>
+<title>BDO Self Compagnon</title>
 <style>
   /* ═══ THEME TOKENS ══════════════════════════════════════════════════════════
      A skin is only this block of variables.  To add one:
@@ -525,16 +525,14 @@
   .kclear{background:none; border:none; color:var(--muted); cursor:pointer; font-size:10px; padding:0 2px; display:none}
   .kclear:hover{color:var(--accent-hi)}
   .kcount{font-size:9.2px; color:var(--muted); letter-spacing:.3px; margin:0 0 5px 2px}
-  #kcombos{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:3px; padding-right:2px}
+  .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
+  #kcombos{display:flex; flex-direction:column; gap:3px}
+  .kart-h-top{margin-top:12px; padding-top:8px; border-top:1px solid rgba(var(--fg-rgb),.09)}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
   .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
   .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
   .kpage{flex:1; min-height:0; display:none; flex-direction:column}
   .kpage.on{display:flex}
-  .kview-tabs{display:flex; gap:4px; flex:1; justify-content:center}
-  .ktab{font-family:inherit; font-size:9.4px; font-weight:700; color:var(--muted); background:transparent; border:1px solid transparent; border-radius:6px; padding:3px 7px; cursor:pointer}
-  .ktab:hover{color:var(--accent-hi)}
-  .ktab.on{color:var(--accent-hi); background:rgba(var(--accent-rgb),.14); border-color:rgba(var(--accent-rgb),.4)}
   .krowbtn{display:block; width:100%; text-align:left; font-family:inherit; color:inherit; border:0; border-left:2px solid rgba(var(--accent-rgb),.55); cursor:pointer; transition:background .12s, border-color .12s}
   .krowbtn:hover{background:rgba(var(--accent-rgb),.12); border-left-color:var(--accent-hi)}
   .kfoot-hint{font-size:9.2px; color:var(--muted); margin-right:auto; align-self:center}
@@ -552,7 +550,6 @@
   .kstone .kty{font-size:8.6px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted); margin-left:4px}
   .kd-note{font-size:9.2px; color:var(--muted); line-height:1.5; margin-top:8px}
   /* artifacts & lightstones page */
-  .kartscroll{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   .kart-h{font-size:10.4px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px; margin:8px 0 4px}
   .kart-h:first-child{margin-top:0}
   .kart-ul{margin:0 0 6px; padding-left:14px; font-size:9.6px; line-height:1.55; color:var(--txt2)}
@@ -730,7 +727,7 @@
 <div id="app">
   <header>
     <span class="mark">⚔</span>
-    <h1>TWITCH.TV/SWEETINA<small id="dbsize">loading…</small></h1>
+    <h1><span id="appname">BDO SELF COMPAGNON</span><small id="dbsize">loading…</small></h1>
     <span class="spacer"></span>
     <button class="iconbtn" id="wheelbtn" title="Radial menu — shrink to the compact wheel (Ctrl+Shift+O)">◉</button>
     <button class="iconbtn on" id="pinbtn" title="Pinned on top — click to unpin (Ctrl+Shift+P)">📌</button>
@@ -866,19 +863,15 @@
     <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
 
   </div>
-  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): two pages — ✨ Lightstone
-       combinations (searchable, every combo opens its stones) and 🔮 Artifacts & Lightstones -->
+  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): ONE merged page — ✨ Lightstone
+       combinations (searchable, click a combo for its stones) then 🔮 Artifacts & Lightstones below -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <span id="kview-title">✨ Lightstone combinations</span>
-      <div class="kview-tabs">
-        <button class="ktab on" data-kpage="combos">✨ Combinations</button>
-        <button class="ktab" data-kpage="artifacts">🔮 Artifacts &amp; Lightstones</button>
-      </div>
+      <span id="kview-title">✨ Combos · 🔮 Artifacts &amp; Lightstones</span>
       <button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button>
     </div>
 
-    <!-- page 1 · combinations -->
+    <!-- merged page: search + combinations, then artifacts & lightstones -->
     <div id="kpage-combos" class="kpage on">
       <div class="ksearchwrap">
         <span class="ksearchico">🔍</span>
@@ -886,10 +879,31 @@
         <button id="kclear" class="kclear" title="Clear the search">✕</button>
       </div>
       <div id="kcount" class="kcount"></div>
-      <div id="kcombos"></div>
+      <div id="kmain" class="kmain">
+        <div id="kcombos"></div>
+        <div class="kart-h kart-h-top" id="kart-top">🔮 Artifacts &amp; Lightstones</div>
+      <div class="kart-h">⚙️ How the system works</div>
+      <ul class="kart-ul">
+        <li><b>2 artifacts</b> equipped — <b>2 lightstone slots each = 4 slots</b>. Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
+        <li><b>Types:</b> <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop, stamina) · <b>Flora</b> = life skill · <b>Iridescent</b> = wildcard for 4-slot combos.</li>
+        <li>Combos need <b>3 or 4</b> matching lightstones. A <b>3-stone combo stays active</b> while the 4th slot holds another combo's stone; a 4-stone combo needs exactly those four.</li>
+        <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Processing → Heating). Higher numbers, and it <b>still counts for the same-name combination</b>.</li>
+        <li>Imperfect lightstones → Purified Lightstones (Alchemy or Dalishain; 3 unwanted → 1 Purified). Unwanted artifact → 2 Purified Lightstones at Dalishain. Everything is Central Market tradeable except basic artifacts.</li>
+      </ul>
+      <div class="kart-h">🔮 Artifacts</div>
+      <div class="kart-card"><b>Kabua's Artifact</b> <i>top · subjugation</i><span>Extra AP vs Monsters +7 · Monster DR +20 · Max HP +100 · Max Stamina +75</span><em>Darkseekers' Retreat · Yzrahid Highlands · Central Market</em></div>
+      <div class="kart-card"><b>Dehkia's Artifact — All Damage Reduction</b><span>All DR +12 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Earth + 1,000 Magical Lightstone Crystal</em></div>
+      <div class="kart-card"><b>Dehkia's Artifact — All Evasion</b><span>All Evasion +24 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Rifts + 1,000 Magical Lightstone Crystal</em></div>
+      <div class="kart-card"><b>Heralding Artifact</b> <i>reformed</i><span>Kabua's → +3 Monster AP · +5 Monster DR · +250 HP — Dehkia's → All AP +6 · +250 HP</span><em>Flawless Herald's Crystal (Heating: 100 Herald's Crystal + 100 Sharp Black Crystal Shard + 100 Magical Shard + 200 Magical Lightstone Crystal) · account-bound</em></div>
+      <div class="kart-card"><b>Margahan's Artifact</b> <i>life skill</i><span>Life skill Mastery / EXP</span><em>Manufacture: 100 Margahan's Fragment + 100 Pure Magnetite Crystal + 100 Pure Marble</em></div>
+      <div class="kart-card"><b>Basic artifacts</b> <i>not marketable</i><span><b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP / stamina / Black Spirit's Rage · <b>Sethra's</b> life skills</span><em>Subjugation, world bosses, life skills, Kratuga Ancient Ruins — season characters cannot equip the top-tier artifacts</em></div>
+      <div class="kart-h">💎 Lightstones — base stat → amplified</div>
+      <div id="kls-groups"></div>
+      </div>
       <div class="kview-foot">
         <span class="kfoot-hint">click a combination to see its lightstones</span>
-        <button class="klink" id="kwiki246">Full list (official wiki) ↗</button>
+        <button class="klink" id="kwiki246">Combos wiki ↗</button>
+        <button class="klink" id="kwiki250">Artifacts wiki ↗</button>
       </div>
     </div>
 
@@ -897,33 +911,6 @@
     <div id="kdetail" class="kpage">
       <div class="kdetail-top"><button id="kback" class="klink" title="Back to the combinations">← combinations</button></div>
       <div id="kdetail-body"></div>
-    </div>
-
-    <!-- page 2 · artifacts & lightstones -->
-    <div id="kpage-artifacts" class="kpage">
-      <div id="kartscroll" class="kartscroll">
-        <div class="kart-h">⚙️ How the system works</div>
-        <ul class="kart-ul">
-          <li><b>2 artifacts</b> equipped — <b>2 lightstone slots each = 4 slots</b>. Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
-          <li><b>Types:</b> <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop, stamina) · <b>Flora</b> = life skill · <b>Iridescent</b> = wildcard for 4-slot combos.</li>
-          <li>Combos need <b>3 or 4</b> matching lightstones. A <b>3-stone combo stays active</b> while the 4th slot holds another combo's stone; a 4-stone combo needs exactly those four.</li>
-          <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Processing → Heating). Higher numbers, and it <b>still counts for the same-name combination</b>.</li>
-          <li>Imperfect lightstones → Purified Lightstones (Alchemy or Dalishain; 3 unwanted → 1 Purified). Unwanted artifact → 2 Purified Lightstones at Dalishain. Everything is Central Market tradeable except basic artifacts.</li>
-        </ul>
-        <div class="kart-h">🔮 Artifacts</div>
-        <div class="kart-card"><b>Kabua's Artifact</b> <i>top · subjugation</i><span>Extra AP vs Monsters +7 · Monster DR +20 · Max HP +100 · Max Stamina +75</span><em>Darkseekers' Retreat · Yzrahid Highlands · Central Market</em></div>
-        <div class="kart-card"><b>Dehkia's Artifact — All Damage Reduction</b><span>All DR +12 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Earth + 1,000 Magical Lightstone Crystal</em></div>
-        <div class="kart-card"><b>Dehkia's Artifact — All Evasion</b><span>All Evasion +24 · Max HP +250 · Max Stamina +50</span><em>Manufacture: 100 Dehkia's Fragment + 50 Powder of Rifts + 1,000 Magical Lightstone Crystal</em></div>
-        <div class="kart-card"><b>Heralding Artifact</b> <i>reformed</i><span>Kabua's → +3 Monster AP · +5 Monster DR · +250 HP — Dehkia's → All AP +6 · +250 HP</span><em>Flawless Herald's Crystal (Heating: 100 Herald's Crystal + 100 Sharp Black Crystal Shard + 100 Magical Shard + 200 Magical Lightstone Crystal) · account-bound</em></div>
-        <div class="kart-card"><b>Margahan's Artifact</b> <i>life skill</i><span>Life skill Mastery / EXP</span><em>Manufacture: 100 Margahan's Fragment + 100 Pure Magnetite Crystal + 100 Pure Marble</em></div>
-        <div class="kart-card"><b>Basic artifacts</b> <i>not marketable</i><span><b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP / stamina / Black Spirit's Rage · <b>Sethra's</b> life skills</span><em>Subjugation, world bosses, life skills, Kratuga Ancient Ruins — season characters cannot equip the top-tier artifacts</em></div>
-        <div class="kart-h">💎 Lightstones — base stat → amplified</div>
-        <div id="kls-groups"></div>
-      </div>
-      <div class="kview-foot">
-        <span class="kfoot-hint">amplified stone = same combo, bigger numbers</span>
-        <button class="klink" id="kwiki250">Artifacts &amp; Lightstones wiki ↗</button>
-      </div>
     </div>
   </div>
   <div id="toast"></div>
@@ -964,7 +951,7 @@
 
 <script>
 /* ════════════════════════════════════════════════════════════════════
-   twitch.tv/sweetina — BDO Self Compagnon overlay renderer
+   BDO Self Compagnon overlay renderer
    Data: data/recipes.json (BDOCodex scrape, 7,978 recipes)
    ════════════════════════════════════════════════════════════════════ */
 const $ = (s) => document.querySelector(s);
@@ -996,13 +983,21 @@ function setOpacity(v, quiet){
 }
 function showOpacity(){ toast('Opacity ' + Math.round(opacity * 100) + '%'); }
 
-function applyPinnedUI(v){
-  pinned = !!v;
+function wheelPinForced(){ return document.body.dataset.mode === 'compact'; }
+function refreshPinUI(){
   el.pinbtn.classList.toggle('on', pinned);
   el.pinbtn.classList.toggle('off', !pinned);
   el.pinbtn.title = pinned ? 'Pinned on top — click to unpin (Ctrl+Shift+P)' : 'Unpinned — click to pin on top (Ctrl+Shift+P)';
   const wp = document.querySelector('#wheel .whl[data-act="pin"]');
-  if (wp) wp.classList.toggle('on', pinned);
+  if (wp){
+    // the radial wheel itself is ALWAYS pinned on top — its 📌 segment reflects that, not the panel pref
+    wp.classList.toggle('on', wheelPinForced() ? true : pinned);
+    wp.title = wheelPinForced() ? 'Always pinned on top — click to open the panel pin toggle (Ctrl+Shift+P)' : 'Pin on top (Ctrl+Shift+P)';
+  }
+}
+function applyPinnedUI(v){
+  pinned = !!v;
+  refreshPinUI();
 }
 function syncOpacityUI(){
   const s = $('#set-opacity');
@@ -1281,11 +1276,21 @@ const SKINS = [
   { id: 'sweetina', name: 'Sweetina Twitch', accent: '#ff4fa3', bg: '#2b1031' },
 ];
 function skinNow(){ try { return localStorage.getItem('bdo.skin') || 'dark'; } catch { return 'dark'; } }
+// Brand: the app is "BDO Self Compagnon" — the twitch.tv/sweetiina name belongs ONLY to the Sweetina skin
+const BRAND_APP = { title: 'BDO Self Compagnon', short: 'BDO SELF COMPAGNON' };
+const BRAND_SWEETINA = { title: 'twitch.tv/sweetiina', short: 'TWITCH.TV/SWEETIINA' };
+function applyBrand(skinId){
+  const b = skinId === 'sweetina' ? BRAND_SWEETINA : BRAND_APP;
+  document.title = b.title;
+  const a = document.getElementById('appname');
+  if (a) a.textContent = b.short;
+}
 function applySkin(id){
   const s = SKINS.find(x => x.id === id) || SKINS[0];
   document.documentElement.dataset.skin = s.id;
   try { localStorage.setItem('bdo.skin', s.id); } catch {}
   renderSkinPick();
+  applyBrand(s.id);
   return s;
 }
 function renderSkinPick(){
@@ -1639,6 +1644,8 @@ async function boot(){
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
   });
   if (window.overlay.onPinned) window.overlay.onPinned(v => {
+    // in compact mode main reports the wheel's forced pin (always true) — keep the panel pref as-is
+    if (wheelPinForced()){ refreshPinUI(); return; }
     applyPinnedUI(v);
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
   });
@@ -1705,6 +1712,7 @@ function applyModeUI(m){
   const mode = m === 'panel' ? 'panel' : 'compact';
   document.body.dataset.mode = mode;
   if (mode !== 'compact'){ const w = $('#wheel'); if (w) w.classList.remove('open'); }
+  if (typeof refreshPinUI === 'function') refreshPinUI();   // wheel 📌 segment = always on while compact
 }
 
 function openPanel(after){
@@ -1818,10 +1826,10 @@ function renderKStoneGroups(){
   }).join('');
 }
 function showKPage(page){
-  const map = { combos: 'kpage-combos', artifacts: 'kpage-artifacts', detail: 'kdetail' };
+  // one merged page (combinations + artifacts & lightstones) + the combination detail view
+  const map = { combos: 'kpage-combos', detail: 'kdetail' };
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  document.querySelectorAll('#kview .ktab').forEach(b => b.classList.toggle('on', page !== 'detail' && b.dataset.kpage === page));
-  const titles = { combos: '✨ Lightstone combinations', artifacts: '🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
+  const titles = { combos: '✨ Combos · 🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
   const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page] || titles.combos;
 }
 function showKDetail(i){
@@ -1852,7 +1860,7 @@ function openKnowledge(){
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
   renderKCombos(); renderKStoneGroups(); showKPage('combos');
-  const box = document.getElementById('kcombos'); if (box) box.scrollTop = 0;
+  const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
   if (inp) setTimeout(() => inp.focus(), 60);
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
@@ -1863,7 +1871,6 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
   const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('combos'));
-  document.querySelectorAll('#kview .ktab').forEach(b => b.addEventListener('click', () => showKPage(b.dataset.kpage)));
   renderKCombos(); renderKStoneGroups();
 })();
 

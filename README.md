@@ -1,6 +1,6 @@
-# twitch.tv/sweetina
+# BDO Self Compagnon
 
-*(the BDO Self Compagnon overlay, rebranded for Sweetina's stream)*
+*(the **Sweetina** skin brands the window **twitch.tv/sweetiina** — dark pink/purple)*
 
 Transparent, always-on-top crafting overlay for **Black Desert Online**:
 search **7,978 real recipes** (BDOCodex) and track your gathering materials.
@@ -11,7 +11,7 @@ search **7,978 real recipes** (BDOCodex) and track your gathering materials.
 
 1. Click the link → the `.exe` downloads right away. (Versioned files are on the [**Releases page**](https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases).)
 2. Double-click it. If Windows shows *"Windows protected your PC"* → **More info → Run anyway** (the exe isn't code-signed).
-3. The overlay opens top-right (radial wheel, tray icon, `twitch.tv/sweetina` in the tray menu). Nothing else to install — the whole app, the 7,978-recipe library and the grind catalog are inside that one file.
+3. The overlay opens top-right (radial wheel, tray icon, `BDO Self Compagnon` in the tray menu). Nothing else to install — the whole app, the 7,978-recipe library and the grind catalog are inside that one file.
 4. **Updates:** inside the overlay press **⚙ → ⟳ Update**. It reads the manifest from GitHub Releases, downloads the new `.exe`, checks its sha256, swaps itself after exit and relaunches on the new version. Or just use the download link above again — it always gives the newest build.
 
 > Set BDO to **Windowed** or **Borderless Windowed** (Display settings in-game) — exclusive fullscreen blocks all overlays.
@@ -167,15 +167,15 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   inside the game.
 - **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
-- **📚 Knowledge** — opens as a full-panel view from the radial wheel's **📚 Learn** segment, with **two pages**:
-  - **✨ Combinations** — the 20 meta **Lightstone combinations** with a **search box** that filters and
-    highlights by combination name, lightstone or effect (e.g. `the wild`, `Predation`, `+AP`), a live
-    `N / 20 combinations` count, ✕ clear and a link to the full official wiki list. **Click any combination**
-    to open its page of lightstones — each stone with its quantity, type and its own base → amplified stat
+- **📚 Knowledge** — opens as a full-panel view from the radial wheel's **📚 Learn** segment: **one merged, scrollable page**.
+  - Top: the 20 meta **Lightstone combinations** with a **search box** that filters and highlights by combination name,
+    lightstone or effect (e.g. `the wild`, `Predation`, `+AP`) and a live `N / 20 combinations` count. **Click any
+    combination** to open its page of lightstones — each stone with quantity, type and its own base → amplified stat
     (e.g. *The Wild* → 3× Lightstone of Fire: Predation — Monster AP +3 → +5 · Iridescent — wildcard 4th stone).
-  - **🔮 Artifacts & Lightstones** — the system rules (2 artifacts · 2 slots each = 4 slots, 3- vs 4-stone combos,
-    amplified stones, Purified/Dalishain), the 6 artifact cards (Kabua's, Dehkia's DR/Evasion, Heralding,
-    Margahan's, basics) and every lightstone listed by type (Fire / Earth / Wind / Flora / Iridescent).
+  - Below it (same page, just scroll): **🔮 Artifacts & Lightstones** — the system rules (2 artifacts · 2 slots each =
+    4 slots, 3- vs 4-stone combos, amplified stones, Purified/Dalishain), the 6 artifact cards (Kabua's, Dehkia's
+    DR/Evasion, Heralding, Margahan's, basics) and every lightstone grouped by type (Fire / Earth / Wind / Flora /
+    Iridescent) with base → amplified values. Footer: wiki buttons for combinations (`wikiNo=246`) and artifacts (`wikiNo=250`).
   **✕ close** (or opening a tab) returns to the recipes.
 - **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
   running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when

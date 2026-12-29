@@ -345,16 +345,24 @@ ipcMain.handle('data:import', async () => {
 });
 
 // ── Pin (always on top) ─────────────────────────────────────────────
+// The radial wheel (compact mode) is ALWAYS pinned on top — it is the floating hub over the game.
+// `pinned` (the 📌 toggle / Ctrl+Shift+P / tray checkbox) still governs the full crafting panel;
+// the wheel ignores it and snaps back to always-on-top in compact mode.
+function effectivePin() { return mode === 'compact' ? true : pinned; }
+function applyTopLevel() {
+  if (!win || win.isDestroyed()) return;
+  if (effectivePin()) {
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } else {
+    win.setAlwaysOnTop(false);
+  }
+}
 function applyPinned(v, notify) {
   pinned = !!v;
   if (win && !win.isDestroyed()) {
-    if (pinned) {
-      win.setAlwaysOnTop(true, 'screen-saver');
-      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    } else {
-      win.setAlwaysOnTop(false);
-    }
-    if (notify) win.webContents.send('overlay:pinned', pinned);
+    applyTopLevel();
+    if (notify) win.webContents.send('overlay:pinned', effectivePin());
   }
   saveSettingsSoon();
   if (tray) refreshTray();
@@ -380,6 +388,7 @@ function applyMode(next, notify) {
   if (!win || win.isDestroyed()) { mode = next; return; }
   const cur = win.getBounds();
   if (mode === next) {
+    applyTopLevel();
     if (notify) win.webContents.send('overlay:mode', mode);
     return;
   }
@@ -399,7 +408,11 @@ function applyMode(next, notify) {
   }
   win.setBounds(b);
   if (mode === 'compact') settings.compactBounds = b; else settings.bounds = b;
-  if (notify) win.webContents.send('overlay:mode', mode);
+  applyTopLevel();                                   // wheel (compact) → always on top; panel → the 📌 pref
+  if (notify) {
+    win.webContents.send('overlay:mode', mode);
+    win.webContents.send('overlay:pinned', effectivePin());
+  }
   saveSettingsSoon();
   if (tray) refreshTray();
 }
@@ -413,7 +426,7 @@ function showOverlay(focus) {
     win.show();
   }
   win.moveTop();
-  if (pinned) win.setAlwaysOnTop(true, 'screen-saver');
+  if (effectivePin()) win.setAlwaysOnTop(true, 'screen-saver');
 }
 
 function refreshTray() {
@@ -424,13 +437,13 @@ function refreshTray() {
       { label: 'Radial menu (compact)', click: () => { showOverlay(false); applyMode('compact', true); } },
       { label: 'Bring to front', click: () => showOverlay(true) },
       { type: 'separator' },
-      { label: 'Always on top (pin)', type: 'checkbox', checked: pinned, click: (mi) => applyPinned(!!mi.checked, true) },
+      { label: mode === 'compact' ? 'Always on top — wheel is always pinned' : 'Always on top (pin)', type: 'checkbox', checked: effectivePin(), enabled: mode !== 'compact', click: (mi) => applyPinned(!!mi.checked, true) },
       { label: 'Hide (Ctrl+Shift+H)', click: () => { if (win && !win.isDestroyed() && win.isVisible()) win.hide(); } },
       { type: 'separator' },
       { label: 'Quit', click: () => quitApp() },
     ];
     tray.setContextMenu(Menu.buildFromTemplate(template));
-    tray.setToolTip('twitch.tv/sweetina v' + app.getVersion() + (pinned ? ' · pinned' : ''));
+    tray.setToolTip('BDO Self Compagnon v' + app.getVersion() + (effectivePin() ? ' · pinned' : ''));
   } catch { /* best effort */ }
 }
 
@@ -494,7 +507,7 @@ function createWindow() {
     hasShadow: false,
     resizable: true,
     skipTaskbar: true,
-    alwaysOnTop: pinned,
+    alwaysOnTop: effectivePin(),
     show: false,
     fullscreenable: false,
     webPreferences: {
@@ -505,7 +518,7 @@ function createWindow() {
     },
   });
 
-  if (pinned) {
+  if (effectivePin()) {
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   }
@@ -633,7 +646,7 @@ const KEY_ACTIONS = {
     if (win) { win.setOpacity(opacity); win.webContents.send('overlay:opacity', opacity); }
     saveSettingsSoon();
   },
-  pin: () => { applyPinned(!pinned, true); },     // pin / unpin (always on top)
+  pin: () => { if (mode === 'compact') { applyPinned(pinned, true); return; } applyPinned(!pinned, true); },  // pin / unpin the panel (the wheel is always pinned)
   panel: () => {                                  // open the crafting panel / collapse back to the wheel
     if (win && !win.isVisible()) win.showInactive();
     applyMode(mode === 'compact' ? 'panel' : 'compact', true);
@@ -816,11 +829,15 @@ function twOpenAuthWindow(url) {
   try {
     const w = new BrowserWindow({
       width: 470, height: 780, minWidth: 360, minHeight: 520,
-      title: 'Link Twitch — twitch.tv/sweetina', autoHideMenuBar: true,
-      backgroundColor: '#10151f', show: true,
+      title: 'Link Twitch — BDO Self Compagnon', autoHideMenuBar: true,
+      backgroundColor: '#10151f', show: true, center: true,
+      // the game (and our own screen-saver-level overlay) would hide a plain window — keep the
+      // login popup above everything and focused so it can't open "behind" BDO
+      alwaysOnTop: true,
       webPreferences: { contextIsolation: true, nodeIntegration: false, partition: 'persist:twitch-auth' },
     });
     twAuthWin = w;
+    try { w.setAlwaysOnTop(true, 'screen-saver'); w.center(); w.show(); w.focus(); } catch {}
     w.on('closed', () => {
       if (twAuthWin === w) twAuthWin = null;
       if (twWeb) { twCloseWebAuth(); twPush({ state: 'off', userCode: '', url: '', error: 'login window closed — press Link Twitch again' }); }
@@ -843,7 +860,7 @@ function twCloseWebAuth() {
   twWeb = null;
 }
 function twResultPage(res, title, msg) {
-  const html = `<!doctype html><meta charset="utf-8"><title>twitch.tv/sweetina — Twitch</title>
+  const html = `<!doctype html><meta charset="utf-8"><title>BDO Self Compagnon — Twitch</title>
 <body style="font-family:Segoe UI,system-ui,sans-serif;background:#10151f;color:#e9e4d6;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="text-align:center;max-width:420px"><div style="font-size:44px">${title.includes('✓') ? '🔗' : '⚠️'}</div>
 <h2 style="color:#e8b02e;margin:10px 0">${title}</h2><p style="color:#c3cddd">${msg}</p>
@@ -1179,7 +1196,7 @@ ipcMain.handle('keys:reset', () => {
   return { ok: true, keys: { ...keys } };
 });
 
-ipcMain.handle('overlay:getState', () => ({ locked, opacity, pinned, mode, version: app.getVersion() }));
+ipcMain.handle('overlay:getState', () => ({ locked, opacity, pinned, alwaysOnTop: effectivePin(), wheelAlwaysOnTop: true, mode, version: app.getVersion() }));
 // the renderer reports when the radial wheel is opened / closed (compact hover area changes)
 ipcMain.on('overlay:wheel', (_e, on) => { wheelOpen = !!on; });
 // debug: what the mouse-trigger area currently is (used by tests / troubleshooting)

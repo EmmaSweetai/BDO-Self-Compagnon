@@ -364,7 +364,7 @@ app.whenReady().then(async () => {
     details: document.querySelectorAll('#kview details').length, kbase: !!document.getElementById('kbase'), search: !!document.getElementById('ksearch'), rows: document.querySelectorAll('#kcombos .krow').length,
     head: (document.querySelector('.kview-head span') || {}).textContent || '', count: (document.getElementById('kcount') || {}).textContent || '', data: (typeof KB_COMBOS !== 'undefined') ? KB_COMBOS.length : -1 }))()`);
   ok('📚 Knowledge lives on the radial wheel\'s 📚 Learn segment (not in ⚙ Settings), old topics cleared, starts with ✨ Lightstone combinations',
-    kb0.kview && kb0.learn && !kb0.inSettings && kb0.details === 0 && !kb0.kbase && /lightstone combinations/i.test(kb0.head), JSON.stringify(kb0));
+    kb0.kview && kb0.learn && !kb0.inSettings && kb0.details === 0 && !kb0.kbase && /combos/i.test(kb0.head) && /lightstones/i.test(kb0.head), JSON.stringify(kb0));
   ok('20 lightstone combinations render from KB_COMBOS with a count line', kb0.rows === 20 && kb0.data === 20 && kb0.search && /^20 lightstone combinations$/.test(kb0.count), JSON.stringify({ rows: kb0.rows, data: kb0.data, count: kb0.count }));
   lastMode = null;
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="knowledge"]').click()`);
@@ -407,24 +407,23 @@ app.whenReady().then(async () => {
     kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /4 slots — needs all 4 matching stones/.test(kd2.sub) && /Down attack dmg \+1% → \+1.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
   await js(`document.getElementById('kback').click()`);
   await sleep(120);
-  // 🔮 artifacts & lightstones — its own page
-  await js(`document.querySelector('#kview .ktab[data-kpage="artifacts"]').click()`);
-  await sleep(150);
-  const ka = await js(`({ pageOn: document.getElementById('kpage-artifacts').classList.contains('on'), combosOn: document.getElementById('kpage-combos').classList.contains('on'),
-    tabOn: document.querySelector('#kview .ktab[data-kpage="artifacts"]').classList.contains('on'), title: document.getElementById('kview-title').textContent,
-    txt: document.getElementById('kartscroll').textContent, cards: document.querySelectorAll('#kartscroll .kart-card').length,
+  // 🔮 artifacts & lightstones — merged into the SAME page, below the combinations
+  const ka = await js(`({ combosOn: document.getElementById('kpage-combos').classList.contains('on'), detailOn: document.getElementById('kdetail').classList.contains('on'),
+    tabsLeft: document.querySelectorAll('#kview .ktab').length, artPageLeft: !!document.getElementById('kpage-artifacts'),
+    combosVisible: document.querySelectorAll('#kcombos .krow').length === KB_COMBOS.length, cards: document.querySelectorAll('#kmain .kart-card').length,
     lsis: document.querySelectorAll('#kls-groups .kls-row').length, groups: [...document.querySelectorAll('#kls-groups .kls-grp')].map(x => x.textContent).join('|'),
-    overflow: (() => { const a = document.getElementById('kartscroll'); return a.scrollWidth <= a.clientWidth + 1; })() })`);
-  ok('🔮 Artifacts & Lightstones has its own page: system rules, 6 artifact cards and every lightstone grouped by type',
-    ka.pageOn && !ka.combosOn && ka.tabOn && /Artifacts & Lightstones/.test(ka.title || '') && ka.cards === 6 && ka.lsis >= 40
-    && /Fire/.test(ka.groups) && /Earth/.test(ka.groups) && /Wind/.test(ka.groups) && /Flora/.test(ka.groups) && /Iridescent/.test(ka.groups)
-    && /2 lightstone slots each = 4 slots/.test(ka.txt) && /Kabua/.test(ka.txt) && /Dehkia/.test(ka.txt) && /Amplified Lightstone/.test(ka.txt) && /Monster AP \+3 → \+5/.test(ka.txt) && ka.overflow,
-    JSON.stringify({ cards: ka.cards, lsis: ka.lsis, groups: ka.groups, overflow: ka.overflow }));
+    txt: document.getElementById('kmain').textContent, title: document.getElementById('kview-title').textContent,
+    scroller: (() => { const m = document.getElementById('kmain'); return { scrolls: m.scrollHeight > m.clientHeight + 20, overflowX: m.scrollWidth <= m.clientWidth + 1 }; })() })`);
+  ok('Combinations and Artifacts & Lightstones are ONE merged page (no tabs, no second page)',
+    ka.combosOn && !ka.detailOn && ka.tabsLeft === 0 && !ka.artPageLeft && ka.combosVisible, JSON.stringify({ tabsLeft: ka.tabsLeft, artPageLeft: ka.artPageLeft, combosVisible: ka.combosVisible }));
+  ok('the merged page scrolls: 6 artifact cards + every lightstone grouped by type sit under the combinations list',
+    ka.cards === 6 && ka.lsis >= 40 && /Fire/.test(ka.groups) && /Earth/.test(ka.groups) && /Wind/.test(ka.groups) && /Flora/.test(ka.groups) && /Iridescent/.test(ka.groups)
+    && /2 lightstone slots each = 4 slots/.test(ka.txt) && /Kabua/.test(ka.txt) && /Dehkia/.test(ka.txt) && /Amplified Lightstone/.test(ka.txt) && /Monster AP \+3 → \+5/.test(ka.txt)
+    && ka.scroller.scrolls && ka.scroller.overflowX,
+    JSON.stringify({ cards: ka.cards, lsis: ka.lsis, groups: ka.groups, scroller: ka.scroller }));
   await js(`document.getElementById('kwiki250').click()`);
   await sleep(80);
-  ok('artifacts page links to the official wiki (wikiNo=250)', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
-  await js(`document.querySelector('#kview .ktab[data-kpage="combos"]').click()`);
-  await sleep(120);
+  ok('artifacts section links to the official wiki (wikiNo=250)', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
   await js(`document.querySelector('#kcombos .krow') && document.getElementById('kwiki246').click()`);
   await sleep(80);
   ok('combination list links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
@@ -442,6 +441,18 @@ app.whenReady().then(async () => {
   win.webContents.send('overlay:pinned', true);
   await sleep(120);
   ok('overlay:pinned from the main process updates the pin button', await js(`document.querySelector('#pinbtn').classList.contains('on') && pinned === true`));
+  // the radial wheel is ALWAYS pinned on top, even when the panel pin pref is off
+  await js(`applyModeUI('compact')`);
+  const wp0 = await js(`(() => { const w = document.querySelector('#wheel .whl[data-act="pin"]'); return { on: w.classList.contains('on'), title: w.title, forced: wheelPinForced() }; })()`);
+  ok('wheel mode: 📌 segment is always on and reads as always pinned', wp0.on && wp0.forced && /always pinned/i.test(wp0.title), JSON.stringify(wp0));
+  await js(`applyPinnedUI(false)`);
+  const wp1 = await js(`({ segOn: document.querySelector('#wheel .whl[data-act="pin"]').classList.contains('on'), pinned })`);
+  ok('while compact the wheel segment stays on even with pinned=false (panel pref)', wp1.segOn === true && wp1.pinned === false, JSON.stringify(wp1));
+  await js(`applyModeUI('panel')`);
+  const wp2 = await js(`({ segOn: document.querySelector('#wheel .whl[data-act="pin"]').classList.contains('on'), btnOff: document.querySelector('#pinbtn').classList.contains('off'), pinned })`);
+  ok('back in panel mode the 📌 segment follows the panel pref again (off)', wp2.segOn === false && wp2.btnOff === true && wp2.pinned === false, JSON.stringify(wp2));
+  await js(`applyPinnedUI(true)`);
+  ok('repinning the panel restores the 📌 segment in panel mode', await js(`document.querySelector('#wheel .whl[data-act="pin"]').classList.contains('on') && document.querySelector('#pinbtn').classList.contains('on')`));
 
   // ── ✎ manual material edits ──
   await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
@@ -717,8 +728,11 @@ app.whenReady().then(async () => {
   await js(`applySkin('sweetina')`);
   const skS = await skinVars();
   ok('Sweetina Twitch: dark pink #ff4fa3 on deep plum', skS.accent === '#ff4fa3' && skS.bg === '26,10,30' && skS.txt === '#fbe9f5', JSON.stringify(skS));
-  ok('visible app name is the streamer address: window title + header read twitch.tv/sweetina',
-    (await js(`document.title`)) === 'twitch.tv/sweetina' && (await js(`document.querySelector('header h1').textContent`)).startsWith('TWITCH.TV/SWEETINA'));
+  ok('Sweetina skin brands the window twitch.tv/sweetiina (title + header)',
+    (await js(`document.title`)) === 'twitch.tv/sweetiina' && (await js(`document.querySelector('header h1').textContent`)).startsWith('TWITCH.TV/SWEETIINA'));
+  await js(`applySkin('dark')`);
+  ok('other skins keep the original name BDO Self Compagnon (title + header)',
+    (await js(`document.title`)) === 'BDO Self Compagnon' && (await js(`document.querySelector('header h1').textContent`)).startsWith('BDO SELF COMPAGNON'));
   await js(`document.querySelector('#skinpick .skinbtn[data-skin="light"]').click()`);
   await sleep(120);
   ok('clicking a skin button in ⚙ Theme applies it', (await skinVars()).accent === '#a86a00' && /Light Paper/.test(await js(`document.getElementById('toast').textContent`)));
