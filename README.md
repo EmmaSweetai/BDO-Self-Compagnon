@@ -170,10 +170,14 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
 - **📖 Wiki** (formerly Knowledge) — opens as a full-panel view from the radial wheel's **📖 Wiki** segment: a hub of
   **square subject tiles**.
-  - **✨ Lightstone Effects** — the 20 meta **Lightstone combinations** with a **search box** that filters and highlights
+  - **✨ Lightstone Effects** — **all 164 Lightstone combinations** (82 combat + 82 life skill: combat, utility, gathering, fishing, hunting, cooking, alchemy, processing, training, trading, farming, sailing, bartering) built from the
+    official *Lightstone Combinations* wiki table (`wikiNo=246`) by `python build_lightstone_combos.py` (source snapshot
+    `data/ls_wiki_raw.json`) — with a **search box** that filters and highlights
     by combination name, lightstone or effect (e.g. `the wild`, `Predation`, `+AP`) and a live `N / 20 combinations` count.
     **Click any combination** to open its page of lightstones — each stone with quantity, type and its own base → amplified
     stat (e.g. *The Wild* → 3× Lightstone of Fire: Predation — Monster AP +3 → +5 · Iridescent — wildcard 4th stone).
+    Life-skill combos included too (e.g. **Yawning Hedgehog** → Flora: Plains + Forest + Wildlife + Iridescent ·
+    **Blink of an Eye** → Flora: Trap + 2× Flora: Track + Iridescent); 3-stone combos leave the 4th slot free.
     **Sort ↕** (next to the count): Default order · Name A → Z · Name Z → A · Effect A → Z (remembered in `localStorage`).
   - **⚔️ PvE Infinite combos** — the 6 class rotation references (Seraph · Sacra, Maegu, Drakania, Agent, Wizard, Witch):
     each class card shows its **%/s range**, rotation count, subtitle and credit; clicking a class opens every rotation

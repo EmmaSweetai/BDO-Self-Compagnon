@@ -1,0 +1,662 @@
+[
+ [
+  "Combination Effects ",
+  "Lightstone Combinations "
+ ],
+ [
+  "[Prayer for Victory] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +1 ",
+  "Lightstone of Wind: Alert (Combat) \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\n- "
+ ],
+ [
+  "[Well-prepared] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +2 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Predation "
+ ],
+ [
+  "[Judging Evil] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3\n\nExtra AP Against Humans: +3\n\nExtra AP Against Adventurers +3",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Blight  \n\n- "
+ ],
+ [
+  "[Clearing Shadows] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +5\n\nExtra AP Against Humans: +3\n\nExtra AP Against Adventurers +3",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Blight "
+ ],
+ [
+  "[Establishing Order] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra Damage to Demihumans +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Roar  \n\n- "
+ ],
+ [
+  "[Clearing Ranks] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +5 \n\nExtra Damage to Demihumans +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Roar "
+ ],
+ [
+  "[Goddess' Song] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra Damage to Kamasylvian Monsters +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Fallen  \n\n- "
+ ],
+ [
+  "[Goddess' Aide] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +5 \n\nExtra Damage to Kamasylvian Monsters +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Fallen "
+ ],
+ [
+  "[Annihilating Shadows] \n\nCombat EXP +100% \n\nSkill EXP +20% \n\nExtra AP Against Humans: +9\n\nExtra AP Against Adventurers +9 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Blight  \n\nLightstone of Fire: Blight "
+ ],
+ [
+  "[Hunting Beasts] \n\nCombat EXP +100% \n\nSkill EXP +20% \n\nExtra Damage to Demihumans +11 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Roar  \n\nLightstone of Fire: Roar "
+ ],
+ [
+  "[Goddess' Blessing] \n\nCombat EXP +100% \n\nSkill EXP +20% \n\nExtra Damage to Kamasylvian Monsters +11 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Fallen  \n\nLightstone of Fire: Fallen "
+ ],
+ [
+  "[The Wild] \n\nExtra AP Against Monsters +9 ",
+  "Lightstone of Fire: Predation  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Predation  \n\nIridescent Lightstone "
+ ],
+ [
+  "[The Wild: Humans] \n\nExtra AP Against Humans: +12\n\nExtra AP Against Adventurers +12 ",
+  "Lightstone of Fire: Blight  \n\nLightstone of Fire: Blight  \n\nLightstone of Fire: Blight  \n\nIridescent Lightstone "
+ ],
+ [
+  "[The Wild: Demihumans] \n\nExtra Damage to Demihumans +15 ",
+  "Lightstone of Fire: Roar  \n\nLightstone of Fire: Roar  \n\nLightstone of Fire: Roar  \n\nIridescent Lightstone "
+ ],
+ [
+  "[The Wild: Kamasylvia] \n\nExtra Damage to Kamasylvian Monsters +15 ",
+  "Lightstone of Fire: Fallen  \n\nLightstone of Fire: Fallen  \n\nLightstone of Fire: Fallen  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Dedication] \n\nCombat EXP +300% ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Combat) "
+ ],
+ [
+  "[Way of the Fighter] \n\nSkill EXP +50% ",
+  "Lightstone of Wind: Alert (Skill)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Wind: Alert (Skill) "
+ ],
+ [
+  "[Progress] \n\nCombat EXP +175% \n\nSkill EXP +30% ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Wind: Alert (Skill) "
+ ],
+ [
+  "[Building the Vanguard] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nMonster Damage Reduction +5 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Earth: Fitted  \n\n- "
+ ],
+ [
+  "[Battle Aid] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nMonster Damage Reduction +10 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Earth: Fitted  \n\nLightstone of Earth: Fitted "
+ ],
+ [
+  "[Organizing Ranks] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nMonster Damage Reduction +10 \n\nDamage from Monsters -1% ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Earth: Fitted  \n\nLightstone of Earth: Veil "
+ ],
+ [
+  "[Inner Peace] \n\nCombat EXP +100% \n\nSkill EXP +20% \n\nMonster Damage Reduction +15 \n\nDamage from Monsters -2% ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Earth: Veil  \n\nLightstone of Earth: Veil "
+ ],
+ [
+  "[Reinforcing the Vanguard] \n\nMax HP +100 \n\nMonster Damage Reduction +15 \n\nDamage from Monsters -2% ",
+  "Lightstone of Wind: Heart  \n\nLightstone of Wind: Heart  \n\nLightstone of Earth: Veil  \n\nLightstone of Earth: Veil "
+ ],
+ [
+  "[Impregnable Fortress] \n\nMonster Damage Reduction +20 \n\nDamage from Monsters -3% ",
+  "Lightstone of Earth: Veil  \n\nLightstone of Earth: Veil  \n\nLightstone of Earth: Veil  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Crocodile's Tooth] \n\nExtra AP Against Monsters +7 \n\nDown Attack Damage +5% \n\nCritical Hit Damage +2% ",
+  "Lightstone of Fire: Predation  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Ground  \n\nLightstone of Fire: Strike "
+ ],
+ [
+  "[Vicious Shadows] \n\nExtra AP Against Monsters +7 \n\nBack Attack Damage +5% \n\nCritical Hit Damage +2% ",
+  "Lightstone of Fire: Predation  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Shadows  \n\nLightstone of Fire: Strike "
+ ],
+ [
+  "[Boulder] \n\nMonster Damage Reduction +10 \n\nDebuff Resistance Against Monsters +50% ",
+  "Lightstone of Earth: Fitted  \n\nLightstone of Earth: Fitted  \n\nLightstone of Earth: Mountain  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Choice & Focus] \n\nAll AP -150 \n\nItem Drop Rate +30% \n\nMovement Speed +2% ",
+  "Lightstone of Fire: Rush  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Fortune  \n\nLightstone of Wind: Fortune "
+ ],
+ [
+  "[Golden Hand] \n\nItem Drop Rate +15% \n\nWeight Limit +25LT ",
+  "Lightstone of Wind: Feather  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Fortune  \n\nLightstone of Wind: Fortune "
+ ],
+ [
+  "[Deathblow] \n\nExtra AP Against Monsters +10 \n\nCritical Hit Rate +10% ",
+  "Lightstone of Fire: Predation  \n\nLightstone of Fire: Predation  \n\nLightstone of Fire: Blade  \n\nLightstone of Fire: Blade "
+ ],
+ [
+  "[Lost Angel Wings] \n\nKarma Recovery +50% \n\nMovement Speed +2% ",
+  "Lightstone of Fire: Zeal  \n\nLightstone of Fire: Claws  \n\nLightstone of Fire: Rush  \n\nLightstone of Wind: Fortune "
+ ],
+ [
+  "[Know-It-All] \n\nChance to Gain Knowledge +30% \n\nChance to Gain Higher-grade Knowledge +5% ",
+  "Lightstone of Fire: Zeal  \n\nLightstone of Fire: Claws  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Fortune "
+ ],
+ [
+  "[Trained] \n\nWeight Limit +70LT ",
+  "Lightstone of Wind: Feather  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Feather "
+ ],
+ [
+  "[Emergency Landing] \n\nFall Damage -50% \n\nMovement Speed +2% ",
+  "Lightstone of Fire: Rush  \n\nLightstone of Fire: Rush  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Fortune "
+ ],
+ [
+  "[Trainee] \n\nAll AP +3 \n\nAll Accuracy +5 \n\nMax Stamina +30 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\n- "
+ ],
+ [
+  "[I'm Mad!] \n\nAll AP +6 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\n- "
+ ],
+ [
+  "[Savage] \n\nAll AP +9 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Rage "
+ ],
+ [
+  "[Silent Rage] \n\nAll Accuracy +9 ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\n- "
+ ],
+ [
+  "[Focused] \n\nAll Accuracy +12 ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Marked "
+ ],
+ [
+  "[Sprint] \n\nMax Stamina +100 ",
+  "Lightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\n- "
+ ],
+ [
+  "[Marathon] \n\nMax Stamina +150 ",
+  "Lightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs "
+ ],
+ [
+  "[Trained Fists] \n\nAll AP +10 \n\nAll Accuracy +8 \n\nMax Stamina +50 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Rage "
+ ],
+ [
+  "[Enhanced Focus] \n\nAll AP +5 \n\nAll Accuracy +16 \n\nMax Stamina +50 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Marked "
+ ],
+ [
+  "[Improved Breathing] \n\nAll AP +5 \n\nAll Accuracy +8 \n\nMax Stamina +100 ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs "
+ ],
+ [
+  "[Stomping] \n\nAll AP +8 \n\nAll Accuracy +12 \n\nMax Stamina +75 \n\nDown Attack Damage +5% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Ground "
+ ],
+ [
+  "[Flying Kick] \n\nAll AP +8 \n\nAll Accuracy +12 \n\nMax Stamina +75 \n\nAir Attack Damage +5% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Aerial "
+ ],
+ [
+  "[Behind the Shadow] \n\nAll AP +8 \n\nAll Accuracy +12 \n\nMax Stamina +75 \n\nBack Attack Damage +5% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Shadows "
+ ],
+ [
+  "[Target Openings] \n\nAll AP +8 \n\nAll Accuracy +12 \n\nMax Stamina +75 \n\nCritical Hit Damage +5% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Strike "
+ ],
+ [
+  "[Skill Master] \n\nAll AP +8 \n\nAll Accuracy +12 \n\nMax Stamina +75 \n\nExtra All Special Attack Damage +2% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Marked  \n\nLightstone of Wind: Lungs  \n\nLightstone of Fire: Frenzy "
+ ],
+ [
+  "[Self-Defense] \n\nAll Damage Reduction +6 \n\nAll Evasion +9 \n\nMax HP +50 ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Heart  \n\n- "
+ ],
+ [
+  "[Shell] \n\nAll Damage Reduction +12 ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\n- "
+ ],
+ [
+  "[Rigid Shield] \n\nAll Damage Reduction +18 ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall "
+ ],
+ [
+  "[Light-Footed] \n\nAll Evasion +18 ",
+  "Lightstone of Earth: Waves  \n\nLightstone of Earth: Waves  \n\nLightstone of Earth: Waves  \n\n- "
+ ],
+ [
+  "[Centaurus] \n\nAll Evasion +24 ",
+  "Lightstone of Earth: Waves  \n\nLightstone of Earth: Waves  \n\nLightstone of Earth: Waves  \n\nLightstone of Earth: Waves "
+ ],
+ [
+  "[Steel Shield] \n\nAll Damage Reduction +12 \n\nAll Evasion +18 ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Earth: Waves "
+ ],
+ [
+  "[Water of Life] \n\nMax HP +150 ",
+  "Lightstone of Wind: Heart  \n\nLightstone of Wind: Heart  \n\nLightstone of Wind: Heart  \n\n- "
+ ],
+ [
+  "[Steel Heart] \n\nMax HP +250 ",
+  "Lightstone of Wind: Heart  \n\nLightstone of Wind: Heart  \n\nLightstone of Wind: Heart  \n\nLightstone of Wind: Heart "
+ ],
+ [
+  "[Veteran] \n\nAll Damage Reduction +15 \n\nAll Evasion +27 \n\nMax HP +150 \n\nStun/Stiffness/Freezing Resistance +8% ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Heart  \n\nLightstone of Earth: Swamp "
+ ],
+ [
+  "[Warrior Bloodline] \n\nAll Damage Reduction +15 \n\nAll Evasion +27 \n\nMax HP +150 \n\nKnockdown/Bound Resistance +8% ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Heart  \n\nLightstone of Earth: Boulder "
+ ],
+ [
+  "[Last Gatekeeper] \n\nAll Damage Reduction +15 \n\nAll Evasion +27 \n\nMax HP +150 \n\nKnockback/Floating Resistance +8% ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Heart  \n\nLightstone of Earth: Roots "
+ ],
+ [
+  "[Olun's Descendant] \n\nAll Damage Reduction +15 \n\nAll Evasion +27 \n\nMax HP +150 \n\nAll Resistance +3% ",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Heart  \n\nLightstone of Earth: Mountain "
+ ],
+ [
+  "[Fast & Ragious]\n\nBlack Spirit's Rage Recovery +1% every 10 sec",
+  "Lightstone of Earth: Mountain\n\nLightstone of Earth: Mountain\n\nLightstone of Wind: Mind  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Mind Focus] \n\nAll Damage Reduction +15 \n\nAll Evasion +30 \n\nMax MP/WP/SP +700\n\nAll Resistance +3% ",
+  "Lightstone of Wind: Mind  \n\nLightstone of Wind: Mind  \n\nLightstone of Wind: Mind  \n\nLightstone of Wind: Mind "
+ ],
+ [
+  "[Fasting] \n\nMax HP -200 \n\nAll Damage Reduction +5 \n\nMax MP/WP/SP +850",
+  "Lightstone of Earth: Iron Wall  \n\nLightstone of Earth: Iron Wall  \n\nLightstone of Wind: Mind  \n\nLightstone of Wind: Mind "
+ ],
+ [
+  "[Panting] \n\nMax HP -500 \n\nAll Evasion +5 \n\nMax Stamina +250 ",
+  "Lightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\nLightstone of Earth: Waves  \n\nLightstone of Wind: Mind "
+ ],
+ [
+  "[Merciless] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll AP +20 \n\nDown Attack Damage +3% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Ground  \n\nLightstone of Fire: Ground "
+ ],
+ [
+  "[Sweep] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll Accuracy +30 \n\nDown Attack Damage +3% ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Ground  \n\nLightstone of Fire: Ground "
+ ],
+ [
+  "[Raised from the Dead] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll AP +20 \n\nAir Attack Damage +3% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Aerial  \n\nLightstone of Fire: Aerial "
+ ],
+ [
+  "[Flying Marksmen] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll Accuracy +30 \n\nAir Attack Damage +3% ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Aerial  \n\nLightstone of Fire: Aerial "
+ ],
+ [
+  "[Watch Your Back] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll AP +20 \n\nBack Attack Damage +3% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Shadows  \n\nLightstone of Fire: Shadows "
+ ],
+ [
+  "[Expose Weakness] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll Accuracy +30 \n\nBack Attack Damage +3% ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Shadows  \n\nLightstone of Fire: Shadows "
+ ],
+ [
+  "[All-Out-Attack] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll AP +20 \n\nCritical Hit Damage +3% ",
+  "Lightstone of Fire: Rage  \n\nLightstone of Fire: Rage  \n\nLightstone of Fire: Strike  \n\nLightstone of Fire: Strike "
+ ],
+ [
+  "[Maiming] \n\nAll Damage Reduction -15 \n\nAll Evasion -25 \n\nAll Accuracy +30 \n\nCritical Hit Damage +3% ",
+  "Lightstone of Fire: Marked  \n\nLightstone of Fire: Marked  \n\nLightstone of Fire: Strike  \n\nLightstone of Fire: Strike "
+ ],
+ [
+  "[Take Off!] \n\nJump Height +50 \n\nMovement Speed +2% ",
+  "Lightstone of Fire: Rush  \n\nLightstone of Fire: Rush  \n\nLightstone of Wind: Feather  \n\nLightstone of Wind: Feather "
+ ],
+ [
+  "[Wondrous Journey] \n\nCombat EXP +150% \n\nSkill EXP +30% \n\nMax Stamina +100 \n\nChance to Gain Knowledge +20% \n\nWeight Limit +70LT ",
+  "Lightstone of Wind: Lungs  \n\nLightstone of Wind: Lungs  \n\nLightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill) "
+ ],
+ [
+  "[Training] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +1 \n\nMonster Damage Reduction +5 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Predation  \n\nLightstone of Earth: Fitted "
+ ],
+ [
+  "[Training: Humans] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra AP Against Adventurers +3 \n\nMonster Damage Reduction +5 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Blight  \n\nLightstone of Earth: Fitted "
+ ],
+ [
+  "[Training: Demihumans] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra Damage to Demihumans +4 \n\nMonster Damage Reduction +5 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Roar  \n\nLightstone of Earth: Fitted "
+ ],
+ [
+  "[Training: Kamasylvia] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra Damage to Kamasylvian Monsters +4 \n\nMonster Damage Reduction +5 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Fallen  \n\nLightstone of Earth: Fitted "
+ ],
+ [
+  "[Drills: Blight-Roar] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra AP Against Humans: +3\n\nExtra AP Against Adventurers +3 \n\nExtra Damage to Demihumans +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Blight  \n\nLightstone of Fire: Roar "
+ ],
+ [
+  "[Drills: Blight-Fallen] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra AP Against Humans: +3\n\nExtra AP Against Adventurers +3 \n\nExtra Damage to Kamasylvian Monsters +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Blight  \n\nLightstone of Fire: Fallen "
+ ],
+ [
+  "[Drills: Fallen-Roar] \n\nCombat EXP +50% \n\nSkill EXP +10% \n\nExtra AP Against Monsters +3 \n\nExtra Damage to Kamasylvian Monsters +4 \n\nExtra Damage to Demihumans +4 ",
+  "Lightstone of Wind: Alert (Combat)  \n\nLightstone of Wind: Alert (Skill)  \n\nLightstone of Fire: Roar  \n\nLightstone of Fire: Fallen "
+ ],
+ [
+  "[Delotia] \n\nLife EXP +17% ",
+  "Lightstone of Flora: Wildlife  \n\nLightstone of Flora: Wildlife  \n\nLightstone of Flora: Wildlife  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Hand of Manos]  \n\nLife Skill Mastery +30 ",
+  "Lightstone of Flora: Paradise  \n\nLightstone of Flora: Paradise\n\nLightstone of Flora: Paradise\n\nIridescent Lightstone "
+ ],
+ [
+  "[Fortress of Nature] \n\nLife EXP +12%  \n\nLife Skill Mastery +20 ",
+  "Lightstone of Flora: Wildlife\n\nLightstone of Flora: Paradise\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone "
+ ],
+ [
+  "[Curious] \n\nGathering EXP +5% ",
+  "Lightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nLightstone of Flora: Plains "
+ ],
+ [
+  "[Best Stance] \n\nFishing EXP +5% ",
+  "Lightstone of Flora: Bite  \n\nLightstone of Flora: Bite  \n\nLightstone of Flora: Bite "
+ ],
+ [
+  "[Sculpture] \n\nHunting EXP +5% ",
+  "Lightstone of Flora: Trap  \n\nLightstone of Flora: Trap  \n\nLightstone of Flora: Trap "
+ ],
+ [
+  "[Witch's Cauldron] \n\nCooking EXP +5% ",
+  "Lightstone of Flora: Secret  \n\nLightstone of Flora: Secret  \n\nLightstone of Flora: Secret "
+ ],
+ [
+  "[Ancient's Alchemy] \n\nAlchemy EXP +5% ",
+  "Lightstone of Flora: Time   \n\nLightstone of Flora: Time   \n\nLightstone of Flora: Time "
+ ],
+ [
+  "[Skillful Hands] \n\nProcessing EXP +5% ",
+  "Lightstone of Flora: Tool  \n\nLightstone of Flora: Tool  \n\nLightstone of Flora: Tool "
+ ],
+ [
+  "[Commune]  \n\nTraining EXP +5% ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop "
+ ],
+ [
+  "[Trader]  \n\nTrading EXP +5% ",
+  "Lightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon "
+ ],
+ [
+  "[Fruit of Waiting] \n\nFarming EXP +5% ",
+  "Lightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest "
+ ],
+ [
+  "[Swaying Helmsman] \n\nSailing EXP +5% ",
+  "Lightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted "
+ ],
+ [
+  "[Scale Owner]  \n\nBarter EXP +5% ",
+  "Lightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler "
+ ],
+ [
+  "[Friend of Fairies] \n\nGathering EXP +8% \n\n ",
+  "Lightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nLightstone of Flora: Plains  "
+ ],
+ [
+  "[Big Catch] \n\nFishing EXP +8% \n\n ",
+  "Lightstone of Flora: Bite  \n\nLightstone of Flora: Bite  \n\nLightstone of Flora: Bite  \n\nLightstone of Flora: Bite "
+ ],
+ [
+  "[Eye of a Hawk] \n\nHunting EXP +8% ",
+  "Lightstone of Flora: Trap  \n\nLightstone of Flora: Trap  \n\nLightstone of Flora: Trap  \n\nLightstone of Flora: Trap "
+ ],
+ [
+  "[Great Chef] \n\nCooking EXP +8% ",
+  "Lightstone of Flora: Secret  \n\nLightstone of Flora: Secret  \n\nLightstone of Flora: Secret  \n\nLightstone of Flora: Secret "
+ ],
+ [
+  "[Collector of Shattered Stars] \n\nAlchemy EXP +8% ",
+  "Lightstone of Flora: Time   \n\nLightstone of Flora: Time   \n\nLightstone of Flora: Time   \n\nLightstone of Flora: Time "
+ ],
+ [
+  "[Raising Power] \n\nProcessing EXP +8% ",
+  "Lightstone of Flora: Tool  \n\nLightstone of Flora: Tool  \n\nLightstone of Flora: Tool  \n\nLightstone of Flora: Tool "
+ ],
+ [
+  "[Light Trot] \n\nTraining EXP +8% ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop "
+ ],
+ [
+  "[Quick-witted] \n\nTrading EXP +8% ",
+  "Lightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon "
+ ],
+ [
+  "[Cultivation] \n\nFarming EXP +8% ",
+  "Lightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest "
+ ],
+ [
+  "[Over the Horizon]  \n\nSailing EXP +8% ",
+  "Lightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted "
+ ],
+ [
+  "[Barter Scholar]  \n\nBarter EXP +8% ",
+  "Lightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler "
+ ],
+ [
+  "[Pluck] \n\nGathering EXP +16% ",
+  "Lightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Seasoned Fisher]  \n\nFishing EXP +16% ",
+  "Lightstone of Flora: Bite  \n\nLightstone of Flora: Bite  \n\nLightstone of Flora: Bite  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Hunter's Instinct]  \n\nHunting EXP +16% ",
+  "Lightstone of Flora: Trap  \n\nLightstone of Flora: Trap  \n\nLightstone of Flora: Trap  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Excellent Chef] \n\nCooking EXP +16% ",
+  "Lightstone of Flora: Secret  \n\nLightstone of Flora: Secret  \n\nLightstone of Flora: Secret  \n\nIridescent Lightstone  "
+ ],
+ [
+  "[Mysterious Alchemist] \n\nAlchemy EXP +16% ",
+  "Lightstone of Flora: Time   \n\nLightstone of Flora: Time   \n\nLightstone of Flora: Time   \n\nIridescent Lightstone "
+ ],
+ [
+  "[Processed Hand] \n\nProcessing EXP +16% ",
+  "Lightstone of Flora: Tool  \n\nLightstone of Flora: Tool  \n\nLightstone of Flora: Tool  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Lucky Crop]  \n\nTraining EXP +16% ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nIridescent Lightstone "
+ ],
+ [
+  "[The Cycle]  \n\nTrading EXP +16% ",
+  "Lightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon  \n\nLightstone of Flora: Wagon  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Magical Soil]  \n\nFarming EXP +16% ",
+  "Lightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest  \n\nLightstone of Flora: Harvest  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Chasing the Sunset] \n\nSailing EXP +16% ",
+  "Lightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted  \n\nLightstone of Flora: Uncharted  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Master Negotiator] \n\nBarter EXP +16% ",
+  "Lightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler  \n\nLightstone of Flora: Haggler  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Four-leaf Clover] \n\nGathering Mastery +8 ",
+  "Lightstone of Flora: Forest  \n\nLightstone of Flora: Forest  \n\nLightstone of Flora: Forest "
+ ],
+ [
+  "[Reflexes] \n\nFishing Mastery +8 ",
+  "Lightstone of Flora: Patience  \n\nLightstone of Flora: Patience  \n\nLightstone of Flora: Patience "
+ ],
+ [
+  "[First Shot of Dawn]  \n\nHunting Mastery +8 ",
+  "Lightstone of Flora: Track  \n\nLightstone of Flora: Track  \n\nLightstone of Flora: Track "
+ ],
+ [
+  "[Feast of Flavors] \n\nCooking Mastery +8 ",
+  "Lightstone of Flora: Stir  \n\nLightstone of Flora: Stir  \n\nLightstone of Flora: Stir "
+ ],
+ [
+  "[New Reagent] \n\nAlchemy Mastery +8 ",
+  "Lightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable "
+ ],
+ [
+  "[Humming in the Workshop]  \n\nProcessing Mastery +8 ",
+  "Lightstone of Flora: Deft  \n\nLightstone of Flora: Deft  \n\nLightstone of Flora: Deft "
+ ],
+ [
+  "[Rising Trainer]  \n\nTraining Mastery +8 ",
+  "Lightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed "
+ ],
+ [
+  "[Sailor's Muscle]  \n\nSailing Mastery +8 ",
+  "Lightstone of Flora: Blue  \n\nLightstone of Flora: Blue  \n\nLightstone of Flora: Blue "
+ ],
+ [
+  "[Spirit's Echo]  \n\nGathering Mastery +15 ",
+  "Lightstone of Flora: Forest  \n\nLightstone of Flora: Forest  \n\nLightstone of Flora: Forest  \n\nLightstone of Flora: Forest "
+ ],
+ [
+  "[Dancing Fish] \n\nFishing Mastery +15 ",
+  "Lightstone of Flora: Patience  \n\nLightstone of Flora: Patience  \n\nLightstone of Flora: Patience  \n\nLightstone of Flora: Patience "
+ ],
+ [
+  "[Closed Snare] \n\nHunting Mastery +15 ",
+  "Lightstone of Flora: Track  \n\nLightstone of Flora: Track  \n\nLightstone of Flora: Track  \n\nLightstone of Flora: Track "
+ ],
+ [
+  "[Best Cooking-ever] \n\nCooking Mastery +15 ",
+  "Lightstone of Flora: Stir  \n\nLightstone of Flora: Stir  \n\nLightstone of Flora: Stir  \n\nLightstone of Flora: Stir "
+ ],
+ [
+  "[Dreamer] \n\nAlchemy Mastery +15 ",
+  "Lightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable "
+ ],
+ [
+  "[Deep Footprints]  \n\nProcessing Mastery +15 ",
+  "Lightstone of Flora: Deft  \n\nLightstone of Flora: Deft  \n\nLightstone of Flora: Deft  \n\nLightstone of Flora: Deft "
+ ],
+ [
+  "[Golden Mane] \n\nTraining Mastery +15 ",
+  "Lightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed "
+ ],
+ [
+  "[Rusty Anchor] \n\nSailing Mastery +15 ",
+  "Lightstone of Flora: Blue  \n\nLightstone of Flora: Blue  \n\nLightstone of Flora: Blue  \n\nLightstone of Flora: Blue "
+ ],
+ [
+  "[Nature-lover]  \n\nGathering Mastery +30 ",
+  "Lightstone of Flora: Forest  \n\nLightstone of Flora: Forest  \n\nLightstone of Flora: Forest  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Fisher's Secrets] \n\nFishing Mastery +30 ",
+  "Lightstone of Flora: Patience  \n\nLightstone of Flora: Patience  \n\nLightstone of Flora: Patience  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Legendary Marksman] \n\nHunting Mastery +30 ",
+  "Lightstone of Flora: Track  \n\nLightstone of Flora: Track  \n\nLightstone of Flora: Track  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Imperial Chef] \n\nCooking Mastery +30 ",
+  "Lightstone of Flora: Stir  \n\nLightstone of Flora: Stir  \n\nLightstone of Flora: Stir  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Imperial Alchemist]  \n\nAlchemy Mastery +30 ",
+  "Lightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable  \n\nLightstone of Flora: Malleable  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Multi-purpose] \n\nProcessing Mastery +30 ",
+  "Lightstone of Flora: Deft  \n\nLightstone of Flora: Deft  \n\nLightstone of Flora: Deft  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Grand Prix Glory]  \n\nTraining Mastery +30 ",
+  "Lightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nIridescent Lightstone "
+ ],
+ [
+  "[The Great Tide]  \n\nSailing Mastery +30 ",
+  "Lightstone of Flora: Blue  \n\nLightstone of Flora: Blue  \n\nLightstone of Flora: Blue  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Scurrying Weasel]\n\nGathering Item Drop Rate +5\n\nGathering EXP +10%\n\n Gathering Mastery +20\n\n Gathering +1",
+  "Lightstone of Flora: Plains\n\nLightstone of Flora: Forest  \n\nLightstone of Flora: Plains\n\nIridescent Lightstone  "
+ ],
+ [
+  "[Yawning Hedgehog] \n\nGathering Item Drop Rate +10%\n\n Gathering EXP +10%\n\n Gathering Mastery+20\n\n Gathering +1",
+  "Lightstone of Flora: Plains\n\nLightstone of Flora: Forest\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Nibbles] \n\nAuto-fishing Time -15%  \n\n Fishing EXP +10%  \n\n Fishing Mastery +20  \n\n Fishing +1 ",
+  "Lightstone of Flora: Bite\n\nLightstone of Flora: Patience\n\nLightstone of Flora: Bite\n\nIridescent Lightstone"
+ ],
+ [
+  "[Whaling]\n\nChance to Catch High-Quality Fish +6%\n\nFishing EXP +10%\n\n Fishing Mastery +20\n\n Fishing +1",
+  "Lightstone of Flora: Bite\n\nLightstone of Flora: Patience\n\nLightstone of Flora: Paradise\n\nIridescent Lightstone"
+ ],
+ [
+  "[Sharp-eyed Seagull] \n\nChance to Catch Rare Fish +5%\n\nFishing EXP +10%\n\n Fishing Mastery +20\n\n Fishing +1",
+  "Lightstone of Flora: Bite\n\nLightstone of Flora: Patience\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Crouching Predator]\n\nHunting EXP +7%\n\n Hunting Mastery +15",
+  "Lightstone of Flora: Trap\n\nLightstone of Flora: Track\n\nLightstone of Flora: Trap\n\nLightstone of Flora: Trap"
+ ],
+ [
+  "[Blink of an Eye]\n\nMatchlock Reload Speed +10% Hunting EXP +10%\n\n Hunting Mastery +20",
+  "Lightstone of Flora: Trap\n\nLightstone of Flora: Track\n\nLightstone of Flora: Track\n\nIridescent Lightstone"
+ ],
+ [
+  "[Fundamentals of Cooking] \n\nCooking Time -2 sec\n\n Cooking EXP +10%\n\n Cooking Mastery +20",
+  "Lightstone of Flora: Secret\n\nLightstone of Flora: Stir\n\nLightstone of Flora: Stir\n\nIridescent Lightstone"
+ ],
+ [
+  "[A Fragment of a Star, a Spoonful of the Moon]\n\nAlchemy Time -2 sec\n\n Alchemy EXP +10%\n\n Alchemy Mastery +20",
+  "Lightstone of Flora: Time\n\nLightstone of Flora: Malleable\n\nLightstone of Flora: Malleable\n\nIridescent Lightstone"
+ ],
+ [
+  "[Clang! Clang!]\n\nProcessing Success Rate+20%\n\n Processing EXP +10%\n\n Processing Mastery +20",
+  "Lightstone of Flora: Tool\n\nLightstone of Flora: Deft\n\nLightstone of Flora: Deft\n\nIridescent Lightstone"
+ ],
+ [
+  "[Gone with the Wind] \n\nMount EXP +5%  \n\n Training EXP +5%  \n\n Training Mastery +10 ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed "
+ ],
+ [
+  "[Into the Sunset] \n\nMount EXP +15%  \n\n Training EXP +10%  \n\n Training Mastery +20 ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Gallop  \n\nLightstone of Flora: Steed  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Horses Over Flowers]  \n\nMount EXP +25% ",
+  "Lightstone of Flora: Gallop  \n\nLightstone of Flora: Steed  \n\nLightstone of Flora: Steed  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Ocean's Embrace]  \n\nMermaid's Wish III \n\n Sailing EXP +10%  \n\n Barter EXP +10%  \n\n Sailing Mastery +45 ",
+  "Lightstone of Flora: Uncharted  \n\nLightstone of Flora: Haggler  \n\nLightstone of Flora: Blue  \n\nIridescent Lightstone "
+ ],
+ [
+  "[Choice & Focus: Gathering] \n\nGathering Mastery -500  \n\n Gathering EXP +35% ",
+  "Lightstone of Flora: Plains  \n\nLightstone of Flora: Plains  \n\nLightstone of Wind: Mind \n\nIridescent Lightstone "
+ ],
+ [
+  "[Choice & Focus: Fishing] \n\nFishing Mastery -500  \n\n Fishing EXP +35% ",
+  "Lightstone of Flora: Bite\n\nLightstone of Flora: Bite\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Hunting] \n\nHunting Mastery -500  \n\n Hunting EXP +35% ",
+  "Lightstone of Flora: Trap\n\nLightstone of Flora: Trap\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Cooking]\n\nCooking Mastery -500\n\n Cooking EXP +35%",
+  "Lightstone of Flora: Secret\n\nLightstone of Flora: Secret\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Alchemy]\n\nAlchemy Mastery -500\n\n Alchemy EXP +35%",
+  "Lightstone of Flora: Time\n\nLightstone of Flora: Time\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Processing]\n\nProcessing Mastery -500\n\n Processing EXP +35%",
+  "Lightstone of Flora: Tool\n\nLightstone of Flora: Tool\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Training]\n\nTraining Mastery -500\n\nTraining EXP +35%",
+  "Lightstone of Flora: Gallop\n\nLightstone of Flora: Gallop\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ],
+ [
+  "[Choice & Focus: Sailing]\n\nSailing Mastery -500\n\n Sailing EXP +35%",
+  "Lightstone of Flora: Uncharted\n\nLightstone of Flora: Uncharted\n\nLightstone of Flora: Wildlife\n\nIridescent Lightstone"
+ ]
+]

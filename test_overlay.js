@@ -367,7 +367,7 @@ app.whenReady().then(async () => {
     rows: document.querySelectorAll('#kcombos .krow').length, data: (typeof KB_COMBOS !== 'undefined') ? KB_COMBOS.length : -1 }))()`);
   ok('wheel segment renamed 📖 Wiki (was Learn) and the view is a hub of square subject tiles',
     kb0.kview && kb0.wikiSeg && !kb0.inSettings && kb0.segLabel === 'Wiki' && kb0.segIco === '📖' && kb0.hub && kb0.tiles === kb0.subjects && kb0.tiles >= 2, JSON.stringify(kb0));
-  ok('20 lightstone combinations render from KB_COMBOS with a count line', kb0.rows === 20 && kb0.data === 20 && /^20 lightstone combinations$/.test(await js(`document.getElementById('kcount').textContent`)), 'rows=' + kb0.rows);
+  ok('all 164 lightstone combinations (82 combat + 82 life skill) render from KB_COMBOS with a count line', kb0.rows === 164 && kb0.data === 164 && /^164 lightstone combinations$/.test(await js(`document.getElementById('kcount').textContent`)), 'rows=' + kb0.rows);
   lastMode = null;
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="knowledge"]').click()`);
   await sleep(350);
@@ -387,18 +387,18 @@ app.whenReady().then(async () => {
   const kq = async (v) => { await js(`(() => { const i = document.getElementById('ksearch'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); return js(`({ rows: document.querySelectorAll('#kcombos .krow').length, count: document.getElementById('kcount').textContent, text: document.getElementById('kcombos').textContent, marks: document.querySelectorAll('#kcombos mark').length, clear: getComputedStyle(document.getElementById('kclear')).display, empty: !!document.querySelector('#kcombos .kempty') })`); };
   const kQ1 = await kq('the wild');
   ok('search "the wild" narrows to the 4 The Wild combos, highlights the match and updates the count',
-    kQ1.rows === 4 && /^4 \/ 20 combinations$/.test(kQ1.count) && kQ1.marks >= 4 && kQ1.clear !== 'none' && /The Wild — PvE AP/.test(kQ1.text), JSON.stringify({ rows: kQ1.rows, count: kQ1.count, marks: kQ1.marks }));
+    kQ1.rows === 4 && /^4 \/ 164 combinations$/.test(kQ1.count) && kQ1.marks >= 4 && kQ1.clear !== 'none' && /The Wild/.test(kQ1.text), JSON.stringify({ rows: kQ1.rows, count: kQ1.count, marks: kQ1.marks }));
   const kQ2 = await kq('predation');
-  ok('search "predation" finds every combo that uses Lightstone of Fire: Predation', kQ2.rows >= 4 && kQ2.rows < 20 && /Predation/.test(kQ2.text) && kQ2.marks >= kQ2.rows, JSON.stringify({ rows: kQ2.rows, count: kQ2.count }));
+  ok('search "predation" finds every combo that uses Lightstone of Fire: Predation', kQ2.rows >= 9 && kQ2.rows < 164 && /Predation/.test(kQ2.text) && kQ2.marks >= kQ2.rows, JSON.stringify({ rows: kQ2.rows, count: kQ2.count }));
   const kQ3 = await kq('+9');
-  ok('search also matches the effect column ("+9")', kQ3.rows >= 1 && /Extra AP vs Monsters \+9/.test(kQ3.text), JSON.stringify({ rows: kQ3.rows }));
+  ok('search also matches the effect column ("+9")', kQ3.rows >= 1 && /Extra AP Against Monsters \+9/.test(kQ3.text), JSON.stringify({ rows: kQ3.rows }));
   const kQ4 = await kq('zzzz-nothing');
-  ok('a search with no hit shows the empty message and 0 / 20', kQ4.rows === 0 && kQ4.empty && /^0 \/ 20 combinations$/.test(kQ4.count), JSON.stringify({ rows: kQ4.rows, count: kQ4.count }));
+  ok('a search with no hit shows the empty message and 0 / 164', kQ4.rows === 0 && kQ4.empty && /^0 \/ 164 combinations$/.test(kQ4.count), JSON.stringify({ rows: kQ4.rows, count: kQ4.count }));
   await js(`document.getElementById('kclear').click()`);
   await sleep(120);
-  ok('✕ clear restores the full list (20 rows) and empties the box',
-    await js(`document.getElementById('ksearch').value === '' && document.querySelectorAll('#kcombos .krow').length === 20 && document.getElementById('kcount').textContent === '20 lightstone combinations'`));
-  // ↕ sorting options + full-result review (all 20 rows present in every order)
+  ok('✕ clear restores the full list (164 rows) and empties the box',
+    await js(`document.getElementById('ksearch').value === '' && document.querySelectorAll('#kcombos .krow').length === 164 && document.getElementById('kcount').textContent === '164 lightstone combinations'`));
+  // ↕ sorting options + full-result review (all 164 rows present in every order)
   const sortRes = await js(`(() => {
     const sel = document.getElementById('ksort');
     const rows = () => [...document.querySelectorAll('#kcombos .krow')];
@@ -412,13 +412,13 @@ app.whenReady().then(async () => {
     const effSorted = eff.every((x, i) => i === 0 || eff[i - 1].localeCompare(x) <= 0);
     const effNames = names();
     set('def'); const def = names();
-    return { opts: [...sel.options].map(o => o.value), az, za, effOk: effSorted && effNames.length === 20, effN: effNames.length, def, base, stored: localStorage.getItem('bdo.ksort'), rows: rows().length };
+    return { opts: [...sel.options].map(o => o.value), az, za, effOk: effSorted && effNames.length === 164, effN: effNames.length, def, base, stored: localStorage.getItem('bdo.ksort'), rows: rows().length };
   })()`);
   const azExp = [...sortRes.base].sort((a, b) => a.localeCompare(b));
-  ok('sort options: Default order / Name A→Z / Name Z→A / Effect A→Z all keep 20 rows',
-    sortRes.opts.join(',') === 'def,az,za,eff' && sortRes.az.length === 20 && sortRes.za.length === 20 && sortRes.rows === 20 && sortRes.stored === 'def', JSON.stringify({ opts: sortRes.opts, rows: sortRes.rows, stored: sortRes.stored }));
+  ok('sort options: Default order / Name A→Z / Name Z→A / Effect A→Z all keep 164 rows',
+    sortRes.opts.join(',') === 'def,az,za,eff' && sortRes.az.length === 164 && sortRes.za.length === 164 && sortRes.rows === 164 && sortRes.stored === 'def', JSON.stringify({ opts: sortRes.opts, rows: sortRes.rows, stored: sortRes.stored }));
   ok('Name A → Z and Name Z → A reorder the list exactly (reverse of each other); Effect A → Z is sorted by effect',
-    JSON.stringify(sortRes.az) === JSON.stringify(azExp) && JSON.stringify(sortRes.za) === JSON.stringify([...azExp].reverse()) && sortRes.effOk && sortRes.effN === 20, JSON.stringify({ az0: sortRes.az[0], za0: sortRes.za[0] }));
+    JSON.stringify(sortRes.az) === JSON.stringify(azExp) && JSON.stringify(sortRes.za) === JSON.stringify([...azExp].reverse()) && sortRes.effOk && sortRes.effN === 164, JSON.stringify({ az0: sortRes.az[0], za0: sortRes.za[0] }));
   ok('Default order restores the original KB_COMBOS order', JSON.stringify(sortRes.def) === JSON.stringify(sortRes.base));
   await js(`(() => { const s = document.getElementById('ksort'); s.value = 'za'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(120);
@@ -431,18 +431,55 @@ app.whenReady().then(async () => {
   await js(`(() => { const s = document.getElementById('ksort'); s.value = 'def'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(120);
   const present = await js(`(() => { const dom = [...document.querySelectorAll('#kcombos .krow b')].map(x => x.textContent); return { dom: dom.length, unique: new Set(dom).size, missing: KB_COMBOS.filter(c => !dom.includes(c.n)).map(c => c.n), klen: KB_COMBOS.length, bad: KB_COMBOS.filter(c => !c.n || !c.s || !c.e).length }; })()`);
-  ok('review: all 20 lightstone combos are present in the list — 20 unique rows, none missing, every entry has name/stones/effect',
-    present.dom === 20 && present.unique === 20 && present.missing.length === 0 && present.klen === 20 && present.bad === 0, JSON.stringify(present));
+  ok('review: all 164 lightstone combos are present in the list — 164 unique rows, none missing, every entry has name/stones/effect',
+    present.dom === 164 && present.unique === 164 && present.missing.length === 0 && present.klen === 164 && present.bad === 0, JSON.stringify(present));
+  // completeness review: the previously missing life-skill combos are there + every stone key resolves to a known lightstone
+  const cover = await js(`(() => { const names = KB_COMBOS.map(c => c.n); const must = ["Yawning Hedgehog", "Blink of an Eye", "Delotia", "Hand of Manos", "Fortress of Nature", "The Wild", "The Wild: Humans", "The Wild: Kamasylvia", "The Wild: Demihumans", "Crocodile's Tooth", "Dedication", "Progress", "Boulder", "Choice & Focus", "Eye of a Hawk", "Nibbles", "Whaling", "Crouching Predator", "Scurrying Weasel", "Ocean's Embrace", "Fast & Ragious", "Wondrous Journey"]; const missing = must.filter(n => !names.includes(n)); const unres = []; const stoneSet = new Set(); for (const c of KB_COMBOS) for (const p of kStoneParts(c.s)) { const k = kStoneKey(p.n); stoneSet.add(k); if (!LS_INFO[k]) unres.push(c.n + ' -> ' + p.n + ' (' + k + ')'); } return { must: must.length, missing, unres: unres.slice(0, 6), unresN: unres.length, stones: stoneSet.size, life: KB_COMBOS.filter(c => /Flora/.test(c.s)).length, combat: KB_COMBOS.filter(c => !/Flora/.test(c.s)).length }; })()`);
+  ok('review: the whole wiki list is covered — life-skill combos (Hedgehog, Blink of an Eye, …) included, 82 combat + 82 life, every one of the 52 lightstones resolves in LS_INFO',
+    cover.missing.length === 0 && cover.unresN === 0 && cover.life === 82 && cover.combat === 82 && cover.stones === 52, JSON.stringify(cover));
+  // life-skill combos that were missing (Hedgehog / Blink of an Eye) — searchable and openable
+  const kqh = await kq('hedgehog');
+  ok('search "hedgehog" finds Yawning Hedgehog (life-skill combo), with its stones and effect', kqh.rows === 1 && /Yawning Hedgehog/.test(kqh.text) && /Flora: Plains/.test(kqh.text) && /Gathering Item Drop Rate \+10%/.test(kqh.text), JSON.stringify({ rows: kqh.rows, count: kqh.count }));
+  await js(`document.querySelector('#kcombos .krow').click()`);
+  await sleep(180);
+  const kdh = await js(`({ head: document.querySelector('#kdetail .kd-head b').textContent, eff: document.querySelector('#kdetail .kd-head span').textContent, stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent })`);
+  ok('Yawning Hedgehog detail: 4 slots (Plains + Forest + Wildlife + Iridescent) each with its Flora effect',
+    kdh.head === 'Yawning Hedgehog' && /Gathering Item Drop Rate \+10%/.test(kdh.eff) && kdh.stones.length === 4 && /^Flora: Plains\|Gathering EXP stone/.test(kdh.stones[0]) && /^Flora: Forest\|Gathering Mastery \+5 stone/.test(kdh.stones[1]) && /^Flora: Wildlife\|Life EXP \+3% stone/.test(kdh.stones[2]) && /^Iridescent\|/.test(kdh.stones[3]) && /Iridescent fills the 4th slot/.test(kdh.sub), JSON.stringify({ head: kdh.head, stones: kdh.stones, sub: kdh.sub }));
+  await js(`document.getElementById('kback').click()`);
+  await sleep(150);
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  const kqb = await kq('blink of an eye');
+  ok('search "blink of an eye" finds the Blink of an Eye combo', kqb.rows === 1 && /Blink of an Eye/.test(kqb.text) && /Hunting Mastery \+20/.test(kqb.text), JSON.stringify({ rows: kqb.rows, count: kqb.count }));
+  await js(`document.querySelector('#kcombos .krow').click()`);
+  await sleep(180);
+  const kdb = await js(`({ head: document.querySelector('#kdetail .kd-head b').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent).join(','), keys: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key).join('|') })`);
+  ok('Blink of an Eye detail: Flora: Trap + 2× Flora: Track + Iridescent', kdb.head === 'Blink of an Eye' && kdb.keys === 'Flora: Trap|Flora: Track|Iridescent' && kdb.qty === '1×,2×,1×', JSON.stringify(kdb));
+  await js(`document.getElementById('kback').click()`);
+  await sleep(150);
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  await js(`(() => { const i = document.getElementById('ksearch'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(150);
+  // ← Back to the wiki menu — solid gold footer button on every subject/detail page (+ gold header chip)
+  const footBack = await js(`(() => { const fb = document.querySelector('#kpage-combos .kbackfoot'); const hb = document.getElementById('kback'); const r = fb.getBoundingClientRect(); const rh = hb.getBoundingClientRect(); const csf = getComputedStyle(fb); const csh = getComputedStyle(hb); return { foot: !!fb, txt: fb.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), footBg: csf.backgroundColor, headBg: csh.backgroundColor, headW: Math.round(rh.width), headH: Math.round(rh.height), footCount: document.querySelectorAll('.kbackfoot').length, hubFoot: !!document.querySelector('#kpage-wiki .kbackfoot') }; })()`);
+  ok('Lightstone Effects page has a big gold "← Back to the wiki menu" footer button (and a gold header chip)',
+    footBack.foot && footBack.txt === '← Back to the wiki menu' && footBack.w >= 120 && footBack.h >= 18 && footBack.headW >= 50 && footBack.headH >= 20 && footBack.footBg === footBack.headBg && footBack.footBg !== 'rgba(0, 0, 0, 0)' && footBack.footCount === 3 && !footBack.hubFoot, JSON.stringify(footBack));
+  await js(`document.querySelector('#kpage-combos .kbackfoot').click()`);
+  await sleep(150);
+  ok('the footer Back button on Lightstone Effects returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
   ok('knowledge list stays readable (no horizontal overflow)', await js(`(() => { const k = document.getElementById('kview'); const b = document.getElementById('kcombos'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
   // click a combination → its lightstones page
-  await js(`document.querySelector('#kcombos .krow[data-i="0"]').click()`);
+  await js(`document.querySelector('#kcombos .krow[data-i="' + KB_COMBOS.findIndex(c => c.n === 'The Wild') + '"]').click()`);
   await sleep(150);
   const kd = await js(`({ detailOn: document.getElementById('kdetail').classList.contains('on'), combosOn: document.getElementById('kpage-combos').classList.contains('on'),
     title: document.getElementById('kview-title').textContent, head: document.querySelector('#kdetail .kd-head b').textContent,
     stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => ({ q: x.querySelector('.kq').textContent, name: x.querySelector('b').textContent, eff: x.querySelector('em').textContent, key: x.dataset.key })),
     sub: document.querySelector('#kdetail .kd-sub').textContent })`);
   ok('clicking a combination opens its lightstones (The Wild → 3× Fire: Predation + Iridescent, each stone with its own effect)',
-    kd.detailOn && !kd.combosOn && kd.head === 'The Wild — PvE AP' && kd.stones.length === 2 && kd.stones[0].q === '3×' && kd.stones[0].key === 'Fire: Predation'
+    kd.detailOn && !kd.combosOn && kd.head === 'The Wild' && kd.stones.length === 2 && kd.stones[0].q === '3×' && kd.stones[0].key === 'Fire: Predation'
     && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /wildcard 4th stone/.test(kd.stones[1].eff)
     && /Iridescent fills the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
   await js(`document.getElementById('kback').click()`);
@@ -490,6 +527,16 @@ app.whenReady().then(async () => {
   ok('clicking Seraph · Sacra opens its rotations: Base Form + Sacra Form with %/s and key combo → skill steps; Back reads ← wiki',
     pv2.on && pv2.head === 'Seraph · Sacra' && pv2.back === '← wiki' && pv2.backOn && pv2.vars.length === 2 && /Base Form \| 80,913 %\/s/.test(pv2.vars[0]) && /Sacra Form \| 93,648 %\/s/.test(pv2.vars[1]) && pv2.steps >= 15 && /W\+LMB/.test(pv2.firstStep) && /Impelling Thrust/.test(pv2.firstStep),
     JSON.stringify({ head: pv2.head, back: pv2.back, vars: pv2.vars, steps: pv2.steps }));
+  const pvFoot = await js(`(() => { const fb = document.querySelector('#kdetail .kbackfoot'); const r = fb ? fb.getBoundingClientRect() : null; const pf = document.querySelector('#kpage-pve .kbackfoot'); return { detail: !!fb, detailVisible: !!r && r.width > 100 && r.height > 16, detailTxt: fb ? fb.textContent.trim() : '', pve: !!pf, pveTxt: pf ? pf.textContent.trim() : '' }; })()`);
+  ok('the PvE class list and its rotation detail page both carry the "← Back to the wiki menu" footer button',
+    pvFoot.detail && pvFoot.detailVisible && pvFoot.detailTxt === '← Back to the wiki menu' && pvFoot.pve && pvFoot.pveTxt === '← Back to the wiki menu', JSON.stringify(pvFoot));
+  await js(`document.querySelector('#kdetail .kbackfoot').click()`);
+  await sleep(150);
+  ok('the footer Back button on a rotation detail page returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="pve"]').click()`);
+  await sleep(250);
+  await js(`document.querySelector('#pveList .pcard[data-i="' + PVE.classes.findIndex(c => c.id === 'witch-succession') + '"]').click()`);
+  await sleep(250);
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   ok('Back from a PvE rotation returns to the wiki main menu', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-pve').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));

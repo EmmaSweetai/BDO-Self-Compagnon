@@ -606,6 +606,14 @@
   .pmore:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5)}
   .kpage-back{display:none; font-size:9.4px; flex:0 0 auto}
   .kpage-back.on{display:inline-block}
+  /* the header Back button is a solid gold chip so it is impossible to miss */
+  #kback{font-size:10.2px; font-weight:800; padding:3px 9px; margin-top:0; color:var(--accent-ink); background:var(--gold);
+    border:1px solid var(--gold); border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.35); transition:filter .12s}
+  #kback:hover{background:var(--gold); color:var(--accent-ink); filter:brightness(1.1)}
+  /* big "← Back to the wiki menu" button in the footer of every subject / detail page */
+  .kbackfoot{font-family:inherit; font-size:9.8px; font-weight:800; letter-spacing:.2px; color:var(--accent-ink); background:var(--gold);
+    border:1px solid var(--gold); border-radius:7px; padding:4px 11px; cursor:pointer; white-space:nowrap; flex:0 0 auto; transition:filter .12s}
+  .kbackfoot:hover{filter:brightness(1.1)}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
   .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
   .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
@@ -986,6 +994,7 @@
       <div class="kview-foot">
         <span class="kfoot-hint">click a combination to see its lightstones</span>
         <button class="klink" id="kwiki246">Wiki ↗</button>
+        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
       </div>
     </div>
 
@@ -997,12 +1006,17 @@
       </div>
       <div class="kview-foot">
         <span class="kfoot-hint">click a class to open its rotations</span>
+        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
       </div>
     </div>
 
     <!-- combination detail (opened by clicking a row) -->
     <div id="kdetail" class="kpage">
       <div id="kdetail-body"></div>
+      <div class="kview-foot">
+        <span class="kfoot-hint">each step = key combo → skill</span>
+        <button class="kbackfoot" title="Back to the wiki main menu">← Back to the wiki menu</button>
+      </div>
     </div>
   </div>
   <div id="toast"></div>
@@ -1853,26 +1867,170 @@ function openPanel(after){
    🔮 Artifacts & Lightstones (system, artifact list, every lightstone base → amplified)
    Data distilled from the official NA/EU wiki (wikiNo=246 combinations, wikiNo=250 artifacts). */
 const KB_COMBOS = [
-  {"n": "The Wild — PvE AP", "s": "3× Lightstone of Fire: Predation + Iridescent", "e": "Extra AP vs Monsters +9"},
-  {"n": "The Wild: Humans", "s": "3× Fire: Blight + Iridescent", "e": "Extra AP vs Humans +12 · vs Adventurers +12"},
-  {"n": "The Wild: Demihumans", "s": "3× Fire: Roar + Iridescent", "e": "Extra dmg to Demihumans +15"},
-  {"n": "The Wild: Kamasylvia", "s": "3× Fire: Fallen + Iridescent", "e": "Extra dmg to Kamasylvian monsters +15"},
-  {"n": "Crocodile's Tooth", "s": "2× Fire: Predation + Fire: Ground + Fire: Strike", "e": "Monster AP +7 · Down Attack +5% · Crit dmg +2%"},
-  {"n": "Vicious Shadows", "s": "2× Fire: Predation + Fire: Shadows + Fire: Strike", "e": "Monster AP +7 · Back Attack +5% · Crit dmg +2%"},
-  {"n": "Prayer for Victory", "s": "Wind: Alert (Combat) + Alert (Skill) + Fire: Predation", "e": "Combat EXP +50% · Skill EXP +10% · Monster AP +1"},
-  {"n": "Clearing Shadows", "s": "Alert (Combat) + Alert (Skill) + Fire: Predation + Fire: Blight", "e": "Combat EXP +50% · Skill EXP +10% · Monster AP +5 · Human/Adventurer AP +3"},
-  {"n": "Dedication", "s": "4× Wind: Alert (Combat)", "e": "Combat EXP +300%"},
-  {"n": "Way of the Fighter", "s": "4× Wind: Alert (Skill)", "e": "Skill EXP +50%"},
-  {"n": "Progress", "s": "2× Alert (Combat) + 2× Alert (Skill)", "e": "Combat EXP +175% · Skill EXP +30%"},
-  {"n": "Impregnable Fortress", "s": "3× Earth: Veil + Iridescent", "e": "Monster DR +20 · Damage from Monsters −3%"},
-  {"n": "Reinforcing the Vanguard", "s": "2× Wind: Heart + 2× Earth: Veil", "e": "Max HP +100 · Monster DR +15 · dmg from Monsters −2%"},
-  {"n": "Inner Peace", "s": "Alert (Combat) + Alert (Skill) + 2× Earth: Veil", "e": "Combat EXP +100% · Skill EXP +20% · Monster DR +15 · dmg −2%"},
-  {"n": "Boulder", "s": "2× Earth: Fitted + Earth: Mountain + Iridescent", "e": "Monster DR +10 · Debuff resist vs Monsters +50%"},
-  {"n": "Choice & Focus — drop rate", "s": "Fire: Rush + Wind: Feather + 2× Wind: Fortune", "e": "Item Drop Rate +30% · Move Speed +2% · All AP −150"},
-  {"n": "Hand of Manos", "s": "3× Flora: Paradise + Iridescent", "e": "Life Skill Mastery +30"},
-  {"n": "Delotia", "s": "3× Flora: Wildlife + Iridescent", "e": "Life EXP +17%"},
-  {"n": "Fortress of Nature", "s": "2× Flora: Wildlife + Flora: Paradise + Iridescent", "e": "Life EXP +12% · Life Skill Mastery +20"},
-  {"n": "Single-skill EXP", "s": "3× Flora: Bite / Trap / Secret / Time / Tool …", "e": "+5% (4× same stone → +8%, e.g. Best Stance fishing, Big Catch)"}
+  {"n": "Prayer for Victory", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Predation", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +1"},
+  {"n": "Well-prepared", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Fire: Predation", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +2"},
+  {"n": "Judging Evil", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Blight", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra AP Against Humans +3 · Extra AP Against Adventurers +3"},
+  {"n": "Clearing Shadows", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Predation + Lightstone of Fire: Blight", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +5 · Extra AP Against Humans +3 · Extra AP Against Adventurers +3"},
+  {"n": "Establishing Order", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Roar", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra Damage to Demihumans +4"},
+  {"n": "Clearing Ranks", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Predation + Lightstone of Fire: Roar", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +5 · Extra Damage to Demihumans +4"},
+  {"n": "Goddess' Song", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Fallen", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra Damage to Kamasylvian Monsters +4"},
+  {"n": "Goddess' Aide", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Predation + Lightstone of Fire: Fallen", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +5 · Extra Damage to Kamasylvian Monsters +4"},
+  {"n": "Annihilating Shadows", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Fire: Blight", "e": "Combat EXP +100% · Skill EXP +20% · Extra AP Against Humans +9 · Extra AP Against Adventurers +9"},
+  {"n": "Hunting Beasts", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Fire: Roar", "e": "Combat EXP +100% · Skill EXP +20% · Extra Damage to Demihumans +11"},
+  {"n": "Goddess' Blessing", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Fire: Fallen", "e": "Combat EXP +100% · Skill EXP +20% · Extra Damage to Kamasylvian Monsters +11"},
+  {"n": "The Wild", "s": "3× Lightstone of Fire: Predation + Iridescent Lightstone", "e": "Extra AP Against Monsters +9"},
+  {"n": "The Wild: Humans", "s": "3× Lightstone of Fire: Blight + Iridescent Lightstone", "e": "Extra AP Against Humans +12 · Extra AP Against Adventurers +12"},
+  {"n": "The Wild: Demihumans", "s": "3× Lightstone of Fire: Roar + Iridescent Lightstone", "e": "Extra Damage to Demihumans +15"},
+  {"n": "The Wild: Kamasylvia", "s": "3× Lightstone of Fire: Fallen + Iridescent Lightstone", "e": "Extra Damage to Kamasylvian Monsters +15"},
+  {"n": "Dedication", "s": "4× Lightstone of Wind: Alert (Combat)", "e": "Combat EXP +300%"},
+  {"n": "Way of the Fighter", "s": "4× Lightstone of Wind: Alert (Skill)", "e": "Skill EXP +50%"},
+  {"n": "Progress", "s": "2× Lightstone of Wind: Alert (Combat) + 2× Lightstone of Wind: Alert (Skill)", "e": "Combat EXP +175% · Skill EXP +30%"},
+  {"n": "Building the Vanguard", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Monster Damage Reduction +5"},
+  {"n": "Battle Aid", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Monster Damage Reduction +10"},
+  {"n": "Organizing Ranks", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Earth: Fitted + Lightstone of Earth: Veil", "e": "Combat EXP +50% · Skill EXP +10% · Monster Damage Reduction +10 · Damage from Monsters -1%"},
+  {"n": "Inner Peace", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + 2× Lightstone of Earth: Veil", "e": "Combat EXP +100% · Skill EXP +20% · Monster Damage Reduction +15 · Damage from Monsters -2%"},
+  {"n": "Reinforcing the Vanguard", "s": "2× Lightstone of Wind: Heart + 2× Lightstone of Earth: Veil", "e": "Max HP +100 · Monster Damage Reduction +15 · Damage from Monsters -2%"},
+  {"n": "Impregnable Fortress", "s": "3× Lightstone of Earth: Veil + Iridescent Lightstone", "e": "Monster Damage Reduction +20 · Damage from Monsters -3%"},
+  {"n": "Crocodile's Tooth", "s": "2× Lightstone of Fire: Predation + Lightstone of Fire: Ground + Lightstone of Fire: Strike", "e": "Extra AP Against Monsters +7 · Down Attack Damage +5% · Critical Hit Damage +2%"},
+  {"n": "Vicious Shadows", "s": "2× Lightstone of Fire: Predation + Lightstone of Fire: Shadows + Lightstone of Fire: Strike", "e": "Extra AP Against Monsters +7 · Back Attack Damage +5% · Critical Hit Damage +2%"},
+  {"n": "Boulder", "s": "2× Lightstone of Earth: Fitted + Lightstone of Earth: Mountain + Iridescent Lightstone", "e": "Monster Damage Reduction +10 · Debuff Resistance Against Monsters +50%"},
+  {"n": "Choice & Focus", "s": "Lightstone of Fire: Rush + Lightstone of Wind: Feather + 2× Lightstone of Wind: Fortune", "e": "All AP -150 · Item Drop Rate +30% · Movement Speed +2%"},
+  {"n": "Golden Hand", "s": "2× Lightstone of Wind: Feather + 2× Lightstone of Wind: Fortune", "e": "Item Drop Rate +15% · Weight Limit +25LT"},
+  {"n": "Deathblow", "s": "2× Lightstone of Fire: Predation + 2× Lightstone of Fire: Blade", "e": "Extra AP Against Monsters +10 · Critical Hit Rate +10%"},
+  {"n": "Lost Angel Wings", "s": "Lightstone of Fire: Zeal + Lightstone of Fire: Claws + Lightstone of Fire: Rush + Lightstone of Wind: Fortune", "e": "Karma Recovery +50% · Movement Speed +2%"},
+  {"n": "Know-It-All", "s": "Lightstone of Fire: Zeal + Lightstone of Fire: Claws + Lightstone of Wind: Feather + Lightstone of Wind: Fortune", "e": "Chance to Gain Knowledge +30% · Chance to Gain Higher-grade Knowledge +5%"},
+  {"n": "Trained", "s": "4× Lightstone of Wind: Feather", "e": "Weight Limit +70LT"},
+  {"n": "Emergency Landing", "s": "2× Lightstone of Fire: Rush + Lightstone of Wind: Feather + Lightstone of Wind: Fortune", "e": "Fall Damage -50% · Movement Speed +2%"},
+  {"n": "Trainee", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs", "e": "All AP +3 · All Accuracy +5 · Max Stamina +30"},
+  {"n": "I'm Mad!", "s": "3× Lightstone of Fire: Rage", "e": "All AP +6"},
+  {"n": "Savage", "s": "4× Lightstone of Fire: Rage", "e": "All AP +9"},
+  {"n": "Silent Rage", "s": "3× Lightstone of Fire: Marked", "e": "All Accuracy +9"},
+  {"n": "Focused", "s": "4× Lightstone of Fire: Marked", "e": "All Accuracy +12"},
+  {"n": "Sprint", "s": "3× Lightstone of Wind: Lungs", "e": "Max Stamina +100"},
+  {"n": "Marathon", "s": "4× Lightstone of Wind: Lungs", "e": "Max Stamina +150"},
+  {"n": "Trained Fists", "s": "2× Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs", "e": "All AP +10 · All Accuracy +8 · Max Stamina +50"},
+  {"n": "Enhanced Focus", "s": "Lightstone of Fire: Rage + 2× Lightstone of Fire: Marked + Lightstone of Wind: Lungs", "e": "All AP +5 · All Accuracy +16 · Max Stamina +50"},
+  {"n": "Improved Breathing", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + 2× Lightstone of Wind: Lungs", "e": "All AP +5 · All Accuracy +8 · Max Stamina +100"},
+  {"n": "Stomping", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs + Lightstone of Fire: Ground", "e": "All AP +8 · All Accuracy +12 · Max Stamina +75 · Down Attack Damage +5%"},
+  {"n": "Flying Kick", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs + Lightstone of Fire: Aerial", "e": "All AP +8 · All Accuracy +12 · Max Stamina +75 · Air Attack Damage +5%"},
+  {"n": "Behind the Shadow", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs + Lightstone of Fire: Shadows", "e": "All AP +8 · All Accuracy +12 · Max Stamina +75 · Back Attack Damage +5%"},
+  {"n": "Target Openings", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs + Lightstone of Fire: Strike", "e": "All AP +8 · All Accuracy +12 · Max Stamina +75 · Critical Hit Damage +5%"},
+  {"n": "Skill Master", "s": "Lightstone of Fire: Rage + Lightstone of Fire: Marked + Lightstone of Wind: Lungs + Lightstone of Fire: Frenzy", "e": "All AP +8 · All Accuracy +12 · Max Stamina +75 · Extra All Special Attack Damage +2%"},
+  {"n": "Self-Defense", "s": "Lightstone of Earth: Iron Wall + Lightstone of Earth: Waves + Lightstone of Wind: Heart", "e": "All Damage Reduction +6 · All Evasion +9 · Max HP +50"},
+  {"n": "Shell", "s": "3× Lightstone of Earth: Iron Wall", "e": "All Damage Reduction +12"},
+  {"n": "Rigid Shield", "s": "4× Lightstone of Earth: Iron Wall", "e": "All Damage Reduction +18"},
+  {"n": "Light-Footed", "s": "3× Lightstone of Earth: Waves", "e": "All Evasion +18"},
+  {"n": "Centaurus", "s": "4× Lightstone of Earth: Waves", "e": "All Evasion +24"},
+  {"n": "Steel Shield", "s": "2× Lightstone of Earth: Iron Wall + 2× Lightstone of Earth: Waves", "e": "All Damage Reduction +12 · All Evasion +18"},
+  {"n": "Water of Life", "s": "3× Lightstone of Wind: Heart", "e": "Max HP +150"},
+  {"n": "Steel Heart", "s": "4× Lightstone of Wind: Heart", "e": "Max HP +250"},
+  {"n": "Veteran", "s": "Lightstone of Earth: Iron Wall + Lightstone of Earth: Waves + Lightstone of Wind: Heart + Lightstone of Earth: Swamp", "e": "All Damage Reduction +15 · All Evasion +27 · Max HP +150 · Stun/Stiffness/Freezing Resistance +8%"},
+  {"n": "Warrior Bloodline", "s": "Lightstone of Earth: Iron Wall + Lightstone of Earth: Waves + Lightstone of Wind: Heart + Lightstone of Earth: Boulder", "e": "All Damage Reduction +15 · All Evasion +27 · Max HP +150 · Knockdown/Bound Resistance +8%"},
+  {"n": "Last Gatekeeper", "s": "Lightstone of Earth: Iron Wall + Lightstone of Earth: Waves + Lightstone of Wind: Heart + Lightstone of Earth: Roots", "e": "All Damage Reduction +15 · All Evasion +27 · Max HP +150 · Knockback/Floating Resistance +8%"},
+  {"n": "Olun's Descendant", "s": "Lightstone of Earth: Iron Wall + Lightstone of Earth: Waves + Lightstone of Wind: Heart + Lightstone of Earth: Mountain", "e": "All Damage Reduction +15 · All Evasion +27 · Max HP +150 · All Resistance +3%"},
+  {"n": "Fast & Ragious", "s": "2× Lightstone of Earth: Mountain + Lightstone of Wind: Mind + Iridescent Lightstone", "e": "Black Spirit's Rage Recovery +1% every 10 sec"},
+  {"n": "Mind Focus", "s": "4× Lightstone of Wind: Mind", "e": "All Damage Reduction +15 · All Evasion +30 · Max MP/WP/SP +700 · All Resistance +3%"},
+  {"n": "Fasting", "s": "2× Lightstone of Earth: Iron Wall + 2× Lightstone of Wind: Mind", "e": "Max HP -200 · All Damage Reduction +5 · Max MP/WP/SP +850"},
+  {"n": "Panting", "s": "2× Lightstone of Wind: Lungs + Lightstone of Earth: Waves + Lightstone of Wind: Mind", "e": "Max HP -500 · All Evasion +5 · Max Stamina +250"},
+  {"n": "Merciless", "s": "2× Lightstone of Fire: Rage + 2× Lightstone of Fire: Ground", "e": "All Damage Reduction -15 · All Evasion -25 · All AP +20 · Down Attack Damage +3%"},
+  {"n": "Sweep", "s": "2× Lightstone of Fire: Marked + 2× Lightstone of Fire: Ground", "e": "All Damage Reduction -15 · All Evasion -25 · All Accuracy +30 · Down Attack Damage +3%"},
+  {"n": "Raised from the Dead", "s": "2× Lightstone of Fire: Rage + 2× Lightstone of Fire: Aerial", "e": "All Damage Reduction -15 · All Evasion -25 · All AP +20 · Air Attack Damage +3%"},
+  {"n": "Flying Marksmen", "s": "2× Lightstone of Fire: Marked + 2× Lightstone of Fire: Aerial", "e": "All Damage Reduction -15 · All Evasion -25 · All Accuracy +30 · Air Attack Damage +3%"},
+  {"n": "Watch Your Back", "s": "2× Lightstone of Fire: Rage + 2× Lightstone of Fire: Shadows", "e": "All Damage Reduction -15 · All Evasion -25 · All AP +20 · Back Attack Damage +3%"},
+  {"n": "Expose Weakness", "s": "2× Lightstone of Fire: Marked + 2× Lightstone of Fire: Shadows", "e": "All Damage Reduction -15 · All Evasion -25 · All Accuracy +30 · Back Attack Damage +3%"},
+  {"n": "All-Out-Attack", "s": "2× Lightstone of Fire: Rage + 2× Lightstone of Fire: Strike", "e": "All Damage Reduction -15 · All Evasion -25 · All AP +20 · Critical Hit Damage +3%"},
+  {"n": "Maiming", "s": "2× Lightstone of Fire: Marked + 2× Lightstone of Fire: Strike", "e": "All Damage Reduction -15 · All Evasion -25 · All Accuracy +30 · Critical Hit Damage +3%"},
+  {"n": "Take Off!", "s": "2× Lightstone of Fire: Rush + 2× Lightstone of Wind: Feather", "e": "Jump Height +50 · Movement Speed +2%"},
+  {"n": "Wondrous Journey", "s": "2× Lightstone of Wind: Lungs + Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill)", "e": "Combat EXP +150% · Skill EXP +30% · Max Stamina +100 · Chance to Gain Knowledge +20% · Weight Limit +70LT"},
+  {"n": "Training", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Predation + Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +1 · Monster Damage Reduction +5"},
+  {"n": "Training: Humans", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Blight + Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra AP Against Adventurers +3 · Monster Damage Reduction +5"},
+  {"n": "Training: Demihumans", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Roar + Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra Damage to Demihumans +4 · Monster Damage Reduction +5"},
+  {"n": "Training: Kamasylvia", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Fallen + Lightstone of Earth: Fitted", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra Damage to Kamasylvian Monsters +4 · Monster Damage Reduction +5"},
+  {"n": "Drills: Blight-Roar", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Blight + Lightstone of Fire: Roar", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra AP Against Humans +3 · Extra AP Against Adventurers +3 · Extra Damage to Demihumans +4"},
+  {"n": "Drills: Blight-Fallen", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Blight + Lightstone of Fire: Fallen", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra AP Against Humans +3 · Extra AP Against Adventurers +3 · Extra Damage to Kamasylvian Monsters +4"},
+  {"n": "Drills: Fallen-Roar", "s": "Lightstone of Wind: Alert (Combat) + Lightstone of Wind: Alert (Skill) + Lightstone of Fire: Roar + Lightstone of Fire: Fallen", "e": "Combat EXP +50% · Skill EXP +10% · Extra AP Against Monsters +3 · Extra Damage to Kamasylvian Monsters +4 · Extra Damage to Demihumans +4"},
+  {"n": "Delotia", "s": "3× Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Life EXP +17%"},
+  {"n": "Hand of Manos", "s": "3× Lightstone of Flora: Paradise + Iridescent Lightstone", "e": "Life Skill Mastery +30"},
+  {"n": "Fortress of Nature", "s": "2× Lightstone of Flora: Wildlife + Lightstone of Flora: Paradise + Iridescent Lightstone", "e": "Life EXP +12% · Life Skill Mastery +20"},
+  {"n": "Curious", "s": "3× Lightstone of Flora: Plains", "e": "Gathering EXP +5%"},
+  {"n": "Best Stance", "s": "3× Lightstone of Flora: Bite", "e": "Fishing EXP +5%"},
+  {"n": "Sculpture", "s": "3× Lightstone of Flora: Trap", "e": "Hunting EXP +5%"},
+  {"n": "Witch's Cauldron", "s": "3× Lightstone of Flora: Secret", "e": "Cooking EXP +5%"},
+  {"n": "Ancient's Alchemy", "s": "3× Lightstone of Flora: Time", "e": "Alchemy EXP +5%"},
+  {"n": "Skillful Hands", "s": "3× Lightstone of Flora: Tool", "e": "Processing EXP +5%"},
+  {"n": "Commune", "s": "3× Lightstone of Flora: Gallop", "e": "Training EXP +5%"},
+  {"n": "Trader", "s": "3× Lightstone of Flora: Wagon", "e": "Trading EXP +5%"},
+  {"n": "Fruit of Waiting", "s": "3× Lightstone of Flora: Harvest", "e": "Farming EXP +5%"},
+  {"n": "Swaying Helmsman", "s": "3× Lightstone of Flora: Uncharted", "e": "Sailing EXP +5%"},
+  {"n": "Scale Owner", "s": "3× Lightstone of Flora: Haggler", "e": "Barter EXP +5%"},
+  {"n": "Friend of Fairies", "s": "4× Lightstone of Flora: Plains", "e": "Gathering EXP +8%"},
+  {"n": "Big Catch", "s": "4× Lightstone of Flora: Bite", "e": "Fishing EXP +8%"},
+  {"n": "Eye of a Hawk", "s": "4× Lightstone of Flora: Trap", "e": "Hunting EXP +8%"},
+  {"n": "Great Chef", "s": "4× Lightstone of Flora: Secret", "e": "Cooking EXP +8%"},
+  {"n": "Collector of Shattered Stars", "s": "4× Lightstone of Flora: Time", "e": "Alchemy EXP +8%"},
+  {"n": "Raising Power", "s": "4× Lightstone of Flora: Tool", "e": "Processing EXP +8%"},
+  {"n": "Light Trot", "s": "4× Lightstone of Flora: Gallop", "e": "Training EXP +8%"},
+  {"n": "Quick-witted", "s": "4× Lightstone of Flora: Wagon", "e": "Trading EXP +8%"},
+  {"n": "Cultivation", "s": "4× Lightstone of Flora: Harvest", "e": "Farming EXP +8%"},
+  {"n": "Over the Horizon", "s": "4× Lightstone of Flora: Uncharted", "e": "Sailing EXP +8%"},
+  {"n": "Barter Scholar", "s": "4× Lightstone of Flora: Haggler", "e": "Barter EXP +8%"},
+  {"n": "Pluck", "s": "3× Lightstone of Flora: Plains + Iridescent Lightstone", "e": "Gathering EXP +16%"},
+  {"n": "Seasoned Fisher", "s": "3× Lightstone of Flora: Bite + Iridescent Lightstone", "e": "Fishing EXP +16%"},
+  {"n": "Hunter's Instinct", "s": "3× Lightstone of Flora: Trap + Iridescent Lightstone", "e": "Hunting EXP +16%"},
+  {"n": "Excellent Chef", "s": "3× Lightstone of Flora: Secret + Iridescent Lightstone", "e": "Cooking EXP +16%"},
+  {"n": "Mysterious Alchemist", "s": "3× Lightstone of Flora: Time + Iridescent Lightstone", "e": "Alchemy EXP +16%"},
+  {"n": "Processed Hand", "s": "3× Lightstone of Flora: Tool + Iridescent Lightstone", "e": "Processing EXP +16%"},
+  {"n": "Lucky Crop", "s": "3× Lightstone of Flora: Gallop + Iridescent Lightstone", "e": "Training EXP +16%"},
+  {"n": "The Cycle", "s": "3× Lightstone of Flora: Wagon + Iridescent Lightstone", "e": "Trading EXP +16%"},
+  {"n": "Magical Soil", "s": "3× Lightstone of Flora: Harvest + Iridescent Lightstone", "e": "Farming EXP +16%"},
+  {"n": "Chasing the Sunset", "s": "3× Lightstone of Flora: Uncharted + Iridescent Lightstone", "e": "Sailing EXP +16%"},
+  {"n": "Master Negotiator", "s": "3× Lightstone of Flora: Haggler + Iridescent Lightstone", "e": "Barter EXP +16%"},
+  {"n": "Four-leaf Clover", "s": "3× Lightstone of Flora: Forest", "e": "Gathering Mastery +8"},
+  {"n": "Reflexes", "s": "3× Lightstone of Flora: Patience", "e": "Fishing Mastery +8"},
+  {"n": "First Shot of Dawn", "s": "3× Lightstone of Flora: Track", "e": "Hunting Mastery +8"},
+  {"n": "Feast of Flavors", "s": "3× Lightstone of Flora: Stir", "e": "Cooking Mastery +8"},
+  {"n": "New Reagent", "s": "3× Lightstone of Flora: Malleable", "e": "Alchemy Mastery +8"},
+  {"n": "Humming in the Workshop", "s": "3× Lightstone of Flora: Deft", "e": "Processing Mastery +8"},
+  {"n": "Rising Trainer", "s": "3× Lightstone of Flora: Steed", "e": "Training Mastery +8"},
+  {"n": "Sailor's Muscle", "s": "3× Lightstone of Flora: Blue", "e": "Sailing Mastery +8"},
+  {"n": "Spirit's Echo", "s": "4× Lightstone of Flora: Forest", "e": "Gathering Mastery +15"},
+  {"n": "Dancing Fish", "s": "4× Lightstone of Flora: Patience", "e": "Fishing Mastery +15"},
+  {"n": "Closed Snare", "s": "4× Lightstone of Flora: Track", "e": "Hunting Mastery +15"},
+  {"n": "Best Cooking-ever", "s": "4× Lightstone of Flora: Stir", "e": "Cooking Mastery +15"},
+  {"n": "Dreamer", "s": "4× Lightstone of Flora: Malleable", "e": "Alchemy Mastery +15"},
+  {"n": "Deep Footprints", "s": "4× Lightstone of Flora: Deft", "e": "Processing Mastery +15"},
+  {"n": "Golden Mane", "s": "4× Lightstone of Flora: Steed", "e": "Training Mastery +15"},
+  {"n": "Rusty Anchor", "s": "4× Lightstone of Flora: Blue", "e": "Sailing Mastery +15"},
+  {"n": "Nature-lover", "s": "3× Lightstone of Flora: Forest + Iridescent Lightstone", "e": "Gathering Mastery +30"},
+  {"n": "Fisher's Secrets", "s": "3× Lightstone of Flora: Patience + Iridescent Lightstone", "e": "Fishing Mastery +30"},
+  {"n": "Legendary Marksman", "s": "3× Lightstone of Flora: Track + Iridescent Lightstone", "e": "Hunting Mastery +30"},
+  {"n": "Imperial Chef", "s": "3× Lightstone of Flora: Stir + Iridescent Lightstone", "e": "Cooking Mastery +30"},
+  {"n": "Imperial Alchemist", "s": "3× Lightstone of Flora: Malleable + Iridescent Lightstone", "e": "Alchemy Mastery +30"},
+  {"n": "Multi-purpose", "s": "3× Lightstone of Flora: Deft + Iridescent Lightstone", "e": "Processing Mastery +30"},
+  {"n": "Grand Prix Glory", "s": "3× Lightstone of Flora: Steed + Iridescent Lightstone", "e": "Training Mastery +30"},
+  {"n": "The Great Tide", "s": "3× Lightstone of Flora: Blue + Iridescent Lightstone", "e": "Sailing Mastery +30"},
+  {"n": "Scurrying Weasel", "s": "2× Lightstone of Flora: Plains + Lightstone of Flora: Forest + Iridescent Lightstone", "e": "Gathering Item Drop Rate +5 · Gathering EXP +10% · Gathering Mastery +20 · Gathering +1"},
+  {"n": "Yawning Hedgehog", "s": "Lightstone of Flora: Plains + Lightstone of Flora: Forest + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Gathering Item Drop Rate +10% · Gathering EXP +10% · Gathering Mastery +20 · Gathering +1"},
+  {"n": "Nibbles", "s": "2× Lightstone of Flora: Bite + Lightstone of Flora: Patience + Iridescent Lightstone", "e": "Auto-fishing Time -15% · Fishing EXP +10% · Fishing Mastery +20 · Fishing +1"},
+  {"n": "Whaling", "s": "Lightstone of Flora: Bite + Lightstone of Flora: Patience + Lightstone of Flora: Paradise + Iridescent Lightstone", "e": "Chance to Catch High-Quality Fish +6% · Fishing EXP +10% · Fishing Mastery +20 · Fishing +1"},
+  {"n": "Sharp-eyed Seagull", "s": "Lightstone of Flora: Bite + Lightstone of Flora: Patience + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Chance to Catch Rare Fish +5% · Fishing EXP +10% · Fishing Mastery +20 · Fishing +1"},
+  {"n": "Crouching Predator", "s": "3× Lightstone of Flora: Trap + Lightstone of Flora: Track", "e": "Hunting EXP +7% · Hunting Mastery +15"},
+  {"n": "Blink of an Eye", "s": "Lightstone of Flora: Trap + 2× Lightstone of Flora: Track + Iridescent Lightstone", "e": "Matchlock Reload Speed +10% · Hunting EXP +10% · Hunting Mastery +20"},
+  {"n": "Fundamentals of Cooking", "s": "Lightstone of Flora: Secret + 2× Lightstone of Flora: Stir + Iridescent Lightstone", "e": "Cooking Time -2 sec · Cooking EXP +10% · Cooking Mastery +20"},
+  {"n": "A Fragment of a Star, a Spoonful of the Moon", "s": "Lightstone of Flora: Time + 2× Lightstone of Flora: Malleable + Iridescent Lightstone", "e": "Alchemy Time -2 sec · Alchemy EXP +10% · Alchemy Mastery +20"},
+  {"n": "Clang! Clang!", "s": "Lightstone of Flora: Tool + 2× Lightstone of Flora: Deft + Iridescent Lightstone", "e": "Processing Success Rate +20% · Processing EXP +10% · Processing Mastery +20"},
+  {"n": "Gone with the Wind", "s": "2× Lightstone of Flora: Gallop + 2× Lightstone of Flora: Steed", "e": "Mount EXP +5% · Training EXP +5% · Training Mastery +10"},
+  {"n": "Into the Sunset", "s": "2× Lightstone of Flora: Gallop + Lightstone of Flora: Steed + Iridescent Lightstone", "e": "Mount EXP +15% · Training EXP +10% · Training Mastery +20"},
+  {"n": "Horses Over Flowers", "s": "Lightstone of Flora: Gallop + 2× Lightstone of Flora: Steed + Iridescent Lightstone", "e": "Mount EXP +25%"},
+  {"n": "Ocean's Embrace", "s": "Lightstone of Flora: Uncharted + Lightstone of Flora: Haggler + Lightstone of Flora: Blue + Iridescent Lightstone", "e": "Mermaid's Wish III · Sailing EXP +10% · Barter EXP +10% · Sailing Mastery +45"},
+  {"n": "Choice & Focus: Gathering", "s": "2× Lightstone of Flora: Plains + Lightstone of Wind: Mind + Iridescent Lightstone", "e": "Gathering Mastery -500 · Gathering EXP +35%"},
+  {"n": "Choice & Focus: Fishing", "s": "2× Lightstone of Flora: Bite + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Fishing Mastery -500 · Fishing EXP +35%"},
+  {"n": "Choice & Focus: Hunting", "s": "2× Lightstone of Flora: Trap + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Hunting Mastery -500 · Hunting EXP +35%"},
+  {"n": "Choice & Focus: Cooking", "s": "2× Lightstone of Flora: Secret + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Cooking Mastery -500 · Cooking EXP +35%"},
+  {"n": "Choice & Focus: Alchemy", "s": "2× Lightstone of Flora: Time + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Alchemy Mastery -500 · Alchemy EXP +35%"},
+  {"n": "Choice & Focus: Processing", "s": "2× Lightstone of Flora: Tool + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Processing Mastery -500 · Processing EXP +35%"},
+  {"n": "Choice & Focus: Training", "s": "2× Lightstone of Flora: Gallop + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Training Mastery -500 · Training EXP +35%"},
+  {"n": "Choice & Focus: Sailing", "s": "2× Lightstone of Flora: Uncharted + Lightstone of Flora: Wildlife + Iridescent Lightstone", "e": "Sailing Mastery -500 · Sailing EXP +35%"}
 ];
 
 const LS_FIRE = { Rage:'All AP +2 → +4', Marked:'All Accuracy +4 → +8', Predation:'Monster AP +3 → +5', Blight:'Human / Adventurer AP +4 → +6',
@@ -1891,8 +2049,10 @@ for (const k in LS_FIRE) LS_INFO['Fire: ' + k] = { t:'Fire', e: LS_FIRE[k] };
 for (const k in LS_EARTH) LS_INFO['Earth: ' + k] = { t:'Earth', e: LS_EARTH[k] };
 for (const k in LS_WIND) LS_INFO['Wind: ' + k] = { t:'Wind', e: LS_WIND[k] };
 for (const k in LS_FLORA_SKILL) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_SKILL[k] + ' EXP stone — 3× same stone → +5%, 4× same → +8%' };
-LS_INFO['Flora: Wildlife'] = { t:'Flora', e:'Life EXP stone — 3× Flora: Wildlife + Iridescent = Delotia (Life EXP +17%)' };
-LS_INFO['Flora: Paradise'] = { t:'Flora', e:'Life Skill Mastery stone — 3× Flora: Paradise + Iridescent = Hand of Manos (+30 mastery)' };
+const LS_FLORA_MASTERY = { Forest:'Gathering', Patience:'Fishing', Track:'Hunting', Stir:'Cooking', Malleable:'Alchemy', Deft:'Processing', Steed:'Training', Blue:'Sailing' };
+for (const k in LS_FLORA_MASTERY) LS_INFO['Flora: ' + k] = { t:'Flora', e: LS_FLORA_MASTERY[k] + ' Mastery +5 stone' };
+LS_INFO['Flora: Wildlife'] = { t:'Flora', e:'Life EXP +3% stone' };
+LS_INFO['Flora: Paradise'] = { t:'Flora', e:'Life Skill Mastery +5 stone' };
 LS_INFO['Flora: single-skill'] = { t:'Flora', e:'Any 3× the same Flora life-skill stone → +5% EXP for that skill (4× same → +8%, e.g. Best Stance fishing, Big Catch)' };
 LS_INFO['Iridescent'] = { t:'Iridescent', e:'No stats of its own — the wildcard 4th stone of The Wild / Fortress / Boulder / Delotia style combos' };
 
@@ -1949,7 +2109,7 @@ function renderKCombos(){
 }
 // 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
 const WIKI_SUBJECTS = [
-  { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: '20 meta combinations · searchable' },
+  { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: KB_COMBOS.length + ' combinations · combat + life skill' },
   { id: 'pve', icon: '⚔️', name: 'PvE Infinite combos', sub: '6 classes · AI rotations · %/s' },
   // (the 🔮 Artifacts & Lightstones subject page was removed from the wiki on user request)
 ];
@@ -1980,6 +2140,7 @@ function showKPage(page){
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
   kDetailFrom = 'combos';
+  { const h = document.querySelector('#kdetail .kfoot-hint'); if (h) h.textContent = 'each lightstone with its own base → amplified effect'; }
   const parts = kStoneParts(c.s);
   const total = parts.reduce((s, p) => s + p.q, 0);
   const hasIrid = parts.some(p => kStoneKey(p.n) === 'Iridescent');
@@ -2047,6 +2208,7 @@ function showKPveDetail(i){
     body.scrollTop = 0;
   }
   kDetailFrom = 'pve';
+  { const h = document.querySelector('#kdetail .kfoot-hint'); if (h) h.textContent = 'each step = key combo → skill'; }
   showKPage('detail');
 }
 function openKnowledge(){
@@ -2070,6 +2232,7 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
   const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('wiki'));
+  document.querySelectorAll('.kbackfoot').forEach(b => b.addEventListener('click', () => showKPage('wiki')));
   const dbody = document.getElementById('kdetail-body');
   if (dbody) dbody.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('.pmore') : null; if (!b) return; const v = b.closest('.pvar'); if (!v) return; v.classList.toggle('open'); b.textContent = v.classList.contains('open') ? '▴ show fewer steps' : b.dataset.more; });
   renderWikiTiles(); renderKCombos(); renderPveList();
