@@ -83,6 +83,34 @@ shows the older number. Then click **⚙ → ⟳ Update**: the overlay downloads
 sha256, restarts itself and comes back on the offered version. Run it again whenever you want to
 re-test (or after publishing a new release).
 
+## 🔌 Twitch chat (Link Twitch)
+
+The overlay can join your Twitch chat, answer viewer commands and take mod-only overlay commands.
+
+1. Go to **https://dev.twitch.tv/console/apps** → **Register Your Application**.
+   Name anything (`BDO Self Compagnon`), **OAuth Redirect URL** = `http://localhost:17563/twitch` (exactly),
+   Category = anything, Client Type = **Public**. Save and copy the **Client ID** (no client secret is needed).
+2. In the overlay: **⚙ → 🔌 Twitch** → paste the Client ID → press **🔗 Link Twitch**.
+   Your browser opens Twitch's consent page; approve it — the tab says "✓ Twitch linked" and the overlay
+   status turns **🟢 yourlogin · #channel**. (Login uses OAuth Authorization Code + PKCE with a loopback
+   listener on port 17563 — nothing else listens there.)
+3. **channel** box = whose chat the overlay reads. Leave it blank for your own channel.
+
+| Chat command | Who | What it does |
+|---|---|---|
+| `!price <item>` | everyone | live Central Market price + stock of an item (`!price steel`) |
+| `!recipe <item>` | everyone | materials + station of a recipe (`!recipe steel`) |
+| `!loot` | everyone | summary of the current ⛏ grind session (silver, /h, time, drops) |
+| `!mod theme dark\|light\|sweetina` | mods / broadcaster | repaint the overlay |
+| `!mod panel` · `!mod wheel` | mods / broadcaster | switch between the panel and the radial wheel |
+| `!mod pin [on\|off]` | mods / broadcaster | always-on-top toggle |
+| `!mod opacity 25-100` | mods / broadcaster | window opacity |
+| `!mod lock` · `!mod unlock` | mods / broadcaster | click-through mode |
+| `!mod help` | mods / broadcaster | the command list |
+
+Token & client id are kept in `%APPDATA%\bdo-crafting-overlay\twitch.json`. **⛓ Unlink** forgets them;
+chat also reconnects on its own at the next launch while a token is stored.
+
 ## Radial wheel (compact mode)
 
 The overlay starts as a **202×202 px radial menu** instead of the full panel — a small ⚒ hub over

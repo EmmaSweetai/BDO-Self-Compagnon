@@ -13,6 +13,7 @@ let importResult = { ok: false, canceled: true };
 let updateResult = { ok: false, error: 'no-python', version: '2.1.0' };
 let reloadCount = 0;
 let lastMode = null;
+let twConnectArg = null, twLastChannel = null, twAnswer = null, twDiscCount = 0;
 let hiddenCount = 0;
 let quitCount = 0;
 const keysDefault = {
@@ -56,6 +57,15 @@ app.whenReady().then(async () => {
     return { ok: true, keys: { ...keysState } };
   });
   ipcMain.handle('keys:reset', () => { keysState = { ...keysDefault }; return { ok: true, keys: { ...keysState } }; });
+  ipcMain.handle('twitch:state', () => ({ state: 'off', login: '', channel: '', clientId: 'abc123clientid0001', userCode: '', url: '', error: '', hasToken: false }));
+  ipcMain.handle('twitch:connect', (_e, cid) => {
+    twConnectArg = cid;
+    if (!/^[a-z0-9]{10,40}$/i.test(String(cid || ''))) return { ok: false, error: 'Paste the Client ID from dev.twitch.tv (about 30 characters)' };
+    return { ok: true, url: 'https://id.twitch.tv/oauth2/authorize?client_id=' + cid };
+  });
+  ipcMain.handle('twitch:disconnect', () => { twDiscCount++; return { state: 'off', login: '', channel: '', clientId: 'abc123clientid0001', error: '' }; });
+  ipcMain.handle('twitch:channel', (_e, ch) => { twLastChannel = ch; return { state: 'off', login: '', channel: String(ch || '').toLowerCase(), clientId: 'abc123clientid0001', error: '' }; });
+  ipcMain.on('twitch:answer', (_e, p) => { twAnswer = p; });
   ipcMain.handle('overlay:getState', () => ({ locked: false, opacity: 1, pinned: true, version: '2.1.0' }));
   ipcMain.on('overlay:setLocked', () => {});
   ipcMain.on('overlay:setOpacity', (_e, v) => { lastOpacity = v; });
@@ -351,7 +361,7 @@ app.whenReady().then(async () => {
 
   // ── 📚 Knowledge section in the ⚙ popover ──
   const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), label: !!document.querySelector('#settings .set-sub') && [...document.querySelectorAll('#settings .set-sub')].some(s => /knowledge/i.test(s.textContent)) }; })()`);
-  ok('cogwheel popover has a 📚 Knowledge section (10 collapsible topics)', kb.label && kb.n === 10 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
+  ok('cogwheel popover has a 📚 Knowledge section (11 collapsible topics)', kb.label && kb.n === 11 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
   ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, themes, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'themes', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
   ok('knowledge entries carry real content', kb.bullets >= 20, 'bullets=' + kb.bullets);
   await js(`document.querySelector('#setbtn').click()`);
@@ -664,6 +674,56 @@ app.whenReady().then(async () => {
   await sleep(120);
   ok('clicking a skin button in ⚙ Theme applies it', (await skinVars()).accent === '#a86a00' && /Light Paper/.test(await js(`document.getElementById('toast').textContent`)));
   await js(`applySkin('dark')`);
+  await sleep(80);
+
+  // ── 🔌 Twitch: settings section, Link Twitch (web login), overlay commands ──
+  const twUi = await js(`({ link: !!document.querySelector('#tw-link'), cid: !!document.querySelector('#tw-cid'), chan: !!document.querySelector('#tw-chan'),
+    cmds: (document.querySelector('.tw-cmds') || {}).textContent || '', state: document.getElementById('tw-state').textContent, btn: document.getElementById('tw-link').textContent,
+    hint: document.getElementById('tw-hint').textContent })`);
+  ok('⚙ has a 🔌 Twitch section with Client ID box, Link button, channel box and command list',
+    twUi.link && twUi.cid && twUi.chan && /!price/.test(twUi.cmds) && /!recipe/.test(twUi.cmds) && /!loot/.test(twUi.cmds) && /!mod theme/.test(twUi.cmds) && /localhost:17563\/twitch/.test(twUi.hint),
+    JSON.stringify({ link: twUi.link, cid: twUi.cid, chan: twUi.chan, cmds: twUi.cmds.slice(0, 60) }));
+  ok('Twitch starts unlinked: ⚪ not linked + 🔗 Link Twitch button', /not linked/.test(twUi.state) && /Link Twitch/.test(twUi.btn), twUi.state + ' | ' + twUi.btn);
+  await js(`document.getElementById('tw-cid').value = ''; document.getElementById('tw-link').click()`);
+  await sleep(120);
+  ok('Link with no Client ID → asks for the Client ID instead of calling Twitch',
+    /Client ID/.test(await js(`document.getElementById('toast').textContent`)) && twConnectArg === null, 'arg=' + JSON.stringify(twConnectArg));
+  await js(`document.getElementById('tw-cid').value = 'abc123clientid0001'; document.getElementById('tw-link').click()`);
+  await sleep(200);
+  ok('Link Twitch uses the web-login flow (browser opened, pending state shown)',
+    twConnectArg === 'abc123clientid0001' && (await js(`document.getElementById('toast').textContent`)).includes('Browser opened'));
+  await js(`renderTwitch({ state: 'pending', login: '', channel: '', clientId: 'abc123clientid0001', url: 'https://id.twitch.tv/oauth2/authorize?x=1' })`);
+  ok('pending login shows ⏳ status and flips the button to ⛓ Unlink',
+    /finish in your browser/.test(await js(`document.getElementById('tw-state').textContent`)) && (await js(`document.getElementById('tw-link').textContent`)).includes('Unlink'));
+  await js(`renderTwitch({ state: 'connected', login: 'sweetina', channel: 'sweetina', clientId: 'abc123clientid0001' })`);
+  ok('connected shows 🟢 login · #channel', (await js(`document.getElementById('tw-state').textContent`)) === '🟢 sweetina · #sweetina');
+  await js(`document.getElementById('tw-link').click()`);
+  await sleep(150);
+  ok('clicking ⛓ Unlink disconnects Twitch', twDiscCount === 1 && /not linked/.test(await js(`document.getElementById('tw-state').textContent`)));
+  await js(`(() => { const c = document.getElementById('tw-chan'); c.value = 'StreamerCH'; c.dispatchEvent(new Event('change')); })()`);
+  await sleep(150);
+  ok('typing a channel in ⚙ Twitch sends it to the main process', twLastChannel === 'StreamerCH', 'ch=' + twLastChannel);
+  // mod-only !mod commands arrive from the main process as overlay:cmd
+  win.webContents.send('overlay:cmd', { type: 'theme', value: 'light' });
+  await sleep(150);
+  ok('!mod theme light applies the Light Paper skin', (await skinVars()).accent === '#a86a00');
+  win.webContents.send('overlay:cmd', { type: 'opacity', value: 50 });
+  await sleep(150);
+  ok('!mod opacity 50 sets the window opacity to 0.5', lastOpacity === 0.5, 'op=' + lastOpacity);
+  win.webContents.send('overlay:cmd', { type: 'mode', value: 'compact' });
+  await sleep(150);
+  ok('!mod wheel switches the overlay to the radial wheel', (await js(`document.body.dataset.mode`)) === 'compact' && lastMode === 'compact', 'mode=' + lastMode);
+  win.webContents.send('overlay:cmd', { type: 'mode', value: 'panel' });
+  await sleep(120);
+  win.webContents.send('overlay:cmd', { type: 'lock', value: true });
+  await sleep(150);
+  ok('!mod lock forces click-through (locked)', (await js(`locked`)) === true);
+  await js(`toggleLock(false)`);
+  win.webContents.send('twitch:ask', { id: 4242, cmd: 'loot', arg: '' });
+  await sleep(200);
+  ok('!loot makes the renderer answer with the grind session summary',
+    twAnswer && twAnswer.id === 4242 && /No grind session|silver/.test(String(twAnswer.text || '')), JSON.stringify(twAnswer));
+  await js(`applySkin('dark'); setOpacity(1);`);
   await sleep(80);
 
   // ── ✕ hides to the tray, Esc ×2 quits for real ───────────────

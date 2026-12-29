@@ -475,6 +475,16 @@
   .set-sub{margin:8px 0 4px; font-size:10px; font-weight:700; color:var(--accent-hi); letter-spacing:.4px; text-transform:uppercase; border-top:1px solid rgba(var(--accent-rgb),.2); padding-top:7px}
   /* 🎨 theme picker — one button per entry in SKINS[] */
   .skinpick{display:flex; flex-direction:column; gap:4px; margin-bottom:2px}
+  /* 🔌 Twitch settings section */
+  .tw-row{display:flex; gap:4px; align-items:center; margin-bottom:4px}
+  .tw-inp{flex:1; min-width:0; padding:5px 7px; font-size:10.5px; background:var(--card); color:var(--txt);
+          border:1px solid var(--line); border-radius:6px; outline:none; user-select:text}
+  .tw-inp:focus{border-color:var(--accent)}
+  .tw-state{font-size:10px; color:var(--muted); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .tw-link{flex:0 0 auto}
+  .tw-link.on{background:rgba(var(--accent-rgb),.2); border-color:var(--accent); color:var(--accent-hi)}
+  .tw-cmds{margin-top:4px; font-size:9.6px; line-height:1.55; color:var(--muted)}
+  .tw-cmds code{color:var(--txt2); word-break:break-all}
   .skinbtn{display:flex; align-items:center; gap:7px; width:100%; font-family:inherit; font-size:10.4px; font-weight:700;
     color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.12); border-radius:7px;
     padding:4px 7px; cursor:pointer; text-align:left; transition:.14s}
@@ -789,6 +799,24 @@
       <button id="impbtn" class="set-mini" title="Load tracker, ★ favourites and ✎ edited materials from a JSON file">⬆ Import data</button>
     </div>
     <div class="set-hint">moves your data to another PC: tracker · ★ favourites · ✎ edits</div>
+    <div class="set-sub">🔌 Twitch</div>
+    <div class="tw-row">
+      <input id="tw-cid" class="tw-inp" type="text" placeholder="Twitch Client ID" spellcheck="false" autocomplete="off"
+             title="Client ID of your app at dev.twitch.tv/console/apps">
+    </div>
+    <div class="tw-row">
+      <button id="tw-link" class="set-mini tw-link" title="Open Twitch in your browser and link this overlay to your account">🔗 Link Twitch</button>
+      <span id="tw-state" class="tw-state">⚪ not linked</span>
+    </div>
+    <div class="tw-row">
+      <input id="tw-chan" class="tw-inp" type="text" placeholder="channel to read (blank = your channel)" spellcheck="false" autocomplete="off"
+             title="Twitch channel whose chat the overlay reads — default is your own channel">
+    </div>
+    <div class="set-hint" id="tw-hint">dev.twitch.tv → Register Your Application · Redirect URL <code>http://localhost:17563/twitch</code></div>
+    <div class="tw-cmds">
+      chat: <code>!price &lt;item&gt;</code> · <code>!recipe &lt;item&gt;</code> · <code>!loot</code><br>
+      mods: <code>!mod theme light</code> · <code>panel</code> · <code>wheel</code> · <code>pin</code> · <code>opacity 80</code> · <code>lock</code> · <code>unlock</code>
+    </div>
     <div class="set-sub">🎨 Theme</div>
     <div id="skinpick" class="skinpick"></div>
     <div class="set-hint">skins repaint the whole overlay · remembered on this PC</div>
@@ -892,6 +920,19 @@
             <li>Combos need <b>3 or 4</b> matching lightstones; a 3-stone combo stays active while the 4th slot feeds another combo.</li>
           </ul>
           <button class="klink" id="kwiki250">Artifacts &amp; Lightstones wiki ↗</button>
+        </div>
+      </details>
+      <details>
+        <summary>🔌 Twitch chat</summary>
+        <div class="kbody">
+          <ul>
+            <li><b>Link Twitch</b> (⚙ → 🔌 Twitch): paste the <b>Client ID</b> of your app from <code>dev.twitch.tv/console/apps</code>, then press <b>🔗 Link Twitch</b>. The browser opens Twitch's consent page; approve it and the overlay joins your chat.</li>
+            <li>Register the Twitch app as type <b>Public</b> with the Redirect URL <code>http://localhost:17563/twitch</code> exactly. No client secret is needed — the login uses OAuth PKCE.</li>
+            <li>The <b>channel</b> box is whose chat is read; blank = your own channel (the account you linked).</li>
+            <li>Viewer commands: <code>!price &lt;item&gt;</code> (live Central Market price) · <code>!recipe &lt;item&gt;</code> (materials) · <code>!loot</code> (current ⛏ grind session).</li>
+            <li>Mods / broadcaster only: <code>!mod theme dark|light|sweetina</code> · <code>!mod panel</code> · <code>!mod wheel</code> · <code>!mod pin [on|off]</code> · <code>!mod opacity 25-100</code> · <code>!mod lock</code> · <code>!mod unlock</code> · <code>!mod help</code>.</li>
+            <li>The token lives in <code>%APPDATA%\bdo-crafting-overlay\twitch.json</code>. <b>⛓ Unlink</b> forgets it; the chat reconnects by itself on the next launch.</li>
+          </ul>
         </div>
       </details>
       <details>
@@ -1294,6 +1335,86 @@ function renderSkinPick(){
     <span>${esc(s.name)}</span>${s.id === cur ? '<span class="skinon">✓ active</span>' : ''}</button>`).join('');
 }
 
+/* ── 🔌 Twitch chat: settings section, overlay commands, !loot answer ── */
+let TWST = { state: 'off' };
+function twStatusLine(t){
+  switch ((t || {}).state) {
+    case 'connected': return '🟢 ' + (t.login || 'twitch') + ' · #' + (t.channel || t.login || '');
+    case 'pending': return '⏳ finish in your browser…';
+    case 'connecting': return '… joining chat';
+    case 'error': return '⚠ ' + (t.error || 'error');
+    default: return (t && t.error) ? ('⚠ ' + t.error) : '⚪ not linked';
+  }
+}
+function renderTwitch(t){
+  TWST = t || { state: 'off' };
+  const inp = document.getElementById('tw-cid');
+  if (inp && t && t.clientId && document.activeElement !== inp) inp.value = t.clientId;
+  const ch = document.getElementById('tw-chan');
+  if (ch && t && typeof t.channel === 'string' && document.activeElement !== ch) ch.value = (t.channel && t.channel !== t.login) ? t.channel : '';
+  const st = document.getElementById('tw-state'); if (st) st.textContent = twStatusLine(TWST);
+  const btn = document.getElementById('tw-link');
+  if (btn){
+    const on = ['connected', 'connecting', 'pending'].includes(TWST.state);
+    btn.textContent = on ? '⛓ Unlink' : '🔗 Link Twitch';
+    btn.classList.toggle('on', on);
+  }
+  const hint = document.getElementById('tw-hint');
+  if (hint) hint.innerHTML = TWST.state === 'pending'
+    ? 'approve the access in the Twitch page that just opened, then come back'
+    : 'dev.twitch.tv → Register Your Application · Redirect URL <code>http://localhost:17563/twitch</code>';
+}
+function twLootAnswer(){
+  const items = (typeof GR !== 'undefined' && GR && Array.isArray(GR.items)) ? GR.items.filter(i => (+i.qty || 0) > 0) : [];
+  if (!items.length && !GR.t0) return 'No grind session is running right now.';
+  const ms = grElapsed(), h = ms / 3600000, total = grTotal();
+  const bits = ['⛏ ' + (GR.spot || 'Grind session') + (grRunning() ? '' : ' (paused)'), fmtShort(total) + ' silver'];
+  const rate = h > 0.0002 ? total / h : 0;
+  if (rate) bits.push(fmtShort(rate) + '/h');
+  if (ms) bits.push(fmtTime(ms));
+  if (items.length) bits.push(items.reduce((s, i) => s + (+i.qty || 0), 0) + ' drops');
+  return bits.join(' · ');
+}
+function wireTwitch(){
+  const btn = document.getElementById('tw-link');
+  if (btn) btn.addEventListener('click', async () => {
+    if (['connected', 'connecting', 'pending'].includes(TWST.state)) {
+      const s = await window.overlay.twitchDisconnect().catch(() => null);
+      renderTwitch(s || { state: 'off' }); toast('⛓ Twitch unlinked'); return;
+    }
+    const cidEl = document.getElementById('tw-cid');
+    const cid = (cidEl ? cidEl.value : '').trim();
+    if (!cid) { toast('Paste your Twitch Client ID first'); if (cidEl) cidEl.focus(); return; }
+    const r = await window.overlay.twitchConnect(cid).catch(e => ({ ok: false, error: String((e && e.message) || e) }));
+    if (!r || !r.ok) {
+      const m = (r && r.error) || 'could not start the login';
+      const st = document.getElementById('tw-state'); if (st) st.textContent = '⚠ ' + m;
+      toast('Twitch: ' + m); return;
+    }
+    toast('🔗 Browser opened — approve the access for Twitch');
+  });
+  const chEl = document.getElementById('tw-chan');
+  if (chEl) chEl.addEventListener('change', async () => {
+    const s = await window.overlay.twitchSetChannel(chEl.value).catch(() => null);
+    if (s) renderTwitch(s);
+  });
+  if (window.overlay.onTwitchStatus) window.overlay.onTwitchStatus(renderTwitch);
+  if (window.overlay.onOverlayCmd) window.overlay.onOverlayCmd(c => {
+    if (!c) return;
+    if (c.type === 'theme') { const s = applySkin(c.value); toast('🎨 ' + s.name); }
+    else if (c.type === 'mode') { applyModeUI(c.value); window.overlay.setMode(c.value); }
+    else if (c.type === 'pin') { applyPinnedUI(!!c.value); window.overlay.setPinned(!!c.value); }
+    else if (c.type === 'opacity') { setOpacity((+c.value || 100) / 100); }
+    else if (c.type === 'lock') { toggleLock(!!c.value); }
+  });
+  if (window.overlay.onTwitchAsk) window.overlay.onTwitchAsk(p => {
+    if (!p) return;
+    const text = p.cmd === 'loot' ? twLootAnswer() : '';
+    if (window.overlay.twitchAnswer) window.overlay.twitchAnswer({ id: p.id, text });
+  });
+  if (window.overlay.twitchState) window.overlay.twitchState().then(renderTwitch).catch(() => {});
+}
+
 /* ── recipe material overrides (✎ manual edits) ───────────────── */
 // recipeId -> [{ n, q, id? }] — replaces the BDOCodex materials for that recipe
 let edits = {};
@@ -1571,6 +1692,7 @@ async function boot(){
   if (window.overlay.onUpdateStatus) window.overlay.onUpdateStatus(m => {
     const h = $('#upd-hint'); if (h) h.textContent = m;
   });
+  wireTwitch();
   document.addEventListener('mousedown', (e) => {
     const t = e.target instanceof Element ? e.target : null;
     if (!t || (!t.closest('#settings') && !t.closest('#setbtn'))){

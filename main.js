@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, globalShortcut, screen, shell, dialog, Tray
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const http = require('http');
 const { spawn, execFile, spawnSync } = require('child_process');
 
 let win = null;
@@ -663,9 +664,11 @@ app.disableHardwareAcceleration();
 
 app.whenReady().then(() => {
   loadSettings();
+  twLoad();
   createWindow();
   registerHotkeys();
   createTray();
+  if (TW.token && TW.login) twChatConnect();   // auto-rejoin chat when a Twitch account is already linked
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
@@ -790,6 +793,92 @@ async function twPollLoop(a) {
     if (/expired|invalid/i.test(String((r.json && r.json.message) || ''))) break;
   }
   if (twAuth === a) { twAuth = null; twPush({ state: 'off', userCode: '', error: 'code expired — press Connect again' }); }
+}
+
+// ── "Link Twitch" = web login (Authorization Code + PKCE, public client, no secret) ──
+// Opens the Twitch consent page in the default browser; Twitch redirects to the loopback
+// listener below (register this exact URL as the app's Redirect URL in dev.twitch.tv).
+const TW_REDIRECT_PORT = 17563;
+const TW_REDIRECT_URI = `http://localhost:${TW_REDIRECT_PORT}/twitch`;
+let twWeb = null;   // { server, state, verifier, timer }
+
+function twB64url(buf) { return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function twCloseWebAuth() {
+  if (!twWeb) return;
+  try { clearTimeout(twWeb.timer); twWeb.server.close(); } catch {}
+  twWeb = null;
+}
+function twResultPage(res, title, msg) {
+  const html = `<!doctype html><meta charset="utf-8"><title>BDO Self Compagnon — Twitch</title>
+<body style="font-family:Segoe UI,system-ui,sans-serif;background:#10151f;color:#e9e4d6;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+<div style="text-align:center;max-width:420px"><div style="font-size:44px">${title.includes('✓') ? '🔗' : '⚠️'}</div>
+<h2 style="color:#e8b02e;margin:10px 0">${title}</h2><p style="color:#c3cddd">${msg}</p>
+<p style="color:#8d9ab0;font-size:12px">You can close this tab and go back to the overlay.</p></div>`;
+  try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', Connection: 'close' }); res.end(html); } catch {}
+}
+async function twStartWebAuth(clientId) {
+  clientId = String(clientId || TW.clientId || '').trim();
+  if (!/^[a-z0-9]{10,40}$/i.test(clientId)) return { ok: false, error: 'Paste the Client ID from dev.twitch.tv (about 30 characters)' };
+  TW.clientId = clientId; twSave();
+  twCloseWebAuth(); twAuth = null;
+  const state = twB64url(crypto.randomBytes(16));
+  const verifier = twB64url(crypto.randomBytes(32));
+  const challenge = twB64url(crypto.createHash('sha256').update(verifier).digest());
+  const authUrl = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
+    client_id: clientId, redirect_uri: TW_REDIRECT_URI, response_type: 'code', scope: TW_SCOPES,
+    state, code_challenge: challenge, code_challenge_method: 'S256',
+  }).toString();
+  const pending = { server: null, state, verifier, timer: null, used: false };
+  const server = http.createServer(async (req, res) => {
+    let u; try { u = new URL(req.url, 'http://localhost'); } catch { try { res.writeHead(400); res.end(); } catch {} return; }
+    if (u.pathname !== '/twitch') { try { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not the callback'); } catch {} return; }
+    if (pending.used) return;
+    pending.used = true;
+    const err = u.searchParams.get('error');
+    const code = u.searchParams.get('code');
+    const st = u.searchParams.get('state');
+    if (err || !code || st !== pending.state) {
+      twResultPage(res, '⚠️ Twitch login not completed', err === 'access_denied' ? 'You declined access. Press Link Twitch again.' : 'The login response was not valid. Press Link Twitch again.');
+      twCloseWebAuth();
+      twPush({ state: 'off', userCode: '', url: '', error: err === 'access_denied' ? 'login cancelled' : 'login failed — try again' });
+      return;
+    }
+    let r;
+    try {
+      r = await twPost('https://id.twitch.tv/oauth2/token', { client_id: TW.clientId, code,
+        grant_type: 'authorization_code', redirect_uri: TW_REDIRECT_URI, code_verifier: pending.verifier });
+    } catch (e) {
+      twResultPage(res, '⚠️ Twitch unreachable', 'Could not reach Twitch to finish the login.');
+      twCloseWebAuth(); twPush({ state: 'error', error: 'Twitch unreachable' });
+      return;
+    }
+    if (!r.ok || !r.json.access_token) {
+      const m = (r.json && r.json.message) || ('token exchange failed (' + r.status + ')');
+      twResultPage(res, '⚠️ Twitch login failed', String(m));
+      twCloseWebAuth(); twPush({ state: 'error', error: String(m).slice(0, 120) });
+      return;
+    }
+    TW.token = r.json.access_token; TW.refresh = r.json.refresh_token || '';
+    TW.expiresAt = Date.now() + (r.json.expires_in || 0) * 1000;
+    twSave();
+    twResultPage(res, '✓ Twitch linked', 'The overlay is now joined to your chat.');
+    twCloseWebAuth();
+    twPush({ state: 'connecting', userCode: '', url: '', error: '' });
+    await twIdentify();
+  });
+  try {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(TW_REDIRECT_PORT, '127.0.0.1', resolve); });
+  } catch (e) {
+    return { ok: false, error: 'port ' + TW_REDIRECT_PORT + ' is in use — close the other overlay window and retry' };
+  }
+  pending.server = server;
+  pending.timer = setTimeout(() => {
+    if (twWeb === pending) { twCloseWebAuth(); twPush({ state: 'off', error: 'login timed out — press Link Twitch again' }); }
+  }, 5 * 60 * 1000);
+  twWeb = pending;
+  try { if (!process.env.BDO_TWITCH_NO_BROWSER) shell.openExternal(authUrl); } catch { /* no browser → the URL is still shown below */ }
+  twPush({ state: 'pending', userCode: '', url: authUrl, error: '' });
+  return { ok: true, url: authUrl };
 }
 async function twIdentify() {
   try {
@@ -945,9 +1034,9 @@ async function twOnChat(msg) {
 }
 
 ipcMain.handle('twitch:state', () => twPayload());
-ipcMain.handle('twitch:connect', async (_e, clientId) => twStartAuth(clientId));
+ipcMain.handle('twitch:connect', async (_e, clientId) => twStartWebAuth(clientId));
 ipcMain.handle('twitch:disconnect', () => {
-  twAuth = null; twChatClose();
+  twAuth = null; twCloseWebAuth(); twChatClose();
   TW.token = ''; TW.refresh = ''; TW.login = ''; TW.userId = ''; TW.expiresAt = 0; twSave();
   twPush({ state: 'off', userCode: '', url: '', error: '' });
   return twPayload();
