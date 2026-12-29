@@ -187,7 +187,7 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
     (name, avg %/s, total %, duration, the full key-combo line and the step table `key combo → skill → time · %/s`,
     long rotations folded behind `＋ N more steps`). Data lives in `data/pvecombos.json` — rebuilt from the reference
     pages in `C:/Users/peter/sites` with `python build_pvecombos.py` (reads their `DATA` blobs + index cards).
-  Every wiki page (Lightstone Effects, PvE Infinite combos, both detail pages) shows a solid gold **`← Back to the wiki menu`** button **in the header, on top** (left of the page title) that returns to the wiki main menu (the subject tiles); **✕ close** returns to the recipes. The page title ellipsizes so the button never gets clipped.
+  Every wiki page (Lightstone Effects, PvE Infinite combos, both detail pages) shows a solid gold **`Back`** button (tooltip *Back to the wiki main menu*) **in the header, on top** (left of the page title) that returns to the wiki main menu (the subject tiles); **✕ close** returns to the recipes. The page title ellipsizes so the button never gets clipped.
   (The 🔮 Artifacts & Lightstones subject page was removed on request.)
 - **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
   running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when

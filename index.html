@@ -1000,7 +1000,7 @@
        ✨ Lightstone Effects (searchable, click a combo for its stones) -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <button id="kback" class="kpage-back" title="Back to the wiki main menu">← Back to the wiki menu</button>
+      <button id="kback" class="kpage-back" title="Back to the wiki main menu">Back</button>
       <span id="kview-title">📖 Wiki</span>
       <button id="kview-close" class="set-mini" title="Close the wiki">✕ close</button>
     </div>
@@ -2172,7 +2172,7 @@ function showKPage(page){
   const back = document.getElementById('kback');
   if (back){
     back.classList.toggle('on', page !== 'wiki');
-    back.textContent = '← Back to the wiki menu';
+    back.textContent = 'Back';
     back.title = 'Back to the wiki main menu';
   }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
