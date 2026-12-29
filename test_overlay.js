@@ -359,18 +359,28 @@ app.whenReady().then(async () => {
   await sleep(80);
   ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on') && !document.querySelector('#setbtn').classList.contains('on')`));
 
-  // ── 📚 Knowledge view — the radial wheel's 📚 Learn segment: ✨ Lightstone combinations + search ──
-  const kb0 = await js(`(() => ({ inSettings: !!document.querySelector('#settings #kview'), kview: !!document.getElementById('kview'), learn: !!document.querySelector('#wheel .whl[data-act="knowledge"]'),
-    details: document.querySelectorAll('#kview details').length, kbase: !!document.getElementById('kbase'), search: !!document.getElementById('ksearch'), rows: document.querySelectorAll('#kcombos .krow').length,
-    head: (document.querySelector('.kview-head span') || {}).textContent || '', count: (document.getElementById('kcount') || {}).textContent || '', data: (typeof KB_COMBOS !== 'undefined') ? KB_COMBOS.length : -1 }))()`);
-  ok('📚 Knowledge lives on the radial wheel\'s 📚 Learn segment (not in ⚙ Settings), old topics cleared, starts with ✨ Lightstone combinations',
-    kb0.kview && kb0.learn && !kb0.inSettings && kb0.details === 0 && !kb0.kbase && /combos/i.test(kb0.head) && /lightstones/i.test(kb0.head), JSON.stringify(kb0));
-  ok('20 lightstone combinations render from KB_COMBOS with a count line', kb0.rows === 20 && kb0.data === 20 && kb0.search && /^20 lightstone combinations$/.test(kb0.count), JSON.stringify({ rows: kb0.rows, data: kb0.data, count: kb0.count }));
+  // ── 📚 Knowledge → 📖 Wiki view: the radial wheel's 📖 Wiki segment opens a hub of square subject tiles ──
+  const kb0 = await js(`(() => ({ inSettings: !!document.querySelector('#settings #kview'), kview: !!document.getElementById('kview'), wikiSeg: !!document.querySelector('#wheel .whl[data-act="knowledge"]'),
+    segLabel: (document.querySelector('#wheel .whl[data-act="knowledge"] b') || {}).textContent || '', segIco: (document.querySelector('#wheel .whl[data-act="knowledge"] span') || {}).textContent || '',
+    hub: !!document.getElementById('kpage-wiki'), tiles: document.querySelectorAll('#wtiles .wtile').length, subjects: (typeof WIKI_SUBJECTS !== 'undefined') ? WIKI_SUBJECTS.length : -1,
+    rows: document.querySelectorAll('#kcombos .krow').length, data: (typeof KB_COMBOS !== 'undefined') ? KB_COMBOS.length : -1 }))()`);
+  ok('wheel segment renamed 📖 Wiki (was Learn) and the view is a hub of square subject tiles',
+    kb0.kview && kb0.wikiSeg && !kb0.inSettings && kb0.segLabel === 'Wiki' && kb0.segIco === '📖' && kb0.hub && kb0.tiles === kb0.subjects && kb0.tiles >= 2, JSON.stringify(kb0));
+  ok('20 lightstone combinations render from KB_COMBOS with a count line', kb0.rows === 20 && kb0.data === 20 && /^20 lightstone combinations$/.test(await js(`document.getElementById('kcount').textContent`)), 'rows=' + kb0.rows);
   lastMode = null;
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="knowledge"]').click()`);
   await sleep(350);
-  ok('📚 Learn segment opens the panel on the knowledge view (search box focused)',
-    (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && (await js(`document.getElementById('kview').classList.contains('on')`)) && (await js(`document.activeElement === document.getElementById('ksearch')`)), 'mode=' + lastMode);
+  ok('📖 Wiki segment opens the panel on the wiki hub (not a search box)',
+    (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && (await js(`document.getElementById('kview').classList.contains('on') && document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on')`)), 'mode=' + lastMode);
+  const tiles = await js(`({ n: document.querySelectorAll('#wtiles .wtile').length, sq: [...document.querySelectorAll('#wtiles .wtile')].every(t => { const r = t.getBoundingClientRect(); return r.width > 60 && Math.abs(r.width - r.height) <= 2; }),
+    icons: [...document.querySelectorAll('#wtiles .wtile .wtile-ico')].map(x => x.textContent).join(''), names: [...document.querySelectorAll('#wtiles .wtile b')].map(x => x.textContent).join('|'),
+    title: document.getElementById('kview-title').textContent, back: getComputedStyle(document.getElementById('kback-wiki')).display })`);
+  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone combos and 🔮 Artifacts & Lightstones',
+    tiles.n === 2 && tiles.sq && tiles.icons === '✨🔮' && /Lightstone combos/.test(tiles.names) && /Artifacts & Lightstones/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  ok('clicking the Lightstone combos tile opens that page (search focused, ← wiki shown)',
+    await js(`document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kpage-wiki').classList.contains('on') && document.activeElement === document.getElementById('ksearch') && document.getElementById('kback-wiki').classList.contains('on') && /Lightstone combos/.test(document.getElementById('kview-title').textContent)`));
   const kq = async (v) => { await js(`(() => { const i = document.getElementById('ksearch'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); return js(`({ rows: document.querySelectorAll('#kcombos .krow').length, count: document.getElementById('kcount').textContent, text: document.getElementById('kcombos').textContent, marks: document.querySelectorAll('#kcombos mark').length, clear: getComputedStyle(document.getElementById('kclear')).display, empty: !!document.querySelector('#kcombos .kempty') })`); };
   const kQ1 = await kq('the wild');
   ok('search "the wild" narrows to the 4 The Wild combos, highlights the match and updates the count',
@@ -404,32 +414,37 @@ app.whenReady().then(async () => {
   await sleep(150);
   const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
   ok('a 4-slot combo lists its 3 lightstones with qty (2× Predation + Ground + Strike) and says it needs all 4 matching stones',
-    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /4 slots — needs all 4 matching stones/.test(kd2.sub) && /Down attack dmg \+1% → \+1.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
+    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /4 slots — needs all 4 matching stones/.test(kd2.sub) && /Down attack dmg \+1% → \+1\.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1\.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
   await js(`document.getElementById('kback').click()`);
   await sleep(120);
-  // 🔮 artifacts & lightstones — merged into the SAME page, below the combinations
-  const ka = await js(`({ combosOn: document.getElementById('kpage-combos').classList.contains('on'), detailOn: document.getElementById('kdetail').classList.contains('on'),
-    tabsLeft: document.querySelectorAll('#kview .ktab').length, artPageLeft: !!document.getElementById('kpage-artifacts'),
-    combosVisible: document.querySelectorAll('#kcombos .krow').length === KB_COMBOS.length, cards: document.querySelectorAll('#kmain .kart-card').length,
-    lsis: document.querySelectorAll('#kls-groups .kls-row').length, groups: [...document.querySelectorAll('#kls-groups .kls-grp')].map(x => x.textContent).join('|'),
-    txt: document.getElementById('kmain').textContent, title: document.getElementById('kview-title').textContent,
-    scroller: (() => { const m = document.getElementById('kmain'); return { scrolls: m.scrollHeight > m.clientHeight + 20, overflowX: m.scrollWidth <= m.clientWidth + 1 }; })() })`);
-  ok('Combinations and Artifacts & Lightstones are ONE merged page (no tabs, no second page)',
-    ka.combosOn && !ka.detailOn && ka.tabsLeft === 0 && !ka.artPageLeft && ka.combosVisible, JSON.stringify({ tabsLeft: ka.tabsLeft, artPageLeft: ka.artPageLeft, combosVisible: ka.combosVisible }));
-  ok('the merged page scrolls: 6 artifact cards + every lightstone grouped by type sit under the combinations list',
-    ka.cards === 6 && ka.lsis >= 40 && /Fire/.test(ka.groups) && /Earth/.test(ka.groups) && /Wind/.test(ka.groups) && /Flora/.test(ka.groups) && /Iridescent/.test(ka.groups)
+  // ← wiki → back to the tile hub, then the 🔮 Artifacts & Lightstones subject page
+  await js(`document.getElementById('kback-wiki').click()`);
+  await sleep(150);
+  ok('← wiki returns from a subject page to the tile hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on')`));
+  await js(`document.querySelector('#wtiles .wtile[data-subject="artifacts"]').click()`);
+  await sleep(220);
+  const ka = await js(`({ on: document.getElementById('kpage-artifacts').classList.contains('on'), hubOff: !document.getElementById('kpage-wiki').classList.contains('on'), title: document.getElementById('kview-title').textContent,
+    cards: document.querySelectorAll('#kartscroll .kart-card').length, lsis: document.querySelectorAll('#kls-groups .kls-row').length, groups: [...document.querySelectorAll('#kls-groups .kls-grp')].map(x => x.textContent).join('|'),
+    txt: document.getElementById('kartscroll').textContent, scroller: (() => { const a = document.getElementById('kartscroll'); return { scrolls: a.scrollHeight > a.clientHeight + 20, overflowX: a.scrollWidth <= a.clientWidth + 1 }; })() })`);
+  ok('🔮 Artifacts & Lightstones page: system rules, 6 artifact cards, every lightstone grouped by type, scrolls without overflow',
+    ka.on && ka.hubOff && /Artifacts & Lightstones/.test(ka.title) && ka.cards === 6 && ka.lsis >= 40
+    && /Fire/.test(ka.groups) && /Earth/.test(ka.groups) && /Wind/.test(ka.groups) && /Flora/.test(ka.groups) && /Iridescent/.test(ka.groups)
     && /2 lightstone slots each = 4 slots/.test(ka.txt) && /Kabua/.test(ka.txt) && /Dehkia/.test(ka.txt) && /Amplified Lightstone/.test(ka.txt) && /Monster AP \+3 → \+5/.test(ka.txt)
     && ka.scroller.scrolls && ka.scroller.overflowX,
     JSON.stringify({ cards: ka.cards, lsis: ka.lsis, groups: ka.groups, scroller: ka.scroller }));
   await js(`document.getElementById('kwiki250').click()`);
   await sleep(80);
-  ok('artifacts section links to the official wiki (wikiNo=250)', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
-  await js(`document.querySelector('#kcombos .krow') && document.getElementById('kwiki246').click()`);
+  ok('artifacts page links to the official wiki (wikiNo=250)', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
+  await js(`document.getElementById('kback-wiki').click()`);
+  await sleep(150);
+  await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
+  await sleep(220);
+  await js(`document.getElementById('kwiki246').click()`);
   await sleep(80);
-  ok('combination list links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
+  ok('combination list links to the official wiki page (wikiNo=246)', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
   await js(`document.getElementById('kview-close').click()`);
   await sleep(80);
-  ok('knowledge ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
+  ok('wiki ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
   await js(`switchTab('recipes')`);
 
   // ── pin (always on top) ──
@@ -682,7 +697,7 @@ app.whenReady().then(async () => {
 
   // ── radial wheel (compact mode) ──
   const whlInit = await js(`(() => { const w = document.querySelector('#wheel'); return { segs: w.querySelectorAll('.whl').length, hub: !!document.querySelector('#whl-hub'), mode: document.body.dataset.mode }; })()`);
-  ok('radial wheel has 4 segments (Craft / Learn / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
+  ok('radial wheel has 4 segments (Craft / Wiki / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
 
   await js(`(() => { const h = document.querySelector('#whl-hub'); h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, screenX: 500, screenY: 500 })); window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 500, screenY: 500 })); })()`);
   ok('clicking the hub opens the ring', await js(`document.querySelector('#wheel').classList.contains('open')`));
@@ -694,7 +709,7 @@ app.whenReady().then(async () => {
   ok('wheel hub icon is bigger (≥70px) and centred in the window', hubGeo.w >= 70 && hubGeo.w === hubGeo.h && Math.abs(hubGeo.cx - hubGeo.iw / 2) <= 2 && Math.abs(hubGeo.cy - hubGeo.ih / 2) <= 2, JSON.stringify(hubGeo));
 
   const whlActs = await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`);
-  ok('Wheel carries exactly Craft / Learn / Config / Pin (Grind slot removed)', whlActs === 'craft,knowledge,settings,pin', 'acts=' + whlActs);
+  ok('Wheel carries exactly Craft / Wiki / Config / Pin (Grind slot removed)', whlActs === 'craft,knowledge,settings,pin', 'acts=' + whlActs);
   ok('⛏ Grind is hidden for now: no tab, no wheel slot', await js(`!document.querySelector('.tab[data-tab="grind"]') && !document.querySelector('#wheel .whl[data-act="grind"]') && !document.querySelector('#grind').classList.contains('on')`));
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);

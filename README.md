@@ -124,7 +124,7 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
-| 📚 Learn | Opens the **✨ Lightstone combinations** knowledge view with search (✕ close returns to the recipes) |
+| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone combos · 🔮 Artifacts & Lightstones) |
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
@@ -167,16 +167,16 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   inside the game.
 - **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
-- **📚 Knowledge** — opens as a full-panel view from the radial wheel's **📚 Learn** segment: **one merged, scrollable page**.
-  - Top: the 20 meta **Lightstone combinations** with a **search box** that filters and highlights by combination name,
-    lightstone or effect (e.g. `the wild`, `Predation`, `+AP`) and a live `N / 20 combinations` count. **Click any
-    combination** to open its page of lightstones — each stone with quantity, type and its own base → amplified stat
-    (e.g. *The Wild* → 3× Lightstone of Fire: Predation — Monster AP +3 → +5 · Iridescent — wildcard 4th stone).
-  - Below it (same page, just scroll): **🔮 Artifacts & Lightstones** — the system rules (2 artifacts · 2 slots each =
-    4 slots, 3- vs 4-stone combos, amplified stones, Purified/Dalishain), the 6 artifact cards (Kabua's, Dehkia's
-    DR/Evasion, Heralding, Margahan's, basics) and every lightstone grouped by type (Fire / Earth / Wind / Flora /
-    Iridescent) with base → amplified values. Footer: wiki buttons for combinations (`wikiNo=246`) and artifacts (`wikiNo=250`).
-  **✕ close** (or opening a tab) returns to the recipes.
+- **📖 Wiki** (formerly Knowledge) — opens as a full-panel view from the radial wheel's **📖 Wiki** segment: a hub of
+  **square subject tiles**, one per subject.
+  - **✨ Lightstone combos** — the 20 meta **Lightstone combinations** with a **search box** that filters and highlights
+    by combination name, lightstone or effect (e.g. `the wild`, `Predation`, `+AP`) and a live `N / 20 combinations` count.
+    **Click any combination** to open its page of lightstones — each stone with quantity, type and its own base → amplified
+    stat (e.g. *The Wild* → 3× Lightstone of Fire: Predation — Monster AP +3 → +5 · Iridescent — wildcard 4th stone).
+  - **🔮 Artifacts & Lightstones** — the system rules (2 artifacts · 2 slots each = 4 slots, 3- vs 4-stone combos, amplified
+    stones, Purified/Dalishain), the 6 artifact cards (Kabua's, Dehkia's DR/Evasion, Heralding, Margahan's, basics) and every
+    lightstone grouped by type (Fire / Earth / Wind / Flora / Iridescent) with base → amplified values.
+  `← wiki` returns to the tiles; **✕ close** (or opening a tab) returns to the recipes.
 - **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
   running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when
   an `update.json` — `{ "version": "2.2.0", "zip": "BDO-Crafting-Overlay-portable.zip" }` — sits

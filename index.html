@@ -527,7 +527,18 @@
   .kcount{font-size:9.2px; color:var(--muted); letter-spacing:.3px; margin:0 0 5px 2px}
   .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   #kcombos{display:flex; flex-direction:column; gap:3px}
-  .kart-h-top{margin-top:12px; padding-top:8px; border-top:1px solid rgba(var(--fg-rgb),.09)}
+  .kartscroll{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
+  /* 📖 wiki hub — square subject tiles */
+  .wtiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; align-content:start; padding:2px 2px 8px}
+  .wtile{aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 7px; overflow:hidden; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:1px solid rgba(var(--fg-rgb),.1); border-radius:10px; cursor:pointer; text-align:center; transition:background .12s, border-color .12s, transform .12s}
+  .wtile:hover{background:rgba(var(--accent-rgb),.13); border-color:rgba(var(--accent-rgb),.5); transform:translateY(-1px)}
+  .wtile-ico{font-size:26px; line-height:1}
+  .wtile b{font-size:10px; font-weight:800; color:var(--accent-hi); line-height:1.2; overflow-wrap:anywhere}
+  .wtile em{font-style:normal; font-size:8px; color:var(--muted); line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  #kview-title{flex:1; min-width:0}
+  #kview-close{flex:0 0 auto}
+  .kpage-back{display:none; font-size:9.4px; flex:0 0 auto}
+  .kpage-back.on{display:inline-block}
   .krow mark{background:rgba(var(--accent-rgb),.35); color:var(--hi-ink); border-radius:2px; padding:0 1px}
   .kempty{padding:10px 4px; font-size:10px; color:var(--muted)}
   .kview-foot{display:flex; justify-content:flex-end; padding-top:5px}
@@ -863,16 +874,23 @@
     <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
 
   </div>
-  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (📚 Learn): ONE merged page — ✨ Lightstone
-       combinations (searchable, click a combo for its stones) then 🔮 Artifacts & Lightstones below -->
+  <!-- 📖 WIKI VIEW — opened from the radial wheel's 📖 Wiki segment: a hub of square subject tiles;
+       ✨ Lightstone combos (searchable, click a combo for its stones) and 🔮 Artifacts & Lightstones -->
   <div id="kview" class="kview">
     <div class="kview-head">
-      <span id="kview-title">✨ Combos · 🔮 Artifacts &amp; Lightstones</span>
-      <button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button>
+      <button id="kback-wiki" class="klink kpage-back" title="Back to the wiki subjects">← wiki</button>
+      <span id="kview-title">📖 Wiki</span>
+      <button id="kview-close" class="set-mini" title="Close the wiki">✕ close</button>
     </div>
 
-    <!-- merged page: search + combinations, then artifacts & lightstones -->
-    <div id="kpage-combos" class="kpage on">
+    <!-- hub: one square tile per subject -->
+    <div id="kpage-wiki" class="kpage on">
+      <div id="wtiles" class="wtiles"></div>
+      <div class="kview-foot"><span class="kfoot-hint">pick a subject</span></div>
+    </div>
+
+    <!-- subject · ✨ lightstone combinations -->
+    <div id="kpage-combos" class="kpage">
       <div class="ksearchwrap">
         <span class="ksearchico">🔍</span>
         <input id="ksearch" class="ksearch" type="text" placeholder="Search a combination, lightstone or effect — e.g. The Wild, Predation, +AP" spellcheck="false" autocomplete="off">
@@ -881,7 +899,16 @@
       <div id="kcount" class="kcount"></div>
       <div id="kmain" class="kmain">
         <div id="kcombos"></div>
-        <div class="kart-h kart-h-top" id="kart-top">🔮 Artifacts &amp; Lightstones</div>
+      </div>
+      <div class="kview-foot">
+        <span class="kfoot-hint">click a combination to see its lightstones</span>
+        <button class="klink" id="kwiki246">Wiki ↗</button>
+      </div>
+    </div>
+
+    <!-- subject · 🔮 artifacts & lightstones -->
+    <div id="kpage-artifacts" class="kpage">
+      <div id="kartscroll" class="kartscroll">
       <div class="kart-h">⚙️ How the system works</div>
       <ul class="kart-ul">
         <li><b>2 artifacts</b> equipped — <b>2 lightstone slots each = 4 slots</b>. Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
@@ -901,9 +928,8 @@
       <div id="kls-groups"></div>
       </div>
       <div class="kview-foot">
-        <span class="kfoot-hint">click a combination to see its lightstones</span>
-        <button class="klink" id="kwiki246">Combos wiki ↗</button>
-        <button class="klink" id="kwiki250">Artifacts wiki ↗</button>
+        <span class="kfoot-hint">amplified stone = same combo, bigger numbers</span>
+        <button class="klink" id="kwiki250">Wiki ↗</button>
       </div>
     </div>
 
@@ -943,7 +969,7 @@
 <div id="wheel">
   <div class="whl-halo"></div>
   <button class="whl" data-act="craft" style="--a:270deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="knowledge" style="--a:0deg" title="Knowledge — ✨ Lightstone combinations, searchable"><span>📚</span><b>Learn</b></button>
+  <button class="whl" data-act="knowledge" style="--a:0deg" title="Wiki — lightstone combos, artifacts &amp; lightstones"><span>📖</span><b>Wiki</b></button>
   <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
   <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
@@ -1825,12 +1851,25 @@ function renderKStoneGroups(){
     return `<div class="kls-grp">${label}</div>${rows}`;
   }).join('');
 }
+// 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
+const WIKI_SUBJECTS = [
+  { id: 'combos', icon: '✨', name: 'Lightstone combos', sub: '20 meta combinations · searchable' },
+  { id: 'artifacts', icon: '🔮', name: 'Artifacts & Lightstones', sub: 'system · artifacts · all 45 lightstones' },
+];
+function renderWikiTiles(){
+  const box = document.getElementById('wtiles'); if (!box) return;
+  box.innerHTML = WIKI_SUBJECTS.map(s => `<button class="wtile" data-subject="${kEsc(s.id)}" title="${kEsc(s.name)} — ${kEsc(s.sub)}"><span class="wtile-ico">${s.icon}</span><b>${kEsc(s.name)}</b><em>${kEsc(s.sub)}</em></button>`).join('');
+  box.querySelectorAll('.wtile').forEach(b => b.addEventListener('click', () => showKPage(b.dataset.subject)));
+}
 function showKPage(page){
-  // one merged page (combinations + artifacts & lightstones) + the combination detail view
-  const map = { combos: 'kpage-combos', detail: 'kdetail' };
+  // wiki hub → subject pages (combos, artifacts) → combination detail
+  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', artifacts: 'kpage-artifacts', detail: 'kdetail' };
+  if (!map[page]) page = 'wiki';
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  const titles = { combos: '✨ Combos · 🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
-  const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page] || titles.combos;
+  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone combos', artifacts: '🔮 Artifacts & Lightstones', detail: '✨ Combination details' };
+  const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page];
+  const back = document.getElementById('kback-wiki'); if (back) back.classList.toggle('on', page === 'combos' || page === 'artifacts');
+  if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
 }
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
@@ -1859,9 +1898,9 @@ function openKnowledge(){
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
-  renderKCombos(); renderKStoneGroups(); showKPage('combos');
+  renderWikiTiles(); renderKCombos(); renderKStoneGroups(); showKPage('wiki');
   const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
-  if (inp) setTimeout(() => inp.focus(), 60);
+  const ar = document.getElementById('kartscroll'); if (ar) ar.scrollTop = 0;
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
 (function wireKnowledge(){
@@ -1871,7 +1910,8 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
   const combos = document.getElementById('kcombos');
   if (combos) combos.addEventListener('click', (e) => { const r = e.target.closest ? e.target.closest('.krow[data-i]') : null; if (r) showKDetail(+r.dataset.i); });
   const back = document.getElementById('kback'); if (back) back.addEventListener('click', () => showKPage('combos'));
-  renderKCombos(); renderKStoneGroups();
+  const bwiki = document.getElementById('kback-wiki'); if (bwiki) bwiki.addEventListener('click', () => showKPage('wiki'));
+  renderWikiTiles(); renderKCombos(); renderKStoneGroups();
 })();
 
 function wheelAction(act){
