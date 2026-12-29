@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BDO Self Compagnon</title>
+<style>
+  :root{
+    --gold:#e8b02e; --gold-soft:rgba(232,176,46,.18);
+    --bg:rgba(12,16,25,.93); --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.08); --txt:#e9e4d6; --muted:#8d9ab0;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%; background:transparent; overflow:hidden;
+    font-family:"Segoe UI", Inter, system-ui, sans-serif; color:var(--txt);
+    user-select:none; -webkit-font-smoothing:antialiased;}
+  #app{
+    height:100%; display:flex; flex-direction:column;
+    background:linear-gradient(180deg, rgba(14,19,30,.95) 0%, rgba(9,12,19,.97) 100%);
+    border:1px solid rgba(232,176,46,.5); border-radius:14px; overflow:hidden;
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 18px 40px rgba(0,0,0,.55);
+  }
+  /* ── header ─────────────────────────────────────────────── */
+  header{
+    -webkit-app-region:drag; display:flex; align-items:center; gap:7px;
+    padding:6px 10px; border-bottom:1px solid rgba(232,176,46,.22);
+    background:linear-gradient(90deg, rgba(232,176,46,.13), rgba(232,176,46,0) 70%);
+    cursor:grab;
+  }
+  header .mark{color:var(--gold); font-size:12px; filter:drop-shadow(0 0 6px rgba(232,176,46,.6))}
+  header h1{font-size:10.4px; letter-spacing:.85px; font-weight:700; color:var(--gold); white-space:nowrap}
+  header h1 small{display:block; font-size:8.5px; letter-spacing:.8px; color:var(--muted); font-weight:500; margin-top:0}
+  header .spacer{flex:1}
+  .iconbtn{
+    -webkit-app-region:no-drag; width:23px; height:23px; border-radius:7px; cursor:pointer;
+    border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.05);
+    color:#c9d2e2; font-size:12px; display:grid; place-items:center; transition:.15s;
+  }
+  .iconbtn:hover{background:var(--gold-soft); border-color:rgba(232,176,46,.6); color:var(--gold)}
+  .iconbtn.on{background:rgba(232,176,46,.22); border-color:rgba(232,176,46,.7); color:var(--gold)}
+  .iconbtn.off{opacity:.4; filter:grayscale(1)}
+  .iconbtn.close:hover{background:rgba(232,74,74,.28); border-color:rgba(232,74,74,.7); color:#ff8f8f}
+
+  /* ── tabs ───────────────────────────────────────────────── */
+  .tabs{display:flex; gap:5px; padding:7px 10px 0}
+  .tab{
+    flex:1; padding:5px 8px; border-radius:9px 9px 0 0; cursor:pointer; border:1px solid transparent;
+    border-bottom:none; font-size:11.3px; font-weight:600; letter-spacing:.3px; color:var(--muted);
+    background:rgba(255,255,255,.03); display:flex; align-items:center; justify-content:center; gap:6px; transition:.15s;
+  }
+  .tab:hover{color:#d8deea}
+  .tab.active{color:var(--gold); background:linear-gradient(180deg, rgba(232,176,46,.16), rgba(232,176,46,.03));
+    border-color:rgba(232,176,46,.35); box-shadow:inset 0 1px 0 rgba(232,176,46,.35)}
+  .tab .count{
+    font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px;
+    background:rgba(255,255,255,.09); color:#dfe6f2;
+  }
+  .tab.active .count{background:rgba(232,176,46,.3); color:#ffe39b}
+  .tab .count:empty{display:none}
+
+  /* ── search ─────────────────────────────────────────────── */
+  .searchwrap{padding:7px 10px 5px; display:flex; gap:8px; align-items:center}
+  .searchbox{
+    flex:1; position:relative; display:flex; align-items:center;
+  }
+  .searchbox .glass{position:absolute; left:10px; font-size:12px; color:#7c8aa3; pointer-events:none}
+  input#q{
+    width:100%; padding:7px 30px 7px 28px; border-radius:9px; font-size:12.3px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(232,176,46,.28);
+    color:#f3f5f9; outline:none; transition:.15s; font-family:inherit;
+  }
+  input#q::placeholder{color:#6f7d93}
+  input#q:focus{border-color:var(--gold); background:rgba(232,176,46,.07);
+    box-shadow:0 0 0 3px rgba(232,176,46,.12)}
+  .clearbtn{position:absolute; right:8px; border:none; background:none; color:#7c8aa3; cursor:pointer;
+    font-size:14px; display:none; padding:2px 5px; border-radius:6px}
+  .clearbtn:hover{color:#fff; background:rgba(255,255,255,.08)}
+  input#q:not(:placeholder-shown) + .clearbtn{display:block}
+  .clearbtn{position:absolute}
+
+  /* ── chips ──────────────────────────────────────────────── */
+  .chips{display:flex; gap:5px; padding:0 10px 6px; overflow-x:auto; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto; padding:3.5px 9px; border-radius:999px; cursor:pointer; font-size:10.8px; font-weight:600;
+    letter-spacing:.2px; color:#a9b4c6; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+    transition:.15s; white-space:nowrap;
+  }
+  .chip:hover{color:#e6e9f1; border-color:rgba(232,176,46,.45)}
+  .chip.active{background:linear-gradient(135deg,#f0bd45,#d09a1f); color:#1c1503; border-color:#f0bd45;
+    box-shadow:0 2px 10px rgba(232,176,46,.3)}
+  .chip .count{margin-left:2px; font-size:8.6px; font-weight:700; background:rgba(232,176,46,.16); color:#f1cd7a; border-radius:7px; padding:0 4px}
+  .chip .count:empty{display:none}
+  .chip.active .count{background:rgba(28,21,3,.16); color:#1c1503}
+
+  /* ── list ───────────────────────────────────────────────── */
+  .list{flex:1; overflow-y:auto; padding:2px 10px 10px; scrollbar-width:thin;
+    scrollbar-color:rgba(232,176,46,.35) transparent}
+  .list::-webkit-scrollbar{width:7px}
+  .list::-webkit-scrollbar-thumb{background:rgba(232,176,46,.35); border-radius:4px}
+  .list::-webkit-scrollbar-track{background:transparent}
+
+  .meta{display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); padding:1px 2px 5px}
+  .meta b{color:#cfd7e5; font-weight:600}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:9px;
+    padding:7px 9px; margin-bottom:6px; transition:.16s; position:relative;
+  }
+  .card:hover{border-color:rgba(232,176,46,.55); background:rgba(232,176,46,.055);
+    box-shadow:0 4px 16px rgba(0,0,0,.3)}
+  .card .top{display:flex; align-items:center; gap:6px}
+  .card .namewrap{flex:1; display:flex; align-items:center; gap:4px; min-width:0}
+  .card .namewrap .name{flex:0 1 auto; min-width:0}
+  .card .name{font-size:12.4px; font-weight:600; color:#f7ecd2; line-height:1.2; flex:1; user-select:text; cursor:text;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .badge{font-size:8.8px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+    padding:1.5px 5.5px; border-radius:999px; white-space:nowrap; border:1px solid transparent}
+  .badge.lv{background:rgba(124,196,255,.12); color:#9dc9f0; border-color:rgba(124,196,255,.25)}
+  .badge.xp{background:rgba(255,255,255,.06); color:#a8b3c5; border-color:rgba(255,255,255,.1)}
+
+  .mats{margin-top:4px; display:flex; flex-direction:column; gap:2px}
+  .mat{display:flex; align-items:center; gap:6px; font-size:11.8px; color:#c6cfdd; user-select:text}
+  .mat .qty{min-width:22px; text-align:right; color:var(--gold); font-weight:700; font-variant-numeric:tabular-nums}
+  .mat .dot{width:3px; height:3px; border-radius:50%; background:rgba(232,176,46,.55); flex:0 0 auto}
+  .mat .mname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .matrow{display:flex; flex-direction:column}
+  .mplus{
+    margin-left:auto; flex:0 0 auto; height:16px; min-width:18px; padding:0 4px;
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    border-radius:5px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:800; line-height:1;
+    border:1px solid rgba(232,176,46,.4); background:rgba(232,176,46,.10); color:#ecc468;
+    transition:.14s;
+  }
+  .mplus:hover{background:rgba(232,176,46,.28); border-color:var(--gold); color:#fff0c4}
+  .mplus i{font-style:normal; font-size:8.8px; font-weight:700; opacity:.85}
+  .mplus.open{background:rgba(232,176,46,.30); border-color:var(--gold); color:#1c1503}
+  .subwrap{
+    margin:4px 0 2px 7px; padding-left:7px; border-left:1px solid rgba(232,176,46,.3);
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .subtitle{font-size:10px; color:#8d9ab0; letter-spacing:.2px}
+  .subtitle b{color:#d9c48e; font-weight:600}
+  .subrec{
+    background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07);
+    border-radius:7px; padding:5px 7px;
+  }
+  .subhead{display:flex; align-items:center; gap:4px; margin-bottom:3px}
+  .subhead .badge{font-size:8.4px; padding:1.5px 5px}
+  .submake{margin-left:auto; font-size:9.5px; color:#7f8ca1}
+  .submats{display:flex; flex-direction:column; gap:2px}
+  .subrec .mat{font-size:11px}
+  .subrec .mat .qty{min-width:20px}
+  .showall{
+    align-self:flex-start; font-family:inherit; font-size:11px; font-weight:600;
+    color:#d8b055; background:rgba(232,176,46,.06); border:1px dashed rgba(232,176,46,.4);
+    border-radius:7px; padding:4px 9px; cursor:pointer; transition:.14s;
+  }
+  .showall:hover{background:rgba(232,176,46,.16); border-style:solid}
+  .subnote{font-size:10.5px; color:#7f8ca1; padding:2px 2px 0}
+  /* other ways to make the same item */
+  .ways{margin-top:6px}
+  .waysbtn{
+    width:100%; text-align:left; font-family:inherit; font-size:11px; font-weight:700; letter-spacing:.2px;
+    color:#e3bf6f; background:rgba(232,176,46,.08); border:1px solid rgba(232,176,46,.32);
+    border-radius:8px; padding:5px 9px; cursor:pointer; transition:.15s;
+  }
+  .waysbtn:hover{background:rgba(232,176,46,.18); border-color:var(--gold); color:#ffe3a1}
+  .waysbtn.open{background:rgba(232,176,46,.15); color:#ffe3a1}
+  .wayslist{
+    display:flex; flex-direction:column; gap:5px; margin-top:5px;
+    padding-left:7px; border-left:1px solid rgba(232,176,46,.3);
+  }
+  /* "used in" — recipes that consume this item (reverse lookup) */
+  .used{margin-top:2px}
+  .usebtn{
+    flex:0 0 auto; height:18px; min-width:18px; padding:0 4px 0 3px; margin-left:3px;
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    border-radius:5px; cursor:pointer; color:#a9d6ec;
+    border:1px solid rgba(90,170,220,.4); background:rgba(90,170,220,.10); transition:.14s;
+  }
+  .usebtn:hover{background:rgba(90,170,220,.28); border-color:#6bb8e0; color:#e6f6ff}
+  .usebtn.open{background:rgba(90,170,220,.42); border-color:#6bb8e0; color:#0d1a22}
+  .usebtn svg{width:10px; height:10px; display:block}
+  .usebtn .n{font-size:9px; font-weight:800; line-height:1; letter-spacing:.1px}
+  .usedlist{
+    display:flex; flex-direction:column; gap:3px; margin-top:5px;
+    padding-left:7px; border-left:1px solid rgba(90,170,220,.35);
+  }
+  .usedrow{
+    display:flex; align-items:center; gap:5px; font-size:11.5px;
+    padding:3px 6px; border-radius:6px; cursor:pointer; transition:.12s;
+  }
+  .usedrow:hover{background:rgba(90,170,220,.14)}
+  .usedrow .badge{font-size:8.4px; padding:1.5px 5px; flex:0 0 auto}
+  .usedrow .uname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .usedrow .uqty{color:var(--gold); font-weight:700; font-size:10.5px; flex:0 0 auto}
+  .muse{
+    margin-left:3px; flex:0 0 auto; height:16px; min-width:18px; padding:0 4px;
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    border-radius:5px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:800; line-height:1;
+    border:1px solid rgba(90,170,220,.4); background:rgba(90,170,220,.10); color:#a9d6ec;
+    transition:.14s;
+  }
+  .muse svg{width:9px; height:9px; display:block}
+  .muse i{font-style:normal; font-size:9.5px}
+  .muse:hover{background:rgba(90,170,220,.28); border-color:#6bb8e0; color:#e6f6ff}
+  .muse.open{background:rgba(90,170,220,.42); border-color:#6bb8e0; color:#0d1a22}
+  .usewrap{
+    margin:4px 0 2px 7px; padding-left:7px; border-left:1px solid rgba(90,170,220,.35);
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .way{background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); border-radius:8px; padding:5px 7px}
+  .way .submats{gap:2px}
+  .way .mat{font-size:11.5px}
+  .wayfoot{margin-top:4px; display:flex}
+  .trackbtn.small{font-size:10px; padding:3px 8px}
+  /* craft quantity control on each recipe card */
+  .craftrow{display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:6px}
+  .cqlab{font-size:9.3px; font-weight:700; color:#e3bf6f; letter-spacing:.4px; text-transform:uppercase}
+  .cqb{font-family:inherit; font-size:12px; font-weight:700; line-height:1; color:#e8c877; background:rgba(232,176,46,.08); border:1px solid rgba(232,176,46,.35); border-radius:5px; padding:1px 6px; cursor:pointer}
+  .cqb:hover{background:rgba(232,176,46,.22); color:#fff0c4}
+  input.cqi{width:46px; font-family:inherit; font-size:10.5px; font-weight:700; text-align:center; color:#1c1503; background:#f0bd45; border:1px solid #f0bd45; border-radius:5px; padding:1px 3px; outline:none}
+  input.cqi:focus{box-shadow:0 0 0 2px rgba(232,176,46,.35)}
+  input.cqi::-webkit-inner-spin-button, input.cqi::-webkit-outer-spin-button{-webkit-appearance:none; margin:0}
+  .cqp{font-family:inherit; font-size:9.2px; font-weight:700; color:#9fb0c8; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:5px; padding:1.5px 6px; cursor:pointer}
+  .cqp:hover{color:#f1cd7a; border-color:rgba(232,176,46,.5)}
+  .cqp.on{background:rgba(232,176,46,.25); color:#ffe3a1; border-color:rgba(232,176,46,.55)}
+  .cqout{margin-left:auto; font-size:9.4px; color:#9aa7ba; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px}
+  .matrow.scaled .qty{color:#ffe3a1; font-weight:700}
+  .submake.need{color:#e3bf6f; border-color:rgba(232,176,46,.4)}
+
+  .alts{margin-top:4px; font-size:11px; color:#8b98ad; line-height:1.35; user-select:text}
+  .alts .lab{color:#9fb0c8; font-weight:600}
+  .alts .more{color:var(--gold); cursor:pointer; margin-left:4px; font-weight:600}
+  .alts .more:hover{text-decoration:underline}
+
+  .cardfoot{display:flex; align-items:center; gap:7px; margin-top:6px}
+  .trackbtn{
+    border:1px solid rgba(232,176,46,.45); background:rgba(232,176,46,.10); color:#f1cd7a;
+    font-size:11px; font-weight:700; letter-spacing:.2px; padding:4px 9px; border-radius:7px;
+    cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .trackbtn:hover{background:rgba(232,176,46,.25); border-color:var(--gold); color:#fff0c4}
+  .trackbtn.done{background:rgba(110,200,120,.18); border-color:rgba(110,200,120,.5); color:#a7e6b0}
+  .cardfoot .hint{font-size:10px; color:#6c798e; margin-left:auto}
+
+  /* favourite star + external info links */
+  .favbtn{
+    flex:0 0 auto; border:none; background:none; cursor:pointer; padding:0 1px; line-height:1;
+    font-size:14px; color:#5d6a80; transition:.15s;
+  }
+  .favbtn:hover{color:var(--gold); transform:scale(1.12)}
+  .favbtn.on{color:var(--gold); filter:drop-shadow(0 0 5px rgba(232,176,46,.65))}
+  .extlink{
+    flex:0 0 auto; color:#5f6d84; text-decoration:none; font-size:10.5px; line-height:1;
+    padding:1px 3px; border-radius:4px; cursor:pointer; transition:.15s;
+  }
+  /* icon chip version (material rows) */
+  .extlink.ico, .descbtn{
+    width:16px; height:16px; padding:0; margin-left:3px; flex:0 0 auto;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid rgba(255,255,255,.15); border-radius:5px; background:rgba(255,255,255,.04);
+    color:#8fa0b8; cursor:pointer; transition:.14s;
+  }
+  .extlink.ico svg, .descbtn svg{width:9.5px; height:9.5px; display:block}
+  .extlink.ico:hover, .descbtn:hover{color:#f1cd7a; border-color:rgba(232,176,46,.5); background:rgba(232,176,46,.14)}
+  .descbtn.on{color:#1c1503; background:#e8b02e; border-color:#e8b02e}
+  .extlink:hover{color:var(--gold); background:rgba(232,176,46,.16)}
+  .extlink.title{font-size:11px; opacity:.75}
+  .extlink.title:hover{opacity:1}
+
+  .loadmore{
+    width:100%; padding:7px; margin-top:4px; border-radius:9px; cursor:pointer;
+    border:1px dashed rgba(232,176,46,.35); background:rgba(232,176,46,.05); color:#d8b055;
+    font-size:11.5px; font-weight:600; font-family:inherit;
+  }
+  .loadmore:hover{background:rgba(232,176,46,.13); border-style:solid}
+
+  .empty{padding:28px 14px; text-align:center; color:var(--muted); font-size:12px; line-height:1.55}
+  .empty b{color:#d7c08a; display:block; font-size:13px; margin-bottom:5px}
+
+  /* ── tracker ────────────────────────────────────────────── */
+  #tracker{flex:1; display:none; flex-direction:column; overflow:hidden}
+  #tracker.on{display:flex}
+  .trk-head{padding:3px 10px 6px}
+  .trk-progress{height:6px; border-radius:4px; background:rgba(255,255,255,.07); overflow:hidden; margin-top:6px}
+  .trk-progress i{display:block; height:100%; width:0%; border-radius:4px;
+    background:linear-gradient(90deg,#d9a326,#f3d16a); transition:width .35s}
+  .trk-list{flex:1; overflow-y:auto; padding:0 10px 6px; scrollbar-width:thin; scrollbar-color:rgba(232,176,46,.35) transparent}
+  .trk-list::-webkit-scrollbar{width:7px}
+  .trk-list::-webkit-scrollbar-thumb{background:rgba(232,176,46,.35); border-radius:4px}
+  .trk-row{display:flex; align-items:center; gap:8px; padding:6px 9px; margin-bottom:4px;
+    background:var(--card); border:1px solid var(--line); border-radius:8px; transition:.15s}
+  .trk-row:hover{border-color:rgba(232,176,46,.4)}
+  .trk-row.done{opacity:.5}
+  .trk-row.done .trk-name{text-decoration:line-through}
+  .trk-check{width:17px; height:17px; border-radius:5px; border:1.5px solid rgba(232,176,46,.55);
+    background:transparent; cursor:pointer; display:grid; place-items:center; flex:0 0 auto; color:transparent; font-size:11px}
+  .trk-row.done .trk-check{background:var(--gold); border-color:var(--gold); color:#1c1503}
+  .trk-name{flex:1; font-size:12.5px; color:#dbe2ee; user-select:text}
+  .trk-qty{font-size:12.5px; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums}
+  .trk-qtywrap{display:flex; align-items:center; gap:3px}
+  .trk-x{font-size:11px; color:#7f8ca1}
+  input.trk-qty{
+    width:58px; padding:2px 4px; text-align:right; font-family:inherit; font-weight:700; font-size:12.5px;
+    color:var(--gold); background:rgba(232,176,46,.08); border:1px solid rgba(232,176,46,.28);
+    border-radius:6px; outline:none; font-variant-numeric:tabular-nums; -moz-appearance:textfield;
+  }
+  input.trk-qty::-webkit-outer-spin-button, input.trk-qty::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  input.trk-qty:hover{border-color:rgba(232,176,46,.6)}
+  input.trk-qty:focus{border-color:var(--gold); background:rgba(232,176,46,.16); color:#fff0c4;
+    box-shadow:0 0 0 2px rgba(232,176,46,.15)}
+  .trk-del{border:none; background:none; color:#6c798e; cursor:pointer; font-size:14px; padding:0 3px; border-radius:5px}
+  .trk-del:hover{color:#ff8f8f; background:rgba(255,80,80,.1)}
+  /* groups — one per tracked item */
+  .trk-group{
+    margin-bottom:7px; border:1px solid rgba(232,176,46,.22); border-radius:9px; overflow:hidden;
+    background:rgba(232,176,46,.035);
+  }
+  .trk-ghead{
+    display:flex; align-items:center; gap:6px; padding:5px 9px;
+    background:linear-gradient(90deg, rgba(232,176,46,.16), rgba(232,176,46,.03));
+    border-bottom:1px solid rgba(232,176,46,.16);
+  }
+  .trk-gname{font-size:12.2px; font-weight:700; color:#f5dfae; letter-spacing:.2px; flex:1;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .trk-ghead .badge{font-size:9px; padding:2px 6px}
+  .trk-gcount{font-size:10.5px; color:#c9b27a; font-weight:600; font-variant-numeric:tabular-nums}
+  .trk-gdel{border:none; background:none; color:#8a7a55; cursor:pointer; font-size:12px; padding:1px 4px; border-radius:5px}
+  .trk-gdel:hover{color:#ff8f8f; background:rgba(255,80,80,.12)}
+  .trk-group .trk-row{
+    margin:0; border:none; border-bottom:1px solid rgba(255,255,255,.05); border-radius:0;
+    background:transparent; padding:5px 9px 5px 10px;
+  }
+  .trk-group .trk-row:last-child{border-bottom:none}
+  .trk-group .trk-row:hover{background:rgba(232,176,46,.06)}
+  .trk-foot{display:flex; gap:8px; padding:8px 10px; border-top:1px solid var(--line)}
+  .trk-foot button{
+    flex:1; padding:8px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700;
+    border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:#c3cddd; transition:.15s;
+  }
+  .trk-foot button:hover{border-color:rgba(232,176,46,.5); color:#f0d591; background:rgba(232,176,46,.1)}
+  .trk-foot button.danger:hover{border-color:rgba(255,100,100,.55); color:#ffb3b3; background:rgba(255,80,80,.1)}
+
+  /* ── footer ─────────────────────────────────────────────── */
+  footer{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:7px 12px; border-top:1px solid rgba(232,176,46,.18);
+    font-size:10px; color:#6d7a8e; letter-spacing:.2px; background:rgba(0,0,0,.25);
+  }
+  footer kbd{
+    display:inline-block; padding:1px 5px; border-radius:4px; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.12); color:#b9c4d6; font-family:inherit; font-size:9.5px; margin-right:3px;
+  }
+  footer .mode{display:flex; align-items:center; gap:5px; white-space:nowrap}
+  .led{width:6px; height:6px; border-radius:50%; background:#5fd37a; box-shadow:0 0 7px #5fd37a}
+  .led.lock{background:#e8b02e; box-shadow:0 0 7px #e8b02e}
+
+  /* ── recipe material editor (✎) ─────────────────────────── */
+  .editbtn{
+    font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; padding:3px 8px; border-radius:8px;
+    color:#c9d4e6; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); transition:.15s;
+  }
+  .editbtn:hover{color:#ffe3a1; border-color:rgba(232,176,46,.55); background:rgba(232,176,46,.1)}
+  .editedtag{
+    font-size:8.5px; font-weight:700; letter-spacing:.4px; color:#f0bd45; white-space:nowrap;
+    background:rgba(232,176,46,.12); border:1px solid rgba(232,176,46,.4); border-radius:5px; padding:1px 5px;
+  }
+  .card.editing .mats, .way.editing .submats{display:none}
+  .medit{
+    margin:5px 0 2px; padding:7px 8px; border:1px solid rgba(232,176,46,.45); border-radius:9px;
+    background:rgba(232,176,46,.07);
+  }
+  .med-row{display:flex; align-items:center; gap:6px; margin-bottom:4px}
+  .med-row:last-child{margin-bottom:0}
+  .med-name, .med-qty{
+    font-family:inherit; font-size:11.5px; color:#eef2f8; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16); border-radius:7px; padding:4px 7px; outline:none; min-width:0;
+  }
+  .med-name{flex:1}
+  .med-qty{width:52px; text-align:right; font-weight:700; color:var(--gold)}
+  .med-name:focus, .med-qty:focus{border-color:var(--gold); background:rgba(232,176,46,.12)}
+  .med-x{
+    flex:none; width:22px; height:22px; padding:0; border-radius:6px; cursor:pointer; font-family:inherit; font-size:11px;
+    color:#f0a0a0; background:rgba(255,90,90,.1); border:1px solid rgba(255,90,90,.3);
+  }
+  .med-x:hover{background:rgba(255,90,90,.22); color:#ffd0d0}
+  .med-actions{display:flex; align-items:center; gap:6px; margin-top:7px; flex-wrap:wrap}
+  .med-add, .med-cancel{
+    font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; padding:4px 9px; border-radius:8px;
+    color:#d8b055; background:rgba(232,176,46,.07); border:1px dashed rgba(232,176,46,.45);
+  }
+  .med-add:hover{background:rgba(232,176,46,.16); border-style:solid}
+  .med-cancel{color:#c9d4e6; background:rgba(255,255,255,.05); border-style:solid; border-color:rgba(255,255,255,.16); font-weight:600}
+  .med-cancel:hover{background:rgba(255,255,255,.12)}
+  .med-save{
+    font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; padding:4px 12px; border-radius:8px;
+    color:#1c1503; background:linear-gradient(135deg,#f0bd45,#d09a1f); border:1px solid #f0bd45;
+  }
+  .med-save:hover{filter:brightness(1.08)}
+  .med-reset{
+    margin-left:auto; font-family:inherit; font-size:10px; cursor:pointer; padding:4px 8px; border-radius:8px;
+    color:#f0a0a0; background:transparent; border:1px solid rgba(255,90,90,.25);
+  }
+  .med-reset:hover{background:rgba(255,90,90,.12)}
+
+  /* ── toast ──────────────────────────────────────────────── */
+  #toast{
+    position:absolute; left:50%; bottom:56px; transform:translate(-50%, 12px);
+    background:rgba(22,28,40,.97); border:1px solid rgba(232,176,46,.6); color:#f4e3b8;
+    font-size:12px; font-weight:600; padding:8px 16px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:.25s; white-space:nowrap;
+    box-shadow:0 6px 24px rgba(0,0,0,.5); z-index:50;
+  }
+  #toast.show{opacity:1; transform:translate(-50%, 0)}
+  /* ── hover tooltip: item description ───────────────────── */
+  #tip{
+    position:fixed; left:0; top:0; z-index:300; display:none; pointer-events:none;
+    max-width:300px; padding:7px 10px 8px; border-radius:9px;
+    background:rgba(12,16,24,.97); border:1px solid rgba(232,176,46,.5);
+    box-shadow:0 10px 28px rgba(0,0,0,.62); color:#dfe7f2; font-size:11.5px; line-height:1.42;
+    white-space:pre-wrap; word-wrap:break-word;
+  }
+  #tip.show{display:block}
+  #tip .tipname{display:block; color:#f1cd7a; font-weight:700; margin-bottom:3px; font-size:11.5px}
+  #app{position:relative}
+
+  /* ── settings popover ───────────────────────────────────── */
+  .settings{
+    position:absolute; top:34px; right:8px; width:268px; z-index:120; display:none;
+    background:rgba(13,18,28,.98); border:1px solid rgba(232,176,46,.5); border-radius:10px;
+    padding:9px 10px 8px; box-shadow:0 10px 30px rgba(0,0,0,.6);
+    max-height:calc(100vh - 96px); overflow-y:auto; overflow-x:hidden;
+  }
+  /* editable keybinds */
+  .set-sub{margin:8px 0 4px; font-size:10px; font-weight:700; color:#e3bf6f; letter-spacing:.4px; text-transform:uppercase; border-top:1px solid rgba(232,176,46,.2); padding-top:7px}
+  .keylist{display:flex; flex-direction:column; gap:3px}
+  .keyrow{display:flex; align-items:center; gap:6px}
+  .keylab{font-size:10px; color:#b9c4d6; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .keybtn{
+    flex:0 0 auto; font-family:inherit; font-size:9.5px; font-weight:700; letter-spacing:.2px;
+    color:#e8c877; background:rgba(232,176,46,.08); border:1px solid rgba(232,176,46,.35);
+    border-radius:5px; padding:2px 6px; cursor:pointer; transition:.14s; min-width:86px; text-align:center;
+  }
+  .keybtn:hover{background:rgba(232,176,46,.2); border-color:var(--gold); color:#fff0c4}
+  .keybtn.rec{background:rgba(232,176,46,.25); border-color:var(--gold); color:#1c1503; animation:keypulse 1s infinite}
+  @keyframes keypulse{0%,100%{opacity:1} 50%{opacity:.55}}
+  .keyreset{
+    font-family:inherit; font-size:9px; font-weight:700; color:#9fb0c8; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14); border-radius:5px; padding:1px 6px; cursor:pointer;
+  }
+  .keyreset:hover{color:#f1cd7a; border-color:rgba(232,176,46,.5)}
+  /* knowledge base (collapsible entries in the cogwheel popover) */
+  .kbase{display:flex; flex-direction:column; gap:4px}
+  .kbase details{border:1px solid rgba(255,255,255,.09); border-radius:7px; background:rgba(255,255,255,.03); overflow:hidden}
+  .kbase details[open]{border-color:rgba(232,176,46,.35); background:rgba(232,176,46,.045)}
+  .kbase summary{cursor:pointer; padding:5px 7px; font-size:10px; font-weight:700; color:#cfd8e6; letter-spacing:.2px; list-style:none; display:flex; align-items:center; gap:5px}
+  .kbase summary::-webkit-details-marker{display:none}
+  .kbase summary::before{content:'▸'; color:#e3bf6f; font-size:9px; flex:0 0 auto}
+  .kbase details[open] summary::before{content:'▾'}
+  .kbase details[open] summary{color:#f1cd7a}
+  .kbody{padding:1px 8px 7px 18px; font-size:9.6px; line-height:1.5; color:#a9b4c6; letter-spacing:.15px}
+  .kbody b{color:#e3bf6f; font-weight:700}
+  .kbody i{color:#c9d3e2}
+  .kbody ul{margin:0; padding-left:11px}
+  .kbody li{margin:2px 0}
+  .kbody kbd{font-size:8.5px; padding:1px 3px}
+  .kbody code{font-family:inherit; font-size:9px; color:#b9c4d6; background:rgba(255,255,255,.07); padding:0 3px; border-radius:3px; word-break:break-all}
+  .kcombo{display:flex; flex-direction:column; gap:3px; margin:1px 0 5px}
+  .krow{background:rgba(255,255,255,.035); border-left:2px solid rgba(232,176,46,.55); border-radius:0 5px 5px 0; padding:3px 6px}
+  .krow b{display:block; color:#f1cd7a; font-size:9.8px; letter-spacing:.2px}
+  .krow em{display:block; font-style:normal; color:#8f9cb0; font-size:9px; line-height:1.4}
+  .krow span{display:block; color:#c6d1e0; font-size:9.3px; line-height:1.4}
+  .klink{font-family:inherit; font-size:9px; font-weight:700; color:#e8c877; background:rgba(232,176,46,.08); border:1px solid rgba(232,176,46,.35); border-radius:5px; padding:2px 6px; cursor:pointer; margin-top:2px}
+  .klink:hover{background:rgba(232,176,46,.2); color:#fff0c4}
+  .settings.on{display:block}
+  .set-row{display:flex; align-items:center; gap:8px}
+  .set-lab{font-size:11px; font-weight:700; color:#e3bf6f; letter-spacing:.3px; white-space:nowrap}
+  .set-val{font-size:11px; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; width:34px; text-align:right}
+  input.set-range{
+    -webkit-appearance:none; appearance:none; flex:1; height:4px; border-radius:3px; outline:none;
+    background:linear-gradient(90deg, rgba(232,176,46,.85) var(--fill,100%), rgba(255,255,255,.14) var(--fill,100%));
+    cursor:pointer; margin:0;
+  }
+  input.set-range::-webkit-slider-thumb{
+    -webkit-appearance:none; width:12px; height:12px; border-radius:50%;
+    background:#f0bd45; border:2px solid #1c1503; box-shadow:0 0 6px rgba(232,176,46,.7);
+  }
+  .set-hint{margin-top:7px; font-size:9.5px; color:#7f8ca1; letter-spacing:.2px}
+  .set-hint kbd{font-size:8.5px; padding:1px 3px}
+  .set-hint code{font-family:inherit; font-size:9.5px; color:#b9c4d6; background:rgba(255,255,255,.07); padding:0 3px; border-radius:3px}
+  .set-data{margin-top:9px; padding-top:9px; border-top:1px solid rgba(255,255,255,.09)}
+  .set-upd{margin-top:9px; padding-top:9px; border-top:1px solid rgba(255,255,255,.09)}
+  .set-upd .set-mini{flex:0 0 auto}
+  .set-ver{color:var(--gold); font-variant-numeric:tabular-nums}
+  footer .ver{color:#8794a8; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .set-mini{
+    flex:1; font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; padding:5px 6px; border-radius:8px;
+    color:#d8b055; background:rgba(232,176,46,.07); border:1px solid rgba(232,176,46,.35); white-space:nowrap;
+  }
+  .set-mini:hover{background:rgba(232,176,46,.18); color:#ffe3a1}
+
+  /* ── radial wheel (compact mode) ─────────────────────────────── */
+  body[data-mode="compact"] #app{display:none}
+  #wheel{display:none; position:fixed; inset:0; user-select:none}
+  body[data-mode="compact"] #wheel{display:block}
+  .whl-halo{position:absolute; left:50%; top:50%; width:184px; height:184px; margin:-92px 0 0 -92px;
+    border-radius:50%; background:radial-gradient(circle at 50% 42%, rgba(26,21,11,.95), rgba(10,9,7,.82) 68%, rgba(10,9,7,.42));
+    border:1px solid rgba(232,176,46,.34); box-shadow:0 8px 26px rgba(0,0,0,.55);
+    opacity:0; transform:scale(.55); transition:opacity .14s ease, transform .16s ease; pointer-events:none}
+  #wheel.open .whl-halo{opacity:1; transform:scale(1)}
+  #whl-hub{position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px; padding:0;
+    border-radius:50%; border:2px solid rgba(232,176,46,.92); cursor:grab;
+    background:radial-gradient(circle at 50% 32%, #3d3117, #16110a 78%);
+    color:#f6d67c; font-size:25px; line-height:1; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 16px rgba(0,0,0,.55), 0 0 0 0 rgba(232,176,46,.42);
+    transition:transform .12s ease, box-shadow .16s ease}
+  #whl-hub:hover{transform:scale(1.06)}
+  #whl-hub:active{cursor:grabbing}
+  #wheel.open #whl-hub{box-shadow:0 4px 16px rgba(0,0,0,.55), 0 0 0 7px rgba(232,176,46,.17)}
+  .whl{position:absolute; left:50%; top:50%; width:48px; height:48px; margin:-24px 0 0 -24px; padding:0;
+    border-radius:50%; border:1px solid rgba(232,176,46,.45); cursor:pointer;
+    background:linear-gradient(180deg, rgba(34,28,15,.98), rgba(14,12,8,.98));
+    color:#f5ead0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    font-size:15px; line-height:1; opacity:0; pointer-events:none;
+    transform:rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(.35);
+    transition:transform .17s cubic-bezier(.2,.9,.3,1.2), opacity .12s ease, border-color .12s}
+  .whl b{font-size:7.5px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:#c9b27a}
+  #wheel.open .whl{opacity:1; pointer-events:auto;
+    transform:rotate(var(--a)) translateX(64px) rotate(calc(-1 * var(--a))) scale(1)}
+  .whl:hover{border-color:#f4cf6a; color:#fff}
+  .whl:hover b{color:#f4cf6a}
+  .whl.on{border-color:#f4cf6a; box-shadow:0 0 10px rgba(244,207,106,.45)}
+  /* ── ⛏ grind tracker ──────────────────────────────────────── */
+  #grind{flex:1; display:none; flex-direction:column; overflow:hidden}
+  #grind.on{display:flex}
+  .gr-head{display:flex; align-items:center; gap:6px; padding:2px 10px 6px}
+  .gr-spot{flex:1; min-width:0; font-family:inherit; font-size:11.5px; color:#f0e2bd; background:rgba(255,255,255,.05);
+    border:1px solid rgba(232,176,46,.3); border-radius:7px; padding:4px 7px; outline:none}
+  .gr-spot:focus{border-color:var(--gold); background:rgba(232,176,46,.08)}
+  .gr-btn{font-family:inherit; font-size:11px; font-weight:700; padding:4px 10px; border-radius:7px; cursor:pointer;
+    color:#1c1503; background:var(--gold); border:1px solid var(--gold); transition:.14s; white-space:nowrap}
+  .gr-btn:hover{filter:brightness(1.1)}
+  .gr-btn.running{background:rgba(232,74,74,.2); border-color:rgba(232,74,74,.6); color:#ffb3b3}
+  .gr-timer{font-variant-numeric:tabular-nums; font-size:12px; font-weight:700; color:#f1cd7a; min-width:60px; text-align:right}
+  .gr-ico{flex:0 0 auto; width:26px; height:24px; padding:0; font-size:12px; line-height:1; border-radius:7px; cursor:pointer;
+    background:rgba(255,255,255,.05); border:1px solid rgba(232,176,46,.3); color:#f1cd7a}
+  .gr-ico:hover{background:rgba(232,176,46,.18)}
+  .gr-ico.on{border-color:#7be08b; color:#9ff0a8; background:rgba(80,200,110,.15)}
+  .gr-stats{display:flex; gap:6px; padding:0 10px 8px}
+  .gr-stat{flex:1; background:rgba(232,176,46,.06); border:1px solid rgba(232,176,46,.22); border-radius:8px;
+    padding:5px 4px; text-align:center; overflow:hidden}
+  .gr-stat b{display:block; font-size:12px; color:#f7e6b8; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .gr-stat span{display:block; font-size:8px; letter-spacing:.6px; text-transform:uppercase; color:#8f9db3; margin-top:1px}
+  .gr-add{position:relative; padding:0 10px 6px}
+  .gr-addbox .glass{left:9px; top:50%; transform:translateY(-50%); font-size:11px}
+  input#gr-q{width:100%; padding:6px 10px 6px 26px; border-radius:8px; font-size:11.8px; font-family:inherit;
+    background:rgba(255,255,255,.06); border:1px solid rgba(232,176,46,.28); color:#f3f5f9; outline:none; transition:.15s}
+  input#gr-q::placeholder{color:#6f7d93}
+  input#gr-q:focus{border-color:var(--gold); background:rgba(232,176,46,.07); box-shadow:0 0 0 3px rgba(232,176,46,.12)}
+  .gr-sug{position:absolute; left:10px; right:10px; top:100%; z-index:60; display:none; flex-direction:column;
+    background:rgba(13,18,28,.98); border:1px solid rgba(232,176,46,.45); border-radius:9px;
+    max-height:230px; overflow-y:auto; box-shadow:0 10px 26px rgba(0,0,0,.6)}
+  .gr-sug.on{display:flex}
+  .gr-sugb{display:flex; align-items:center; gap:6px; padding:5px 8px; font-family:inherit; font-size:11.5px; text-align:left;
+    color:#e6dcc4; background:none; border:none; border-bottom:1px solid rgba(255,255,255,.05); cursor:pointer}
+  .gr-sugb:hover{background:rgba(232,176,46,.12)}
+  .gr-sugname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .gr-sugprice{font-size:10px; color:#f1cd7a; font-variant-numeric:tabular-nums; flex:0 0 auto}
+  .gr-list{flex:1; overflow-y:auto; padding:0 10px 6px; scrollbar-width:thin; scrollbar-color:rgba(232,176,46,.35) transparent}
+  .gr-row{display:flex; align-items:center; gap:5px; padding:5px 8px; margin-bottom:4px; border-radius:8px;
+    background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07)}
+  .gr-row:hover{border-color:rgba(232,176,46,.4)}
+  .gr-row.trash{border-color:rgba(232,176,46,.55); background:rgba(232,176,46,.07)}
+  .gr-name{flex:1; min-width:0; font-size:12px; color:#e7dfcb; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; user-select:text}
+  .gr-star{flex:0 0 auto; border:none; background:none; color:#6c798e; cursor:pointer; font-size:12px; padding:0 2px}
+  .gr-star:hover{color:#f1cd7a}
+  .gr-row.trash .gr-star{color:var(--gold)}
+  .gr-step{flex:0 0 auto; width:17px; height:17px; padding:0; border-radius:5px; cursor:pointer; font-family:inherit;
+    font-size:13px; line-height:1; font-weight:700; border:1px solid rgba(232,176,46,.35); background:rgba(232,176,46,.08); color:#ead8a7}
+  .gr-step:hover{background:rgba(232,176,46,.22); color:#fff0c4}
+  .gr-qty{flex:0 0 auto; width:46px; font-family:inherit; font-size:11.5px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums;
+    color:#f5e2b0; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:6px; padding:2px 4px; outline:none}
+  .gr-qty:focus{border-color:var(--gold)}
+  .gr-qty::-webkit-outer-spin-button, .gr-qty::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .gr-val{flex:0 0 auto; width:74px; text-align:right; font-size:11px; font-weight:700; color:#f1cd7a; font-variant-numeric:tabular-nums; cursor:pointer}
+  .gr-val:hover{text-decoration:underline dotted rgba(241,205,122,.6); text-underline-offset:2px}
+  .gr-priceinp{width:74px}
+  .gr-del{flex:0 0 auto; border:none; background:none; color:#6c798e; cursor:pointer; font-size:12px; padding:0 2px; border-radius:5px}
+  .gr-del:hover{color:#ff8f8f}
+  .gr-empty{padding:16px 10px; text-align:center; font-size:11px; color:#7f8ca1; line-height:1.6}
+  .gr-foot{display:flex; gap:8px; padding:8px 10px; border-top:1px solid var(--line)}
+  .gr-foot button{flex:1; font-family:inherit; font-size:11px; font-weight:600; padding:6px 8px; border-radius:7px; cursor:pointer;
+    color:#c8d2e2; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); transition:.14s}
+  .gr-foot button:hover{border-color:rgba(232,176,46,.5); color:#f0d591; background:rgba(232,176,46,.1)}
+  .gr-foot button.danger:hover{border-color:rgba(255,100,100,.55); color:#ffb3b3; background:rgba(255,80,80,.1)}
+  .gr-hist{padding:0 10px 8px; max-height:140px; overflow-y:auto}
+  .gr-histhead{font-size:9px; letter-spacing:.9px; text-transform:uppercase; color:#8f9db3; padding:2px 4px 3px}
+  .gr-hrow{display:flex; align-items:center; gap:6px; font-size:10.5px; color:#b9c4d6; padding:3px 4px; border-bottom:1px dashed rgba(255,255,255,.07)}
+  .gr-hrow b{color:#f1cd7a}
+  .gr-hspot{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  /* ── 📷 chat capture modal ────────────────────────────────── */
+  #capmodal{position:fixed; inset:0; z-index:90; display:none; align-items:stretch; justify-content:stretch; background:rgba(6,9,15,.94); padding:8px}
+  #capmodal.on{display:flex}
+  .capbox{flex:1; display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0}
+  .caphead{display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:#f1cd7a}
+  #cap-state{flex:1; font-size:9.5px; font-weight:500; color:#8f9db3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #cap-close{border:none; background:none; color:#8f9db3; cursor:pointer; font-size:13px; padding:0 4px}
+  #cap-close:hover{color:#ff9a9a}
+  .caprow{display:flex; gap:5px; align-items:center}
+  #cap-src{flex:1; min-width:0; font-family:inherit; font-size:11px; color:#e6dcc4; background:rgba(255,255,255,.06);
+    border:1px solid rgba(232,176,46,.3); border-radius:7px; padding:4px 6px; outline:none}
+  .caprow button{font-family:inherit; font-size:11px; font-weight:600; padding:5px 8px; border-radius:7px; cursor:pointer;
+    color:#c8d2e2; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); transition:.14s; white-space:nowrap}
+  .caprow button:hover{border-color:rgba(232,176,46,.5); color:#f0d591}
+  .caprow button.gr-btn{color:#1c1503; background:var(--gold); border-color:var(--gold)}
+  #cap-live.on{background:rgba(232,74,74,.2); border-color:rgba(232,74,74,.6); color:#ffb3b3}
+  .capstage{position:relative; flex:1; min-height:0; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:8px;
+    background:#0a0e16; display:flex; align-items:center; justify-content:center; cursor:crosshair; user-select:none}
+  #cap-img{max-width:100%; max-height:100%; display:block; pointer-events:none}
+  #cap-sel{position:absolute; display:none; border:2px solid var(--gold); background:rgba(232,176,46,.14); box-shadow:0 0 0 999px rgba(0,0,0,.45); pointer-events:none}
+  #cap-hint{position:absolute; left:8px; right:8px; bottom:6px; font-size:10px; text-align:center; color:#9fb0c8; pointer-events:none}
+  #cap-hint b{color:#f1cd7a}
+  .caplog{max-height:22vh; overflow-y:auto; font-size:10px; color:#a9b6c9; line-height:1.45; white-space:pre-wrap; border-top:1px solid rgba(255,255,255,.08); padding-top:4px}
+  .caplog b{color:#f1cd7a}
+</style>
+</head>
+<body data-mode="panel">
+<div id="app">
+  <header>
+    <span class="mark">⚔</span>
+    <h1>BDO SELF COMPAGNON<small id="dbsize">loading…</small></h1>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="wheelbtn" title="Radial menu — shrink to the compact wheel (Ctrl+Shift+O)">◉</button>
+    <button class="iconbtn on" id="pinbtn" title="Pinned on top — click to unpin (Ctrl+Shift+P)">📌</button>
+    <button class="iconbtn" id="setbtn" title="Settings — opacity">⚙</button>
+    <button class="iconbtn" id="lockbtn" title="Lock overlay (Ctrl+Shift+B)">🔒</button>
+    <button class="iconbtn close" id="closebtn" title="Close to the tray — quit from the tray icon, or Esc twice">✕</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="recipes">🔍 Recipes</div>
+    <div class="tab" data-tab="grind">⛏ Grind</div>
+  </div>
+
+  <!-- RECIPES TAB -->
+  <div class="searchwrap" id="searchwrap">
+    <div class="searchbox">
+      <span class="glass">🔍</span>
+      <input id="q" type="text" placeholder="Search recipes or materials…  ( / )" autocomplete="off" spellcheck="false">
+      <button class="clearbtn" id="clearbtn" title="Clear">✕</button>
+    </div>
+  </div>
+  <div class="chips" id="chips">
+    <div class="chip active" data-cat="All">All</div>
+    <div class="chip" data-cat="Tracked">📦 Tracked <span class="count" id="trkcount"></span></div>
+    <div class="chip" data-cat="Favorites">★ Favorites</div>
+    <div class="chip" data-cat="Cooking">Cooking</div>
+    <div class="chip" data-cat="Alchemy">Alchemy</div>
+    <div class="chip" data-cat="Processing">Processing</div>
+    <div class="chip" data-cat="Manufacture">Manufacture</div>
+    <div class="chip" data-cat="Imperial">Imperial</div>
+    <div class="chip" data-cat="Events">🎉 Events</div>
+  </div>
+  <div class="list" id="list"></div>
+
+  <!-- TRACKER TAB -->
+  <div id="tracker">
+    <div class="trk-head">
+      <div class="meta" style="padding:0">
+        <span id="trk-summary">No materials tracked yet</span>
+        <b id="trk-pct">0%</b>
+      </div>
+      <div class="trk-progress"><i id="trk-bar"></i></div>
+    </div>
+    <div class="trk-list" id="trk-list"></div>
+    <div class="trk-foot">
+      <button id="trk-uncheck">↺ Uncheck all</button>
+      <button id="trk-clear" class="danger">🗑 Clear tracker</button>
+    </div>
+  </div>
+
+  <!-- GRIND TRACKER TAB -->
+  <div id="grind">
+    <div class="gr-head">
+      <input id="gr-spot" class="gr-spot" list="gr-spots" placeholder="Grind spot (optional)" autocomplete="off" spellcheck="false">
+      <datalist id="gr-spots">
+        <option>Gyfin Rhasia Temple</option><option>Ash Forest</option><option>Crypt of Resting Thoughts</option>
+        <option>Oluns Valley</option><option>Hystria Ruins</option><option>Aakman</option><option>Stars End</option>
+        <option>Thornwood Forest</option><option>Jade Starlight Forest</option><option>Quint Hill</option>
+        <option>Sherekhan Day</option><option>Kratuga Ancient Ruins</option><option>Yzrahid Highlands</option>
+        <option>Upper Sycraia</option><option>Mirumok Destroyer Offin</option><option>Elvia Temple of Gyfin</option>
+        <option>Gathering: Olvia Coast</option>
+      </datalist>
+      <button id="gr-toggle" class="gr-btn" title="Start / pause the session timer">▶ Start</button>
+      <span id="gr-timer" class="gr-timer">00:00:00</span>
+      <button id="gr-cap" class="gr-ico" title="Chat capture — read loot drops from the game's chat box">📷</button>
+    </div>
+    <div class="gr-stats">
+      <div class="gr-stat"><b id="gr-total">0</b><span>silver</span></div>
+      <div class="gr-stat"><b id="gr-rate">—</b><span>silver / h</span></div>
+      <div class="gr-stat"><b id="gr-trashtot">—</b><span>trash / h</span></div>
+    </div>
+    <div class="gr-add">
+      <div class="searchbox gr-addbox">
+        <span class="glass">＋</span>
+        <input id="gr-q" type="text" placeholder="Add a drop — search item…" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="gr-sug" class="gr-sug"></div>
+    </div>
+    <div class="gr-list" id="gr-list"></div>
+    <div class="gr-foot">
+      <button id="gr-save" title="Save this session to the history">💾 Save</button>
+      <button id="gr-market" title="Refresh prices from the live in-game Central Market">⟳ Market</button>
+      <button id="gr-new" class="danger" title="Start a fresh session (clears timer + drops)">↺ New</button>
+    </div>
+    <div class="gr-hist" id="gr-hist"></div>
+  </div>
+
+  <footer>
+    <span class="mode"><span class="led" id="led"></span><span id="modetxt">Hover = clickable</span></span>
+    <span id="foot-keys"><kbd>Ctrl+Shift+B</kbd> lock · <kbd>Ctrl+Shift+H</kbd> hide</span>
+    <span class="ver" id="ver" title="Overlay version">v2.8.0</span>
+  </footer>
+  <div id="settings" class="settings">
+    <div class="set-row">
+      <span class="set-lab">Opacity</span>
+      <input id="set-opacity" class="set-range" type="range" min="25" max="100" step="5" value="100"
+             title="Drag to change overlay opacity">
+      <b id="set-opacity-val" class="set-val">100%</b>
+    </div>
+    <div class="set-hint" id="op-hint"><kbd>Ctrl+Shift+↑</kbd> / <kbd>Ctrl+Shift+↓</kbd> also work in game</div>
+    <div class="set-row set-upd">
+      <span class="set-lab">Version <b id="set-ver" class="set-ver">v2.8.0</b></span>
+      <button id="updbtn" class="set-mini" title="Install a newer version, or refresh the recipe data from BDOCodex">⟳ Update</button>
+    </div>
+    <div class="set-hint" id="upd-hint">checks <code>update.json</code> for a newer version · otherwise refreshes the recipes</div>
+    <div class="set-row set-data">
+      <button id="expbtn" class="set-mini" title="Save tracker, ★ favourites and ✎ edited materials to a JSON file">⬇ Export data</button>
+      <button id="impbtn" class="set-mini" title="Load tracker, ★ favourites and ✎ edited materials from a JSON file">⬆ Import data</button>
+    </div>
+    <div class="set-hint">moves your data to another PC: tracker · ★ favourites · ✎ edits</div>
+    <div class="set-sub">⌨ Keybinds</div>
+    <div id="keylist" class="keylist"></div>
+    <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
+    <div class="set-sub">📚 Knowledge</div>
+    <div id="kbase" class="kbase">
+      <details>
+        <summary>🚀 Quick start</summary>
+        <div class="kbody">
+          <ul>
+            <li>The overlay starts as the <b>⚒ radial wheel</b>. Click the hub → <b>⛏ Loot · 🔨 Craft · ⚙ Config · 📌 Pin</b>. Drag the hub to move it.</li>
+            <li>It stays <b>click-through</b> until the cursor is over it. <kbd>Ctrl+Shift+B</kbd> locks, <kbd>Ctrl+Shift+P</kbd> pins on top, <kbd>Ctrl+Shift+H</kbd> shows / hides.</li>
+            <li><b>✕</b> hides to the system tray. <b>Esc ×2</b> (overlay focused) or tray → <b>Quit</b> really exits — window, tray icon and process gone.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🔍 Recipes &amp; search</summary>
+        <div class="kbody">
+          <ul>
+            <li><b>7,978 BDOCodex recipes</b>, searchable by product or by material; press <kbd>/</kbd> to jump to the search box.</li>
+            <li>Chips: <b>All · 📦 Tracked · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events</b>.</li>
+            <li><b>+</b> builds the craft tree (drill into sub-ingredients), <b>⇢</b> shows what the item is used in, the item chips open BDOCodex / the description.</li>
+            <li><b>Craft ×</b> on a card: −/+ or type a number (1 · 10 · 100 presets) — the materials, the ＋ track button and the craft tree rescale (sub-recipes show <i>need N → ×M crafts</i>); remembered per recipe.</li>
+            <li><b>✎</b> edits a recipe (names, quantities); your version is kept and marked <b>✎ EDITED</b>.</li>
+            <li><b>＋ Track this way</b> adds the recipe + its materials to the tracker.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>📦 Tracked</summary>
+        <div class="kbody">
+          <ul>
+            <li>Lives inside the <b>🔍 Recipes</b> tab: the <b>📦 Tracked</b> chip next to <i>All</i> (badge = how many tracked).</li>
+            <li>Each tracked item is a group with a type badge and its materials underneath.</li>
+            <li>Tick materials off while gathering, edit the <b>amount</b> inline (Enter to save, <b>0</b> removes it), 🗑 deletes a group. Saved between sessions.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>⛏ Grind (loot tracker)</summary>
+        <div class="kbody">
+          <ul>
+            <li>Type the grind spot, <b>▶ Start</b> the timer, then add drops (search the 8,379-item catalog).</li>
+            <li>Click a <b>value</b> to edit its price; ★ marks the <b>trash</b> loot (drives trash / h).</li>
+            <li>Stats: <b>silver</b>, <b>silver / h</b>, <b>trash / h</b>. <b>💾 Save</b> stores the session (last 15), <b>↺ New</b> starts fresh.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>💰 Market prices</summary>
+        <div class="kbody">
+          <ul>
+            <li>Every drop is priced from the <b>live Central Market</b> (arsha.io mirror, no key; NA by default).</li>
+            <li><b>⟳ Market</b> re-prices the whole session. Hover a price for last sold · min · max · stock · base.</li>
+            <li>No market data (or offline) → the baked BDOCodex price is used. You can always type your own value.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>📷 Chat capture (OCR)</summary>
+        <div class="kbody">
+          <ul>
+            <li>📷 in the Grind header: pick the game window → <b>📸 Grab</b> → drag a box around the <b>chat box</b> → <b>🔍 Test OCR</b> → <b>✓ Save area</b> → <b>▶ Read chat</b>.</li>
+            <li>It OCRs only that box every 2.5 s and adds only <b>new</b> loot lines (<code>obtained</code>/<code>got</code>/<code>reçu</code>… + item name, <code>xN</code> = qty).</li>
+            <li>Turn on the game's "items you have obtained" chat messages. Windowed / borderless game windows capture best.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🔄 Updates, data &amp; files</summary>
+        <div class="kbody">
+          <ul>
+            <li><b>⟳ Update</b> checks <code>update.json</code> (GitHub Releases → <code>releases/latest/download/update.json</code>) and installs the newer version — the folder app swaps files from the zip, the single-file exe downloads its new build and swaps itself. Otherwise it refreshes the recipe data from BDOCodex.</li>
+            <li><b>⬇ Export</b> / <b>⬆ Import</b> moves tracker · ★ favourites · ✎ edits · grind history to another PC (JSON file).</li>
+            <li>Settings live in <code>%APPDATA%\bdo-crafting-overlay\overlay-settings.json</code>; tracker/grind data in the app's localStorage.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🔮 Artifacts &amp; Lightstones</summary>
+        <div class="kbody">
+          <ul>
+            <li>You wear <b>2 artifacts</b>, each holds <b>2 lightstones</b> (4 slots). Lightstones give their own stats; a matching set unlocks a <b>combination effect</b>.</li>
+            <li>Types: <b>Fire</b> = offense · <b>Earth</b> = defense · <b>Wind</b> = special (EXP, HP, drop) · <b>Flora</b> = life skill · <b>Iridescent Lightstone</b> = wildcard in 4-slot combos.</li>
+            <li>Top-tier: <b>Kabua's</b> (Monster AP +7 · Monster DR +20 · HP +100 · Stamina +75) · <b>Dehkia's</b> (All DR +12 or All Eva +24 · HP +250 · Stamina +50) · <b>Margahan's</b> (life skill Mastery/EXP) · <b>Heralding</b> = reformed Kabua's/Dehkia's (Flawless Herald's Crystal).</li>
+            <li>Basic (not marketable): <b>Marsh's</b> offense · <b>Lesha's</b> defense · <b>Kehelle's</b> HP/stamina/rage · <b>Sethra's</b> life skills. Spare artifacts → <b>Dalishain</b> = 2 Purified Lightstones each (3 spare lightstones → 1 Purified).</li>
+            <li><b>Amplified Lightstone</b> = base stone + 30 Crystallized Energy of Endtimes + 50 Magical Shard + 100 Magical Lightstone Crystal (Heating). Stronger stats, and it still counts for the same-name combo.</li>
+            <li>Combos need <b>3 or 4</b> matching lightstones; a 3-stone combo stays active while the 4th slot feeds another combo.</li>
+          </ul>
+          <button class="klink" id="kwiki250">Artifacts &amp; Lightstones wiki ↗</button>
+        </div>
+      </details>
+      <details>
+        <summary>✨ Lightstone combinations</summary>
+        <div class="kbody">
+          <div class="kcombo">
+            <div class="krow"><b>The Wild — PvE AP</b><em>3× Lightstone of Fire: Predation + Iridescent</em><span>Extra AP vs Monsters +9</span></div>
+            <div class="krow"><b>The Wild: Humans</b><em>3× Fire: Blight + Iridescent</em><span>Extra AP vs Humans +12 · vs Adventurers +12</span></div>
+            <div class="krow"><b>The Wild: Demihumans</b><em>3× Fire: Roar + Iridescent</em><span>Extra dmg to Demihumans +15</span></div>
+            <div class="krow"><b>The Wild: Kamasylvia</b><em>3× Fire: Fallen + Iridescent</em><span>Extra dmg to Kamasylvian monsters +15</span></div>
+            <div class="krow"><b>Crocodile's Tooth</b><em>2× Fire: Predation + Fire: Ground + Fire: Strike</em><span>Monster AP +7 · Down Attack +5% · Crit dmg +2%</span></div>
+            <div class="krow"><b>Vicious Shadows</b><em>2× Fire: Predation + Fire: Shadows + Fire: Strike</em><span>Monster AP +7 · Back Attack +5% · Crit dmg +2%</span></div>
+            <div class="krow"><b>Prayer for Victory</b><em>Wind: Alert (Combat) + Alert (Skill) + Fire: Predation</em><span>Combat EXP +50% · Skill EXP +10% · Monster AP +1</span></div>
+            <div class="krow"><b>Clearing Shadows</b><em>Alert (Combat) + Alert (Skill) + Fire: Predation + Fire: Blight</em><span>Combat EXP +50% · Skill EXP +10% · Monster AP +5 · Human/Adventurer AP +3</span></div>
+            <div class="krow"><b>Dedication</b><em>4× Wind: Alert (Combat)</em><span>Combat EXP +300%</span></div>
+            <div class="krow"><b>Way of the Fighter</b><em>4× Wind: Alert (Skill)</em><span>Skill EXP +50%</span></div>
+            <div class="krow"><b>Progress</b><em>2× Alert (Combat) + 2× Alert (Skill)</em><span>Combat EXP +175% · Skill EXP +30%</span></div>
+            <div class="krow"><b>Impregnable Fortress</b><em>3× Earth: Veil + Iridescent</em><span>Monster DR +20 · Damage from Monsters −3%</span></div>
+            <div class="krow"><b>Reinforcing the Vanguard</b><em>2× Wind: Heart + 2× Earth: Veil</em><span>Max HP +100 · Monster DR +15 · dmg from Monsters −2%</span></div>
+            <div class="krow"><b>Inner Peace</b><em>Alert (Combat) + Alert (Skill) + 2× Earth: Veil</em><span>Combat EXP +100% · Skill EXP +20% · Monster DR +15 · dmg −2%</span></div>
+            <div class="krow"><b>Boulder</b><em>2× Earth: Fitted + Earth: Mountain + Iridescent</em><span>Monster DR +10 · Debuff resist vs Monsters +50%</span></div>
+            <div class="krow"><b>Choice &amp; Focus — drop rate</b><em>Fire: Rush + Wind: Feather + 2× Wind: Fortune</em><span>Item Drop Rate +30% · Move Speed +2% · All AP −150</span></div>
+            <div class="krow"><b>Hand of Manos</b><em>3× Flora: Paradise + Iridescent</em><span>Life Skill Mastery +30</span></div>
+            <div class="krow"><b>Delotia</b><em>3× Flora: Wildlife + Iridescent</em><span>Life EXP +17%</span></div>
+            <div class="krow"><b>Fortress of Nature</b><em>2× Flora: Wildlife + Flora: Paradise + Iridescent</em><span>Life EXP +12% · Life Skill Mastery +20</span></div>
+            <div class="krow"><b>Single-skill EXP</b><em>3× Flora: Bite / Trap / Secret / Time / Tool …</em><span>+5% (4× same stone → +8%, e.g. Best Stance fishing, Big Catch)</span></div>
+          </div>
+          <button class="klink" id="kwiki246">Full combination list (wiki) ↗</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="tip"></div>
+
+  <!-- 📷 CHAT CAPTURE MODAL -->
+  <div id="capmodal">
+    <div class="capbox">
+      <div class="caphead">📷 Chat capture <span id="cap-state"></span><button id="cap-close" title="Close">✕</button></div>
+      <div class="caprow">
+        <select id="cap-src"></select>
+        <button id="cap-grab" class="gr-btn">📸 Grab</button>
+      </div>
+      <div class="capstage" id="cap-stage">
+        <img id="cap-img" alt="">
+        <div id="cap-sel"></div>
+        <div id="cap-hint">Pick the game window, press <b>Grab</b>, then drag a box around the chat.</div>
+      </div>
+      <div class="caprow">
+        <button id="cap-test">🔍 Test OCR</button>
+        <button id="cap-use" class="gr-btn">✓ Save area</button>
+        <button id="cap-live">▶ Read chat</button>
+      </div>
+      <div class="caplog" id="cap-log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RADIAL MENU (compact mode) -->
+<div id="wheel">
+  <div class="whl-halo"></div>
+  <button class="whl" data-act="grind" style="--a:270deg" title="Loot tracker — drops, market prices, silver / hour"><span>⛏</span><b>Loot</b></button>
+  <button class="whl" data-act="craft" style="--a:0deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
+  <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, data"><span>⚙</span><b>Config</b></button>
+  <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
+  <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   BDO Self Compagnon — renderer
+   Data: data/recipes.json (BDOCodex scrape, 7,978 recipes)
+   ════════════════════════════════════════════════════════════════════ */
+const $ = (s) => document.querySelector(s);
+const el = {
+  q: $('#q'), list: $('#list'), chips: $('#chips'), tabs: document.querySelectorAll('.tab'),
+  tracker: $('#tracker'), trkList: $('#trk-list'), trkCount: $('#trkcount'),
+  grind: $('#grind'),
+  trkSummary: $('#trk-summary'), trkPct: $('#trk-pct'), trkBar: $('#trk-bar'),
+  searchwrap: $('#searchwrap'), toast: $('#toast'), tip: $('#tip'), lockbtn: $('#lockbtn'), pinbtn: $('#pinbtn'),
+  led: $('#led'), modetxt: $('#modetxt'), dbsize: $('#dbsize'), ver: $('#ver'),
+  wheelbtn: $('#wheelbtn'), wheel: $('#wheel'), whlhub: $('#whl-hub'),
+};
+
+let RECIPES = [];      // full recipe objects
+let INDEX = [];        // {r, n (lower name), hay (lower search blob)}
+let filtered = [];     // current result list
+let rendered = 0;
+let activeCat = 'All';
+let activeTab = 'recipes';
+let locked = false;
+let pinned = true;
+let opacity = 1;
+
+function setOpacity(v, quiet){
+  opacity = Math.min(1, Math.max(0.25, Math.round(v * 100) / 100));
+  window.overlay.setOpacity(opacity);
+  syncOpacityUI();
+  if (!quiet) showOpacity();
+}
+function showOpacity(){ toast('Opacity ' + Math.round(opacity * 100) + '%'); }
+
+function applyPinnedUI(v){
+  pinned = !!v;
+  el.pinbtn.classList.toggle('on', pinned);
+  el.pinbtn.classList.toggle('off', !pinned);
+  el.pinbtn.title = pinned ? 'Pinned on top — click to unpin (Ctrl+Shift+P)' : 'Unpinned — click to pin on top (Ctrl+Shift+P)';
+  const wp = document.querySelector('#wheel .whl[data-act="pin"]');
+  if (wp) wp.classList.toggle('on', pinned);
+}
+function syncOpacityUI(){
+  const s = $('#set-opacity');
+  if (!s) return;
+  const pct = Math.round(opacity * 100);
+  s.value = pct;
+  s.style.setProperty('--fill', pct + '%');
+  $('#set-opacity-val').textContent = pct + '%';
+}
+
+const PAGE = 40;
+
+/* ── category colours ─────────────────────────────────────────── */
+const TYPE_COLORS = {
+  'Cooking':'#e8b02e','Simple Cooking':'#e8b02e',
+  'Alchemy':'#7cc4ff','Simple Alchemy':'#7cc4ff',
+  'Imperial Cuisine':'#f08a4b','Imperial Alchemy':'#b388ff',
+  'Heating':'#ff8a5b','Grinding':'#a3d977','Chopping':'#c9a36b','Drying':'#e0c36b',
+  'Shaking':'#6fd3d0','Filtering':'#8fbfe0','Manufacture':'#e58cb8','Guild Processing':'#9aa7b8',
+};
+const CAT_MEMBERS = {
+  Cooking:['Cooking','Simple Cooking'],
+  Alchemy:['Alchemy','Simple Alchemy'],
+  Processing:['Heating','Grinding','Chopping','Drying','Shaking','Filtering','Guild Processing'],
+  Manufacture:['Manufacture'],
+  Imperial:['Imperial Cuisine','Imperial Alchemy'],
+};
+
+/* ── favorites (★) ────────────────────────────────────────────── */
+let favs = new Set();
+function loadFavs(){
+  try { favs = new Set(JSON.parse(localStorage.getItem('bdo.favs') || '[]')); }
+  catch { favs = new Set(); }
+}
+function saveFavs(){
+  localStorage.setItem('bdo.favs', JSON.stringify([...favs]));
+}
+
+/* ── tracker state ────────────────────────────────────────────── */
+// v2: one group per tracked item (recipe): { name, t, mats: {key: {name, qty, done}} }
+let tracker = { v: 2, groups: {} };
+
+/* ── crafting tree: which recipes produce which item id ───────── */
+const PRODUCED = new Map();   // itemId -> [recipe, ...]
+const USED_IN = new Map();    // itemId -> [{ r: recipe, q: qty }, ...]  (reverse lookup: who consumes it)
+const MAX_DEPTH = 3;          // nested "+" levels
+const SUB_SHOW = 5;           // sub-recipes listed before "Show all"
+
+// rebuild the "used in" index from the library (and any manual material edits)
+function buildUsedIn(){
+  USED_IN.clear();
+  for (const r of RECIPES){
+    const seen = new Set();
+    for (const m of matsOf(r)){
+      const id = m && m.id;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      if (!USED_IN.has(id)) USED_IN.set(id, []);
+      USED_IN.get(id).push({ r, q: m.qr || m.q || 1 });
+    }
+  }
+}
+function uniqueByName(entries){
+  const seen = new Set();
+  const out = [];
+  for (const e of entries){
+    if (seen.has(e.r.n)) continue;      // same recipe name twice (e.g. two stations) → once
+    seen.add(e.r.n);
+    out.push(e);
+  }
+  out.sort((a, b) => a.r.n.localeCompare(b.r.n));
+  return out;
+}
+function usedByRecipes(recipes){
+  const own = new Set(recipes.map(r => r.n));
+  const out = [];
+  for (const r of recipes)
+    for (const o of (r.o || [])){
+      if (!o.id) continue;
+      for (const e of (USED_IN.get(o.id) || [])){
+        if (own.has(e.r.n)) continue;
+        out.push(e);
+      }
+    }
+  return uniqueByName(out);
+}
+function usedByGroup(g){ return usedByRecipes(g.recipes); }
+function usedRowsHTML(entries){
+  const cap = 60;
+  if (!entries.length) return '<div class="subnote">No recipe uses this item.</div>';
+  const rows = entries.slice(0, cap).map(({ r, q }) => {
+    const col = TYPE_COLORS[r.t] || '#e8b02e';
+    return `<div class="usedrow" data-q="${esc(r.n)}" title="Show this recipe">
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
+      <span class="uname">${esc(r.n)}</span>
+      ${q ? `<span class="uqty">×${esc(q)}</span>` : ''}
+    </div>`;
+  }).join('');
+  return rows + (entries.length > cap ? `<div class="subnote">…and ${entries.length - cap} more recipes</div>` : '');
+}
+
+/* ── hover tooltip: item descriptions (data/descriptions.json) ── */
+let DESC = {};            // itemId -> description text
+async function loadDescriptions(){
+  try {
+    DESC = (window.overlay && window.overlay.loadDescriptions) ? await window.overlay.loadDescriptions() : {};
+  } catch { DESC = {}; }
+  if (!DESC || typeof DESC !== 'object') DESC = {};
+}
+function tipShow(html, x, y){
+  const t = el.tip; if (!t) return;
+  t.innerHTML = html;
+  t.classList.add('show');
+  const r = t.getBoundingClientRect();
+  let left = x + 14, top = y + 16;
+  if (left + r.width > innerWidth - 8) left = Math.max(8, innerWidth - r.width - 8);
+  if (top + r.height > innerHeight - 8) top = Math.max(8, y - r.height - 12);
+  t.style.left = left + 'px';
+  t.style.top = top + 'px';
+}
+function tipHide(){
+  if (el.tip){ el.tip.classList.remove('show'); el.tip.dataset.for = ''; }
+  document.querySelectorAll('.descbtn.on').forEach(x => x.classList.remove('on'));
+}
+function wireTips(){
+  // ⓘ icon next to an item → click to show its description; click again / elsewhere / Esc hides it
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('.descbtn') : null;
+    if (b){
+      e.preventDefault();
+      e.stopPropagation();
+      const key = b.dataset.oid + '|' + (b.dataset.name || '');
+      if (el.tip && el.tip.classList.contains('show') && el.tip.dataset.for === key){ tipHide(); return; }
+      const d = DESC[b.dataset.oid] || '';
+      if (!d){ tipHide(); return; }
+      const r = b.getBoundingClientRect();
+      tipShow(`<span class="tipname">${esc(b.dataset.name || '')}</span>${esc(d)}`, r.left, r.bottom);
+      if (el.tip) el.tip.dataset.for = key;
+      document.querySelectorAll('.descbtn.on').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      return;
+    }
+    if (el.tip && e.target && e.target.closest && e.target.closest('#tip')) return;
+    tipHide();
+  }, true);
+  el.list.addEventListener('scroll', tipHide, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tipHide(); });
+}
+
+/* ── editable keybinds (⚙ Settings → Keybinds) ───────────────── */
+let KEYS = null;                 // action -> accelerator (Electron format)
+let keyRec = null;               // { act, btn } while recording a new combo
+const KEY_LABELS = {
+  lock: '🔒 Lock / click-through',
+  hide: '💤 Show / hide',
+  opUp: '🔆 Opacity up',
+  opDown: '🔅 Opacity down',
+  pin: '📌 Pin (always on top)',
+  panel: '🔨 Panel / radial wheel',
+  reload: '⟳ Reload UI',
+};
+function accelLabel(a){
+  return String(a || '').replace(/CommandOrControl/g, 'Ctrl').replace(/\+Up$/, '+↑').replace(/\+Down$/, '+↓');
+}
+async function loadKeys(){
+  try {
+    const r = (window.overlay && window.overlay.getKeys) ? await window.overlay.getKeys() : null;
+    if (r && r.keys) KEYS = r.keys;
+  } catch { KEYS = null; }
+  renderKeybinds();
+  updateKeyHints();
+}
+function renderKeybinds(){
+  const box = $('#keylist');
+  if (!box || !KEYS) return;
+  box.innerHTML = Object.keys(KEYS).map(act =>
+    `<div class="keyrow" data-act="${esc(act)}">
+       <span class="keylab">${esc(KEY_LABELS[act] || act)}</span>
+       <button class="keybtn" data-act="${esc(act)}" title="Click, then press the new key combination">${esc(accelLabel(KEYS[act]))}</button>
+     </div>`).join('');
+}
+function updateKeyHints(){
+  const h = $('#op-hint');
+  if (h && KEYS) h.innerHTML = `<kbd>${esc(accelLabel(KEYS.opUp))}</kbd> / <kbd>${esc(accelLabel(KEYS.opDown))}</kbd> also work in game`;
+  const f = $('#foot-keys');
+  if (f && KEYS) f.innerHTML = `<kbd>${esc(accelLabel(KEYS.lock))}</kbd> lock · <kbd>${esc(accelLabel(KEYS.hide))}</kbd> hide`;
+}
+function stopKeyRec(){
+  window.removeEventListener('keydown', keyRecHandler, true);
+  if (keyRec){
+    const btn = keyRec.btn;
+    keyRec = null;
+    if (btn && btn.isConnected){
+      btn.classList.remove('rec');
+      btn.textContent = KEYS ? accelLabel(KEYS[btn.dataset.act]) : '';
+    }
+  }
+}
+function startKeyRec(btn){
+  stopKeyRec();
+  keyRec = { act: btn.dataset.act, btn };
+  btn.classList.add('rec');
+  btn.textContent = 'press keys…';
+  window.addEventListener('keydown', keyRecHandler, true);
+}
+async function applyKey(act, accel){
+  stopKeyRec();
+  let res = null;
+  try { res = await window.overlay.setKey(act, accel); } catch (e) { res = { ok: false, error: String(e) }; }
+  if (res && res.ok){
+    KEYS = res.keys;
+    renderKeybinds();
+    updateKeyHints();
+    toast('⌨ ' + (KEY_LABELS[act] || act) + ' → ' + accelLabel(res.keys[act]));
+  } else {
+    renderKeybinds();
+    toast('⌨ Already used by another program — key not changed');
+  }
+}
+async function keyRecHandler(e){
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const key = e.key;
+  if (key === 'Escape'){ stopKeyRec(); return; }
+  if (['Control','Shift','Alt','Meta','OS','CapsLock'].includes(key)) return;   // wait for the full combo
+  const act = keyRec ? keyRec.act : null;
+  if (!act) return;
+  const mods = [];
+  if (e.ctrlKey || e.metaKey) mods.push('CommandOrControl');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  let k = key;
+  if (key === ' ') k = 'Space';
+  else if (key === 'ArrowUp') k = 'Up';
+  else if (key === 'ArrowDown') k = 'Down';
+  else if (key === 'ArrowLeft') k = 'Left';
+  else if (key === 'ArrowRight') k = 'Right';
+  else if (/^F\d{1,2}$/.test(key)) k = key;
+  else if (key.length === 1) k = key.toUpperCase();
+  else if (['Tab','Enter','Backspace','Delete','Insert','Home','End','PageUp','PageDown','PrintScreen'].includes(key)) k = key;
+  else return;                                       // unknown key → keep waiting
+  const isF = /^F\d{1,2}$/.test(k);
+  if (!mods.length && !isF){ toast('⌨ Add Ctrl, Alt or Shift to the combo'); return; }
+  await applyKey(act, [...mods, k].join('+'));
+}
+
+function loadTracker(){
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem('bdo.tracker') || 'null'); } catch { raw = null; }
+  if (raw && raw.v === 2 && raw.groups && typeof raw.groups === 'object'){
+    tracker = raw;
+  } else if (raw && typeof raw === 'object'){
+    // migrate the old flat tracker ({ itemKey: {name, qty, done} }) into one group
+    const mats = {};
+    for (const [k, v] of Object.entries(raw)){
+      if (v && typeof v === 'object' && typeof v.qty === 'number')
+        mats[k] = { name: v.name || k, qty: v.qty, done: !!v.done };
+    }
+    tracker = { v: 2, groups: Object.keys(mats).length ? { '__legacy__': { name: 'Tracked before', t: '', mats } } : {} };
+  } else {
+    tracker = { v: 2, groups: {} };
+  }
+}
+function saveTracker(){
+  localStorage.setItem('bdo.tracker', JSON.stringify(tracker));
+}
+
+/* ── recipe material overrides (✎ manual edits) ───────────────── */
+// recipeId -> [{ n, q, id? }] — replaces the BDOCodex materials for that recipe
+let edits = {};
+
+function loadEdits(){
+  try { edits = JSON.parse(localStorage.getItem('bdo.edits') || '{}') || {}; } catch { edits = {}; }
+  if (typeof edits !== 'object' || Array.isArray(edits)) edits = {};
+}
+function saveEdits(){
+  try { localStorage.setItem('bdo.edits', JSON.stringify(edits)); } catch {}
+}
+function hasEdit(r){ return Array.isArray(edits[r.id]); }
+
+/* ── craft quantity: "how many times" — scales materials, tracker & craft tree ── */
+let craftNMap = {};
+function loadCraftN(){
+  try { craftNMap = JSON.parse(localStorage.getItem('bdo.craftn') || '{}') || {}; } catch { craftNMap = {}; }
+  if (typeof craftNMap !== 'object' || Array.isArray(craftNMap)) craftNMap = {};
+}
+function saveCraftN(){ try { localStorage.setItem('bdo.craftn', JSON.stringify(craftNMap)); } catch {} }
+function craftN(rid){
+  const n = parseInt(craftNMap[rid], 10);
+  return (isFinite(n) && n > 1) ? Math.min(9999, n) : 1;
+}
+function setCraftN(rid, n){
+  n = Math.max(1, Math.min(9999, parseInt(n, 10) || 1));
+  if (n <= 1) delete craftNMap[rid]; else craftNMap[rid] = n;
+  saveCraftN();
+  return n;
+}
+function scaledQty(q, mult){
+  const v = parseFloat(q);
+  const base = isFinite(v) ? v : 1;
+  return Math.round(base * (mult || 1) * 100) / 100;
+}
+function outInfo(r, n){
+  const o = r.o && r.o[0];
+  if (!o) return '';
+  const qr = String(o.qr || '1');
+  const nm = o.n || r.n;
+  if (n <= 1) return qr === '1' ? '' : `makes ${qr} ${nm}`;
+  if (/^\d+$/.test(qr)) return `makes ${parseInt(qr, 10) * n} ${nm}`;
+  return `${n} crafts → ${n} × ${qr} ${nm}`;
+}
+function matsOf(r){
+  const e = edits[r.id];
+  return Array.isArray(e) ? e : (r.m || []);
+}
+function hayOf(r){
+  return (r.n + ' ' + r.t + ' ' + (r.lv||'') + ' ' + matsOf(r).map(m => m.n).join(' ') + ' ' + (r.altn||[]).join(' ')).toLowerCase();
+}
+function rehay(r){
+  const it = INDEX.find(x => x.r === r);
+  if (it) it.hay = hayOf(r);
+}
+
+/* ── export / import my data (tracker · favourites · edits) ────── */
+function exportBundle(){
+  return {
+    app: 'bdo-crafting-overlay', v: 1,
+    exportedAt: new Date().toISOString(),
+    tracker, favs: [...favs], edits,
+  };
+}
+async function exportData(){
+  const res = await window.overlay.exportData(exportBundle()).catch(e => ({ ok: false, error: String(e) }));
+  if (!res || res.canceled) return;
+  if (res.ok) toast('⬇ Saved → ' + res.path);
+  else toast('Export failed: ' + (res.error || 'unknown'));
+}
+async function importData(){
+  const res = await window.overlay.importData().catch(e => ({ ok: false, error: String(e) }));
+  if (!res || res.canceled) return;
+  if (!res.ok || !res.data || typeof res.data !== 'object'){ toast('Import failed — not a valid export file'); return; }
+  const d = res.data;
+  if (d.tracker && d.tracker.v === 2 && d.tracker.groups && typeof d.tracker.groups === 'object') tracker = d.tracker;
+  if (Array.isArray(d.favs)) favs = new Set(d.favs.map(String));
+  if (d.edits && typeof d.edits === 'object' && !Array.isArray(d.edits)) edits = d.edits;
+  saveTracker(); saveFavs(); saveEdits();
+  for (const it of INDEX) it.hay = hayOf(it.r);
+  buildUsedIn();
+  renderTracker(); runSearch();
+  toast('⬆ Data imported');
+}
+
+/* ── ⟳ manual update: newer program (update.json) or refresh the recipes ── */
+function setVersion(v){
+  if (!v) return;
+  const t = 'v' + v;
+  if (el.ver) el.ver.textContent = t;
+  const sv = $('#set-ver'); if (sv) sv.textContent = t;
+}
+
+async function runUpdate(){
+  const btn = $('#updbtn'), hint = $('#upd-hint');
+  if (!btn || btn.disabled) return;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Checking…';
+  hint.textContent = 'looking for update.json or refreshing the recipes…';
+  let res = null;
+  try { res = await window.overlay.runUpdate(); } catch (e) { res = { ok: false, error: String(e) }; }
+
+  if (res && res.updated){
+    hint.textContent = 'installing v' + res.version + ' — the overlay restarts by itself…';
+    toast('⟳ Updating to v' + res.version + '…');
+    return;                                   // main swaps the files and relaunches the app
+  }
+  if (res && res.ok && res.refreshed){
+    hint.textContent = 'recipes refreshed — reloading…';
+    toast('⟳ Recipes updated');
+    setTimeout(() => window.overlay.reloadApp(), 500);
+    return;
+  }
+  btn.disabled = false;
+  btn.textContent = label;
+  const errText = {
+    'no-python': 'No newer version here. Refreshing recipes from BDOCodex needs Python installed.',
+    'no-source': 'No newer version here. Put update.json + the new release next to the program, or set an online source (update-source.json).',
+    'manifest-unreachable': 'Could not reach the update server' + (res && res.detail ? ' — ' + res.detail : '') + '. Host running? (Host Updates.bat on the main PC)',
+    'bad-hash': 'The download was corrupted (sha256 mismatch) — try again.',
+    'download-failed': 'Download failed' + (res && res.detail ? ': ' + res.detail : ''),
+    'bad-manifest': 'update.json has no download link.',
+    'refresh-failed': 'You are on the latest version (v' + ((res && res.version) || '') + ') — refreshing recipes from BDOCodex failed: ' + ((res && res.detail) || 'unknown error'),
+  };
+  const key = res && res.error;
+  if (errText[key]){
+    hint.textContent = errText[key];
+    toast(key === 'no-python' ? '⟳ Up to date — no Python to refresh recipes'
+        : key === 'no-source' ? '⟳ Up to date (v' + ((res && res.version) || '') + ')'
+        : key === 'manifest-unreachable' ? '⟳ Update server unreachable'
+        : key === 'refresh-failed' ? '⟳ Up to date — recipe refresh failed'
+        : '⟳ Update failed');
+  } else {
+    hint.textContent = 'Update failed: ' + (key || 'unknown error');
+    toast('⟳ Update failed');
+  }
+}
+
+/* ── helpers ──────────────────────────────────────────────────── */
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg){
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.toast.classList.remove('show'), 1600);
+}
+
+/* ── boot ─────────────────────────────────────────────────────── */
+async function boot(){
+  loadTracker();
+  loadFavs();
+  loadEdits();
+  loadCraftN();
+  await loadDescriptions();
+  try {
+    const data = await window.overlay.loadRecipes();
+    RECIPES = data.recipes || [];
+  } catch (e) {
+    el.list.innerHTML = '<div class="empty"><b>Could not load recipes</b>' + esc(e.message || e) + '<br>Run: python build_data.py --fetch</div>';
+    return;
+  }
+  el.dbsize.textContent = RECIPES.length.toLocaleString() + ' recipes · BDOCodex';
+  INDEX = RECIPES.map(r => ({
+    r,
+    n: r.n.toLowerCase(),
+    hay: hayOf(r),
+  }));
+  // index outputs → recipes so ingredients can be expanded into their own recipe.
+  // Skip rows without materials (dismantle/grinding entries) and self-loop recipes
+  // ("1 Memory Fragment → 1~3 Memory Fragment") — those are not craftable trees.
+  for (const r of RECIPES){
+    if (!r.m || !r.m.length) continue;
+    for (const o of (r.o || [])){
+      if (!o.id) continue;
+      if (r.m.every(m => m.id === o.id)) continue;
+      if (!PRODUCED.has(o.id)) PRODUCED.set(o.id, []);
+      PRODUCED.get(o.id).push(r);
+    }
+  }
+  renderTracker();
+  buildUsedIn();
+  runSearch();
+  // keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+    if (e.key === '/' && ae !== el.q && !typing) { e.preventDefault(); if (activeCat === 'Tracked') setChip('All'); el.q.focus(); el.q.select(); }
+    if (e.key === 'Escape') {
+      if (ae === el.q) { el.q.value = ''; runSearch(); el.q.blur(); }
+      else if (!typing) checkDoubleEsc();
+    }
+  });
+  el.q.addEventListener('input', debounce(() => { if (activeCat === 'Tracked') setChip('All'); runSearch(); }, 90));
+  $('#clearbtn').addEventListener('click', () => { el.q.value = ''; runSearch(); el.q.focus(); });
+  el.chips.addEventListener('click', (e) => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    setChip(c.dataset.cat);
+  });
+  el.tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  el.list.addEventListener('click', onListClick);
+  el.list.addEventListener('change', onCraftInputChange);
+  wireTips();
+  wireGrind();
+  wireCapture();
+  loadKeys();
+  $('#settings').addEventListener('click', (e) => {
+    const kb = e.target.closest('.keybtn');
+    if (kb){ startKeyRec(kb); return; }
+    const wl = e.target.closest('.klink');
+    if (wl){
+      const url = wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250'
+                : 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246';
+      if (window.overlay.openExternal) window.overlay.openExternal(url);
+      return;
+    }
+    if (e.target.closest('#keyreset')){
+      window.overlay.resetKeys().then((r) => {
+        if (r && r.ok){ KEYS = r.keys; renderKeybinds(); updateKeyHints(); toast('⌨ Default keybinds restored'); }
+      });
+    }
+  });
+  el.list.addEventListener('keydown', (e) => {
+    const med = e.target.closest && e.target.closest('.medit');
+    if (!med) return;
+    const host = editHost(med);
+    if (e.key === 'Enter'){ e.preventDefault(); saveEditor(host, med.dataset.rid); }
+    else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeEditor(host); }
+  });
+  el.trkList.addEventListener('click', onTrackerClick);
+  $('#trk-uncheck').addEventListener('click', () => {
+    for (const g of Object.values(tracker.groups))
+      for (const m of Object.values(g.mats)) m.done = false;
+    saveTracker(); renderTracker(); toast('All items unchecked');
+  });
+  $('#trk-clear').addEventListener('click', () => {
+    tracker = { v: 2, groups: {} }; saveTracker(); renderTracker(); toast('Tracker cleared');
+  });
+  el.trkList.addEventListener('change', onTrackerQtyChange);
+  el.lockbtn.addEventListener('click', () => toggleLock(!locked));
+  $('#closebtn').addEventListener('click', () => hideToTray());
+
+  // radial wheel (compact mode) + back-to-wheel button in the header
+  el.wheelbtn.addEventListener('click', () => { applyModeUI('compact'); window.overlay.setMode('compact'); });
+  wireWheel();
+  if (window.overlay.onMode) window.overlay.onMode(m => applyModeUI(m));
+
+  // pin: keep the window always on top
+  el.pinbtn.addEventListener('click', () => {
+    const v = !pinned;
+    applyPinnedUI(v);
+    window.overlay.setPinned(v);
+    toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
+  });
+  if (window.overlay.onPinned) window.overlay.onPinned(v => {
+    applyPinnedUI(v);
+    toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
+  });
+
+  // settings (gear): opacity slider
+  $('#setbtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const p = $('#settings');
+    const open = !p.classList.contains('on');
+    p.classList.toggle('on', open);
+    $('#setbtn').classList.toggle('on', open);
+    if (open) syncOpacityUI();
+  });
+  $('#set-opacity').addEventListener('input', (e) => setOpacity(parseInt(e.target.value, 10) / 100, true));
+  $('#set-opacity').addEventListener('change', () => showOpacity());
+  $('#expbtn').addEventListener('click', exportData);
+  $('#impbtn').addEventListener('click', importData);
+  $('#updbtn').addEventListener('click', runUpdate);
+  if (window.overlay.onUpdateStatus) window.overlay.onUpdateStatus(m => {
+    const h = $('#upd-hint'); if (h) h.textContent = m;
+  });
+  document.addEventListener('mousedown', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || (!t.closest('#settings') && !t.closest('#setbtn'))){
+      $('#settings').classList.remove('on');
+      $('#setbtn').classList.remove('on');
+      stopKeyRec();
+    }
+  });
+
+  if (window.overlay.onLocked) window.overlay.onLocked(applyLocked);
+  if (window.overlay.onOpacity) window.overlay.onOpacity(v => { opacity = v; syncOpacityUI(); showOpacity(); });
+  const st = await window.overlay.getState().catch(() => ({}));
+  if (st && st.locked) applyLocked(true);
+  if (st && typeof st.opacity === 'number'){ opacity = st.opacity; syncOpacityUI(); }
+  if (st && typeof st.pinned === 'boolean') applyPinnedUI(st.pinned);
+  if (st && st.version) setVersion(st.version);
+  if (st && st.mode) applyModeUI(st.mode);
+}
+
+let escTimer = null;
+// ✕ hides the overlay to the system tray (app keeps running there).
+// Esc ×2 (or the tray menu → Quit) quits the app for real: window + tray icon gone, process exits.
+function hideToTray(){
+  toast('💤 Still running — right-click the tray icon to quit');
+  if (window.overlay.hide) window.overlay.hide();
+}
+function checkDoubleEsc(){
+  if (escTimer) { clearTimeout(escTimer); escTimer = null; if (window.overlay.quit) window.overlay.quit(); }
+  else { escTimer = setTimeout(() => escTimer = null, 600); toast('Press Esc again to quit the app'); }
+}
+
+/* ── radial wheel (compact mode) ────────────────────────────────── */
+function applyModeUI(m){
+  const mode = m === 'panel' ? 'panel' : 'compact';
+  document.body.dataset.mode = mode;
+  if (mode !== 'compact'){ const w = $('#wheel'); if (w) w.classList.remove('open'); }
+}
+
+function openPanel(after){
+  const w = $('#wheel'); if (w) w.classList.remove('open');
+  applyModeUI('panel');
+  window.overlay.setMode('panel');
+  if (after) setTimeout(after, 140);
+}
+
+function wheelAction(act){
+  if (act === 'grind'){ openPanel(() => switchTab('grind')); }
+  else if (act === 'craft'){ openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
+  else if (act === 'settings'){
+    openPanel(() => { const p = $('#settings'); p.classList.add('on'); $('#setbtn').classList.add('on'); syncOpacityUI(); });
+  }
+  else if (act === 'pin'){
+    const v = !pinned; applyPinnedUI(v); window.overlay.setPinned(v);
+    toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
+  }
+}
+
+function wireWheel(){
+  const wheel = $('#wheel'), hub = $('#whl-hub');
+  if (!wheel || !hub) return;
+  let drag = null;
+  hub.addEventListener('mousedown', (e) => {
+    drag = { x: e.screenX, y: e.screenY, moved: false };
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const dx = e.screenX - drag.x, dy = e.screenY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) < 2) return;
+    drag.moved = true; drag.x = e.screenX; drag.y = e.screenY;
+    if (window.overlay.moveBy) window.overlay.moveBy(dx, dy);
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    const wasClick = !drag.moved;
+    drag = null;
+    if (wasClick) wheel.classList.toggle('open');
+  });
+  wheel.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.whl') : null;
+    if (!b) return;
+    wheelAction(b.dataset.act);
+  });
+}
+
+// choosing a chip inside the Recipes tab: "Tracked" swaps the results list for the tracker view
+function setChip(cat){
+  activeCat = cat;
+  [...el.chips.children].forEach(x => x.classList.toggle('active', x.dataset.cat === cat));
+  applyRecipesView();
+}
+
+function applyRecipesView(){
+  if (activeTab !== 'recipes') return;
+  const trk = activeCat === 'Tracked';
+  el.searchwrap.style.display = trk ? 'none' : 'flex';
+  el.list.style.display = trk ? 'none' : 'block';
+  el.tracker.classList.toggle('on', trk);
+  if (trk) renderTracker(); else runSearch();
+}
+
+function switchTab(tab){
+  activeTab = tab;
+  el.tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  const isRecipes = tab === 'recipes';
+  el.chips.style.display = isRecipes ? 'flex' : 'none';
+  if (isRecipes) applyRecipesView();
+  else {
+    el.searchwrap.style.display = 'none';
+    el.list.style.display = 'none';
+    el.tracker.classList.remove('on');
+  }
+  el.grind.classList.toggle('on', tab === 'grind');
+  if (tab === 'grind') { renderGrind(); startGrTimer(); }
+  else { clearInterval(grTimer); grTimer = null; }
+}
+
+/* ── ⛏ grind tracker ───────────────────────────────────────── */
+// session: { spot, t0, t1 (null = running), items:[{id,name,price,qty}], trash:id|null }
+let GR = grLoad(), GRHIST = grHistLoad(), GRCAT = {}, grTimer = null;
+let GRMK = {};   // live Central Market snapshot per item id: { price, min, max, last, base, stock, ts }
+
+function grLoad(){
+  try { const s = JSON.parse(localStorage.getItem('bdo.grind') || 'null'); if (s && Array.isArray(s.items)) return s; } catch {}
+  return { spot: '', t0: null, t1: null, items: [], trash: null };
+}
+function grSave(){ try { localStorage.setItem('bdo.grind', JSON.stringify(GR)); } catch {} }
+function grHistLoad(){ try { const a = JSON.parse(localStorage.getItem('bdo.grind.hist') || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
+function grHistSave(){ try { localStorage.setItem('bdo.grind.hist', JSON.stringify(GRHIST.slice(0, 15))); } catch {} }
+
+async function loadGrindCatalog(){
+  try { const c = await window.overlay.getGrindItems(); GRCAT = (c && typeof c === 'object') ? c : {}; } catch { GRCAT = {}; }
+  if (activeTab === 'grind') renderGrind();
+}
+function grRunning(){ return !!GR.t0 && !GR.t1; }
+function grElapsed(){ return GR.t0 ? Math.max(0, (GR.t1 || Date.now()) - GR.t0) : 0; }
+function fmtTime(ms){
+  const s = Math.floor((ms || 0) / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0');
+}
+function fmtShort(n){
+  n = +n || 0;
+  const a = Math.abs(n);
+  if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(Math.round(n));
+}
+function fmtFull(n){ return (+n || 0).toLocaleString('en-US'); }
+function grTotal(){ return GR.items.reduce((s, it) => s + (+it.price || 0) * (+it.qty || 0), 0); }
+
+function renderGrind(){
+  if (!el.grind) return;
+  const running = grRunning();
+  const btn = $('#gr-toggle');
+  btn.textContent = running ? '■ Pause' : (GR.t0 ? '▶ Resume' : '▶ Start');
+  btn.classList.toggle('running', running);
+  const spot = $('#gr-spot');
+  if (document.activeElement !== spot && spot.value !== (GR.spot || '')) spot.value = GR.spot || '';
+
+  const list = $('#gr-list');
+  list.innerHTML = GR.items.map(it => {
+    const isTrash = GR.trash === it.id;
+    const val = (+it.price || 0) * (+it.qty || 0);
+    return `<div class="gr-row${isTrash ? ' trash' : ''}" data-id="${esc(it.id)}">`
+      + `<span class="gr-name" title="${esc(it.name)}">${esc(it.name)}</span>`
+      + `<button class="gr-star" title="Mark as trash loot (used for trash / h)">${isTrash ? '★' : '☆'}</button>`
+      + `<button class="gr-step" data-step="-1" title="−1">−</button>`
+      + `<input class="gr-qty" type="number" min="0" step="1" value="${+it.qty || 0}" title="Quantity looted">`
+      + `<button class="gr-step" data-step="1" title="+1">+</button>`
+      + `<span class="gr-val" title="${grPriceTitle(it)}">${fmtShort(val)}</span>`
+      + `<button class="gr-del" title="Remove">✕</button></div>`;
+  }).join('') || `<div class="gr-empty">No drops yet — press <b>▶ Start</b>, then search a drop above to add it.<br>Prices come from the market (BDOCodex) and are editable: click a value to change it.</div>`;
+  tickGrind();
+  renderGrindHist();
+}
+
+function tickGrind(){
+  if (!el.grind) return;
+  const ms = grElapsed(), h = ms / 3600000, total = grTotal();
+  $('#gr-timer').textContent = fmtTime(ms);
+  const tot = $('#gr-total');
+  tot.textContent = fmtShort(total);
+  tot.title = fmtFull(total) + ' silver';
+  const rate = h > 0.0002 ? total / h : 0;
+  $('#gr-rate').textContent = rate ? fmtShort(rate) : '—';
+  $('#gr-rate').title = rate ? fmtFull(Math.round(rate)) + ' silver / h' : '';
+  const ti = GR.items.find(i => i.id === GR.trash);
+  const tph = ti && h > 0.0002 ? (+ti.qty || 0) / h : null;
+  $('#gr-trashtot').textContent = tph != null ? Math.round(tph).toLocaleString('en-US') : '—';
+}
+
+function startGrTimer(){
+  clearInterval(grTimer); grTimer = null;
+  if (grRunning()) grTimer = setInterval(() => { if (activeTab !== 'grind') { clearInterval(grTimer); grTimer = null; return; } tickGrind(); }, 1000);
+}
+
+function grToggle(){
+  if (grRunning()) GR.t1 = Date.now();
+  else if (GR.t1) { GR.t0 = Date.now() - (GR.t1 - GR.t0); GR.t1 = null; }
+  else { GR.t0 = Date.now(); GR.t1 = null; }
+  grSave(); renderGrind(); startGrTimer();
+}
+
+function grSuggest(){
+  const q = ($('#gr-q').value || '').trim().toLowerCase();
+  const box = $('#gr-sug');
+  if (!q || !GRCAT) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  const hits = [];
+  for (const id in GRCAT) {
+    const c = GRCAT[id];
+    if (c && c[0] && c[0].toLowerCase().includes(q)) { hits.push([id, c]); if (hits.length >= 60) break; }
+  }
+  hits.sort((a, b) => (b[1][0].toLowerCase().startsWith(q) ? 1 : 0) - (a[1][0].toLowerCase().startsWith(q) ? 1 : 0) || (b[1][2] || b[1][3] || 0) - (a[1][2] || a[1][3] || 0));
+  const top = hits.slice(0, 8);
+  box.innerHTML = top.map(([id, c]) => `<button class="gr-sugb" data-id="${esc(id)}"><span class="gr-sugname">${esc(c[0])}</span><span class="gr-sugprice">${fmtShort(c[2] || c[3] || 0)}</span></button>`).join('')
+    || '<div class="gr-empty">no item matches</div>';
+  box.classList.add('on');
+}
+
+function grPriceTitle(it){
+  const m = GRMK[it.id];
+  if (m) {
+    return `Central Market: last sold ${fmtShort(m.last)}${m.min ? ` · min ${fmtShort(m.min)}` : ''}${m.max ? ` · max ${fmtShort(m.max)}` : ''} · stock ${fmtFull(m.stock)}`
+      + (m.base ? ` · base ${fmtShort(m.base)}` : '') + ' — click to edit';
+  }
+  return `${fmtFull(it.price)} silver each (BDOCodex) — click ⟳ Market for the live in-game price, or click to edit`;
+}
+
+// pull live Central Market prices (in-game market through arsha.io) for the session's drops
+async function grMarketRefresh(ids, silent){
+  ids = (ids && ids.length ? ids : GR.items.map(x => x.id)).filter(Boolean);
+  if (!ids.length) { if (!silent) toast('⛏ No drops to price yet'); return 0; }
+  if (!silent) toast('⟳ Checking the Central Market…');
+  let got = {};
+  try { got = (await window.overlay.getMarketPrices(ids)) || {}; } catch { got = {}; }
+  let n = 0;
+  for (const id of ids) {
+    const m = got[id]; if (!m || !m.price) continue;
+    GRMK[id] = m;
+    const it = GR.items.find(x => x.id === id);
+    if (it) it.price = m.price;
+    n++;
+  }
+  grSave(); renderGrind();
+  if (!silent) toast(n ? '⟳ ' + n + ' market price' + (n === 1 ? '' : 's') + ' updated' : '⟳ Market unreachable — prices left as they were');
+  return n;
+}
+
+function grAddQty(id, qty){
+  const c = GRCAT && GRCAT[id];
+  if (!c) return false;
+  const ex = GR.items.find(i => i.id === id);
+  if (ex) ex.qty = (+ex.qty || 0) + (qty || 1);
+  else { GR.items.unshift({ id, name: c[0], price: (+c[2] || +c[3] || 0), qty: qty || 1 }); grMarketRefresh([id], true); }
+  grSave(); renderGrind();
+  return true;
+}
+
+function grAdd(id){
+  const c = GRCAT && GRCAT[id];
+  if (!c) return;
+  const ex = GR.items.find(i => i.id === id);
+  grSave(); renderGrind();
+  grAddQty(id, 1);
+  $('#gr-q').value = ''; $('#gr-sug').classList.remove('on'); $('#gr-sug').innerHTML = '';
+}
+
+function grEditPrice(row, it){
+  const val = row.querySelector('.gr-val'); if (!val) return;
+  const inp = document.createElement('input');
+  inp.className = 'gr-qty gr-priceinp'; inp.type = 'number'; inp.min = '0'; inp.step = '1'; inp.value = +it.price || 0;
+  inp.title = 'Price per item (silver)';
+  val.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const commit = () => { if (done) return; done = true; it.price = Math.max(0, parseInt(inp.value, 10) || 0); grSave(); renderGrind(); };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+    else if (ev.key === 'Escape') { done = true; renderGrind(); }
+    ev.stopPropagation();
+  });
+}
+
+function onGrindClick(e){
+  const row = e.target.closest('.gr-row'); if (!row) return;
+  const id = row.dataset.id, it = GR.items.find(x => x.id === id); if (!it) return;
+  if (e.target.closest('.gr-star')) { GR.trash = (GR.trash === id) ? null : id; grSave(); renderGrind(); return; }
+  if (e.target.closest('.gr-del')) { GR.items = GR.items.filter(x => x.id !== id); if (GR.trash === id) GR.trash = null; grSave(); renderGrind(); return; }
+  const step = e.target.closest('.gr-step');
+  if (step) { it.qty = Math.max(0, (+it.qty || 0) + Number(step.dataset.step)); grSave(); renderGrind(); return; }
+  if (e.target.closest('.gr-val')) { grEditPrice(row, it); return; }
+}
+
+function onGrindQtyChange(e){
+  const inp = e.target.closest('input.gr-qty'); if (!inp || inp.classList.contains('gr-priceinp')) return;
+  const row = inp.closest('.gr-row'); if (!row) return;
+  const it = GR.items.find(x => x.id === row.dataset.id); if (!it) return;
+  it.qty = Math.max(0, parseInt(inp.value, 10) || 0);
+  grSave(); renderGrind();
+}
+
+function grSaveSession(){
+  if (!GR.items.length && !GR.t0) { toast('⛏ Nothing to save yet'); return; }
+  const ms = grElapsed(), h = ms / 3600000, total = grTotal();
+  const ti = GR.items.find(i => i.id === GR.trash);
+  GRHIST.unshift({ spot: (GR.spot || '').trim() || 'Grind session', ms, total, rate: h > 0.0002 ? total / h : 0, trash: ti ? (+ti.qty || 0) : 0, n: GR.items.length, ts: Date.now() });
+  grHistSave(); renderGrindHist(); toast('💾 Session saved');
+}
+
+function grNewSession(){
+  GR = { spot: '', t0: null, t1: null, items: [], trash: null };
+  grSave(); renderGrind(); startGrTimer(); toast('↺ New session');
+}
+
+function renderGrindHist(){
+  const box = $('#gr-hist'); if (!box) return;
+  if (!GRHIST.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="gr-histhead">History</div>' + GRHIST.map(h =>
+    `<div class="gr-hrow"><span class="gr-hspot">${esc(h.spot)}</span><span>${fmtTime(h.ms)}</span><b title="${fmtFull(Math.round(h.total))} silver">${fmtShort(h.total)}</b><span>${fmtShort(h.rate)}/h</span></div>`
+  ).join('');
+}
+
+function wireGrind(){
+  if (!el.grind) return;
+  loadGrindCatalog();
+  renderGrind(); startGrTimer();
+  $('#gr-toggle').addEventListener('click', grToggle);
+  $('#gr-q').addEventListener('input', grSuggest);
+  $('#gr-q').addEventListener('focus', grSuggest);
+  $('#gr-sug').addEventListener('click', (e) => { const b = e.target.closest('.gr-sugb'); if (b) grAdd(b.dataset.id); });
+  $('#gr-list').addEventListener('click', onGrindClick);
+  $('#gr-list').addEventListener('change', onGrindQtyChange);
+  $('#gr-list').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input.gr-qty')) { e.preventDefault(); e.target.blur(); }
+    e.stopPropagation();
+  });
+  $('#gr-spot').addEventListener('input', (e) => { GR.spot = e.target.value; grSave(); });
+  $('#gr-save').addEventListener('click', grSaveSession);
+  $('#gr-market').addEventListener('click', () => grMarketRefresh());
+  $('#gr-new').addEventListener('click', grNewSession);
+  document.addEventListener('click', (e) => { if (!(e.target.closest && e.target.closest('.gr-add'))) { const s = $('#gr-sug'); if (s) s.classList.remove('on'); } });
+}
+
+/* ── 📷 chat capture — read loot drops out of the game chat box ──── */
+let CAP = { frame: null, rect: null, timer: null, prev: [], busy: false };
+let GRCOMP = null;
+
+function grCompact(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+// compact (spaces/punctuation stripped) name index so OCR quirks like "Caph ras Stone" still match
+function grBuildCompact(){
+  if (GRCOMP) return GRCOMP;
+  GRCOMP = [];
+  for (const id in GRCAT){ const c = GRCAT[id]; if (!c || !c[0]) continue; const k = grCompact(c[0]); if (k.length >= 5) GRCOMP.push([k, id]); }
+  GRCOMP.sort((a, b) => b[0].length - a[0].length);
+  return GRCOMP;
+}
+
+function grParseLine(line){
+  const raw = String(line || '').toLowerCase();
+  if (!/\b(obtain\w*|acquir\w*|receiv\w*|loot\w*|found|gain\w*|got|gotten|obtenu\w*|re[çc][uû]\w*|acquis|gagn[eé]\w*|ramass[eé]\w*|trouv[eé]\w*)\b/.test(raw)) return null;
+  const comp = grCompact(line);
+  if (comp.length < 6) return null;
+  let best = null;
+  for (const [k, id] of grBuildCompact()){ if (comp.includes(k)) { best = [k, id]; break; } }
+  if (!best) return null;
+  let qty = 1;
+  const m = /\bx\s*(\d{1,3})\b/.exec(raw) || /\b(\d{1,3})\s*x\b/.exec(raw) || /\b(\d{1,3})\s*ea\b/.exec(raw);
+  if (m){ const v = parseInt(m[1], 10); if (v > 0 && v <= 999) qty = v; }
+  return { id: best[1], qty, sig: best[1] + 'x' + qty };
+}
+
+// new chat lines = lines appended at the bottom since the last frame (suffix/prefix overlap)
+function grChatScan(lines){
+  const sigs = [];
+  for (const l of (lines || [])){ const p = grParseLine(l); if (p) sigs.push(p); }
+  const prev = CAP.prev || [];
+  let k = 0;
+  for (let n = Math.min(prev.length, sigs.length); n > 0; n--){
+    let same = true;
+    for (let i = 0; i < n; i++) if (prev[prev.length - n + i].sig !== sigs[i].sig) { same = false; break; }
+    if (same){ k = n; break; }
+  }
+  let fresh;
+  if (!prev.length) fresh = sigs.slice();
+  else if (k === 0){ const seen = new Set(prev.map(p => p.sig)); fresh = sigs.filter(p => !seen.has(p.sig)); }
+  else fresh = sigs.slice(k);
+  CAP.prev = sigs;
+  for (const p of fresh) grAddQty(p.id, p.qty);
+  return { seen: sigs.length, fresh };
+}
+
+function $capLog(lines, out){
+  const box = $('#cap-log'); if (!box) return;
+  const head = (out && out.fresh && out.fresh.length)
+    ? 'NEW: ' + out.fresh.map(p => (GRCAT[p.id] ? GRCAT[p.id][0] : p.id) + ' x' + p.qty).join(', ') + '\n' : '';
+  box.textContent = head + (lines || []).map(l => '· ' + l).join('\n');
+}
+
+async function grChatScanNow(manual){
+  const cap = GR.cap;
+  if (!cap || !cap.src || !cap.rect){ if (manual) toast('📷 Grab the window and drag a box around the chat first'); return; }
+  if (CAP.busy) return;
+  CAP.busy = true;
+  try {
+    const fr = await window.overlay.capFrame(cap.src);
+    if (!fr || !fr.dataURL){ if (manual) toast('📷 Window not found — press 📷 and grab it again'); return; }
+    const r = await window.overlay.capOcr(fr.dataURL, cap.rect);
+    const lines = (r && r.lines) || [];
+    const out = grChatScan(lines);
+    if (manual || out.fresh.length) $capLog(lines, out);
+    if (out.fresh.length) toast('📷 ' + out.fresh.map(p => (GRCAT[p.id] ? GRCAT[p.id][0] : p.id) + ' x' + p.qty).join(', '));
+  } catch { /* capture/OCR failed — try again next tick */ }
+  finally { CAP.busy = false; }
+}
+
+function grChatLive(on){
+  if (CAP.timer){ clearInterval(CAP.timer); CAP.timer = null; }
+  CAP.prev = [];
+  GR.capOn = !!on; grSave();
+  const b = $('#cap-live'), ib = $('#gr-cap');
+  if (on){
+    CAP.timer = setInterval(() => grChatScanNow(false), 2500);
+    if (b){ b.classList.add('on'); b.textContent = '■ Stop'; }
+    if (ib) ib.classList.add('on');
+  } else {
+    if (b){ b.classList.remove('on'); b.textContent = '▶ Read chat'; }
+    if (ib) ib.classList.remove('on');
+  }
+}
+
+function capDrawSel(){
+  const img = $('#cap-img'), box = $('#cap-sel'), stage = $('#cap-stage');
+  const ir = img.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  if (!CAP.rect || !ir.width){ box.style.display = 'none'; return; }
+  const r = CAP.rect;
+  box.style.display = 'block';
+  box.style.left = (ir.left - sr.left + ir.width * r.x) + 'px';
+  box.style.top = (ir.top - sr.top + ir.height * r.y) + 'px';
+  box.style.width = Math.max(0, ir.width * r.w) + 'px';
+  box.style.height = Math.max(0, ir.height * r.h) + 'px';
+}
+
+async function capOpen(){
+  $('#capmodal').classList.add('on');
+  const sel = $('#cap-src');
+  sel.innerHTML = '<option value="">Loading windows…</option>';
+  let srcs = [];
+  try { srcs = (await window.overlay.capSources()) || []; } catch { srcs = []; }
+  sel.innerHTML = srcs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') || '<option value="">(no windows found)</option>';
+  const want = (GR.cap && GR.cap.src) || '';
+  let idx = srcs.findIndex(s => s.id === want);
+  if (idx < 0) idx = srcs.findIndex(s => /black desert|bdo/i.test(s.name));
+  if (idx >= 0) sel.selectedIndex = idx;
+  CAP.frame = null; CAP.rect = (GR.cap && GR.cap.rect) || null;
+  const img = $('#cap-img'); img.removeAttribute('src');
+  $('#cap-sel').style.display = 'none';
+  $('#cap-hint').style.display = '';
+  $('#cap-log').textContent = '';
+  $('#cap-state').textContent = GR.cap && GR.cap.rect ? 'saved area · ' + (GR.cap.name || '') : '';
+}
+
+function capGrab(){
+  const sel = $('#cap-src'); const id = sel.value;
+  if (!id){ toast('📷 Pick a window first'); return; }
+  window.overlay.capFrame(id).then((fr) => {
+    if (!fr || !fr.dataURL){ toast('📷 Could not capture that window'); return; }
+    CAP.frame = fr;
+    const img = $('#cap-img');
+    img.onload = () => { CAP.rect = CAP.rect || { x: 0.02, y: 0.60, w: 0.42, h: 0.36 }; capDrawSel(); };
+    img.src = fr.dataURL;
+    $('#cap-hint').style.display = 'none';
+  });
+}
+
+function wireCapture(){
+  if (!$('#capmodal')) return;
+  $('#gr-cap').addEventListener('click', capOpen);
+  $('#cap-close').addEventListener('click', () => $('#capmodal').classList.remove('on'));
+  $('#cap-grab').addEventListener('click', capGrab);
+  const stage = $('#cap-stage');
+  const frac = (e) => {
+    const ir = $('#cap-img').getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - ir.left) / Math.max(1, ir.width))),
+      y: Math.min(1, Math.max(0, (e.clientY - ir.top) / Math.max(1, ir.height))),
+    };
+  };
+  let drag = null;
+  stage.addEventListener('mousedown', (e) => {
+    if (!CAP.frame) return;
+    drag = frac(e); CAP.rect = { x: drag.x, y: drag.y, w: 0, h: 0 };
+    capDrawSel(); e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!drag || !CAP.frame) return;
+    const p = frac(e);
+    CAP.rect = { x: Math.min(drag.x, p.x), y: Math.min(drag.y, p.y), w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y) };
+    capDrawSel();
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    drag = null;
+    if (CAP.rect && (CAP.rect.w < 0.03 || CAP.rect.h < 0.03)) CAP.rect = null;
+    capDrawSel();
+  });
+  window.addEventListener('resize', () => { if ($('#capmodal').classList.contains('on')) capDrawSel(); });
+  $('#cap-test').addEventListener('click', async () => {
+    if (!CAP.frame || !CAP.rect){ toast('📷 Grab a frame and drag a box around the chat first'); return; }
+    $('#cap-log').textContent = 'OCR…';
+    const r = await window.overlay.capOcr(CAP.frame.dataURL, CAP.rect);
+    const lines = (r && r.lines) || [];
+    // preview only: show what OCR read and which drops it recognises, without touching the session
+    const parsed = lines.map(grParseLine).filter(Boolean);
+    $capLog(lines, { fresh: parsed });
+  });
+  $('#cap-use').addEventListener('click', () => {
+    if (!CAP.frame || !CAP.rect){ toast('📷 Grab a frame and drag a box around the chat first'); return; }
+    const sel = $('#cap-src');
+    GR.cap = { src: sel.value, name: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '', rect: CAP.rect };
+    grSave(); CAP.prev = [];
+    $('#cap-state').textContent = 'saved · ' + GR.cap.name;
+    toast('📷 Chat area saved — press ▶ Read chat');
+  });
+  $('#cap-live').addEventListener('click', () => grChatLive(!CAP.timer));
+  if (GR.capOn && GR.cap && GR.cap.rect) grChatLive(true);
+}
+
+
+/* ── search ───────────────────────────────────────────────────── */
+// event craftables: output (or recipe) name carries the [Event] tag
+function isEventRecipe(r){
+  if (/\[event\]/i.test(r.n || '')) return true;
+  return (r.o || []).some(o => /\[event\]/i.test(o.n || ''));
+}
+
+function runSearch(){
+  const raw = el.q.value.trim().toLowerCase();
+  const tokens = raw.split(/\s+/).filter(Boolean);
+  const favoritesOnly = activeCat === 'Favorites';
+  const eventsOnly = activeCat === 'Events';
+  const members = (activeCat === 'All' || favoritesOnly || eventsOnly) ? null : CAT_MEMBERS[activeCat];
+
+  let res = [];
+  for (const it of INDEX){
+    if (favoritesOnly && !favs.has(it.n)) continue;
+    if (eventsOnly && !isEventRecipe(it.r)) continue;
+    // event recipes live in their own sub-category, not inside the type categories
+    if (members && (!members.includes(it.r.t) || isEventRecipe(it.r))) continue;
+    if (tokens.length && !tokens.every(t => it.hay.includes(t))) continue;
+    res.push(it);
+  }
+
+  if (tokens.length){
+    const q = raw;
+    for (const it of res){
+      let s = 10;
+      if (it.n === q) s = 100;
+      else if (it.n.startsWith(q)) s = 60;
+      else if (it.n.includes(q)) s = 40;
+      else if (tokens.every(t => it.n.includes(t))) s = 30;
+      it._s = s;
+    }
+    res.sort((a,b) => b._s - a._s || a.n.length - b.n.length || a.n.localeCompare(b.n));
+  } else {
+    res.sort((a,b) => a.n.localeCompare(b.n));
+  }
+
+  // group matched recipes by product name: one card per item, all its ways inside
+  const groups = [];
+  const byName = new Map();
+  for (const it of res){
+    const key = it.n;
+    let g = byName.get(key);
+    if (!g){ g = { key, name: it.r.n, recipes: [] }; byName.set(key, g); groups.push(g); }
+    g.recipes.push(it.r);
+  }
+
+  filtered = groups;
+  rendered = 0;
+  el.list.scrollTop = 0;
+  paintResults();
+}
+
+function paintResults(){
+  const qRaw = el.q.value.trim();
+  const totalRecipes = filtered.reduce((n, g) => n + g.recipes.length, 0);
+  let html = `<div class="meta"><span><b>${filtered.length.toLocaleString()}</b> ${filtered.length === 1 ? 'item' : 'items'}` +
+             (totalRecipes !== filtered.length ? ` <span style="color:#8d9ab0">· ${totalRecipes.toLocaleString()} recipes</span>` : '') +
+             (qRaw ? ` for “${esc(qRaw)}”` : '') + `</span><span>${activeCat === 'All' ? 'all categories' : esc(activeCat)}</span></div>`;
+
+  if (!filtered.length){
+    html += `<div class="empty"><b>No recipe found</b>Try a material name (e.g. “Iron Ore”, “Fire Flake”) or a recipe name (e.g. “Beer”, “Steel”).</div>`;
+    el.list.innerHTML = html;
+    return;
+  }
+
+  const slice = filtered.slice(rendered, rendered + PAGE);
+  for (const g of slice) html += cardHTML(g);
+  rendered += slice.length;
+
+  if (rendered < filtered.length){
+    html += `<button class="loadmore" id="loadmore">Show ${Math.min(PAGE, filtered.length - rendered)} more — ${(filtered.length - rendered).toLocaleString()} left</button>`;
+  }
+  el.list.innerHTML = html;
+}
+
+const USE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h9M8.2 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const EXT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.2 2.6h4.2v4.2M13.1 2.9L7.6 8.4M11.4 9.4v3.2c0 .4-.3.7-.7.7H3.5a.7.7 0 0 1-.7-.7V5.4c0-.4.3-.7.7-.7h3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DESC_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.1v4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".95" fill="currentColor"/></svg>';
+
+function cardHTML(g){
+  const r = g.recipes[0];
+  const others = g.recipes.slice(1);
+  const col = TYPE_COLORS[r.t] || '#e8b02e';
+  const alts = r.altn || [];
+  const altsHtml = alts.length
+    ? `<div class="alts" data-alts='${esc(JSON.stringify(alts))}'><span class="lab">or:</span> ${alts.slice(0,3).map(esc).join(', ')}` +
+      (alts.length > 3 ? `<span class="more"> +${alts.length-3} more</span>` : '') + `</div>`
+    : '';
+  const cn = craftN(r.id);
+  const mats = matsOf(r).map(m => matRowHTML(m, 0, [], cn)).join('');
+  const waysHtml = others.length
+    ? `<div class="ways"><button class="waysbtn" data-ids="${esc(others.map(o => o.id).join(','))}">＋ ${others.length} other way${others.length > 1 ? 's' : ''} to make this ▾</button></div>`
+    : '';
+  const types = [...new Set(g.recipes.map(x => x.t))];
+  const fav = favs.has(g.key);
+  const usedBy = usedByGroup(g);
+  const usedHtml = usedBy.length ? `<div class="used"></div>` : '';
+  const rnum = r.id.slice(1);
+  const pid = (r.o && r.o[0] && r.o[0].id) || '';
+  const rurl = r.id[0] === 'r'
+    ? 'https://bdocodex.com/us/recipe/' + rnum + '/'
+    : 'https://bdocodex.com/us/mrecipe/' + rnum + '/';
+
+  return `<div class="card" data-id="${esc(r.id)}" data-key="${esc(g.key)}">
+    <div class="top">
+      <button class="favbtn ${fav ? 'on' : ''}" data-key="${esc(g.key)}" title="${fav ? 'Remove from favorites' : 'Add to favorites'}">${fav ? '★' : '☆'}</button>
+      <div class="namewrap">
+        <div class="name">${esc(r.n)}</div>
+        ${pid && DESC[pid] ? `<button class="descbtn" data-oid="${esc(pid)}" data-name="${esc(r.n)}" title="Item description">${DESC_ICON}</button>` : ''}
+        ${usedBy.length ? `<button class="usebtn" data-count="${usedBy.length}" title="Used in ${usedBy.length} recipe${usedBy.length > 1 ? 's' : ''} — click to list">${USE_ICON}<span class="n">${usedBy.length > 99 ? '99+' : usedBy.length}</span></button>` : ''}
+      </div>
+      <a class="extlink title" href="${rurl}" data-ext title="Recipe details on BDOCodex">↗</a>
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      ${r.xp ? `<span class="badge xp">${r.xp} EXP</span>` : ''}
+      ${others.length && types.length > 1 ? `<span class="badge xp">${g.recipes.length} ways</span>` : ''}
+      ${hasEdit(r) ? '<span class="editedtag" title="Materials changed by hand">✎ EDITED</span>' : ''}
+    </div>
+    <div class="mats">${mats || '<div class="mat"><span class="mname">No materials listed</span></div>'}</div>
+    ${altsHtml}
+    ${waysHtml}
+    ${usedHtml}
+    <div class="craftrow" data-rid="${esc(r.id)}">
+      <span class="cqlab">Craft ×</span>
+      <button class="cqb" data-cq="-1" title="One craft less">−</button>
+      <input class="cqi" type="number" min="1" max="9999" step="1" value="${cn}" title="How many times to craft — materials, tracker and craft tree all scale with it">
+      <button class="cqb" data-cq="1" title="One craft more">+</button>
+      <button class="cqp${cn === 1 ? ' on' : ''}" data-cqn="1" title="1 craft">1</button>
+      <button class="cqp${cn === 10 ? ' on' : ''}" data-cqn="10" title="10 crafts">10</button>
+      <button class="cqp${cn === 100 ? ' on' : ''}" data-cqn="100" title="100 crafts">100</button>
+      <span class="cqout">${esc(outInfo(r, cn))}</span>
+    </div>
+    <div class="cardfoot">
+      <button class="trackbtn" data-act="track" data-id="${esc(r.id)}">＋ Track materials${cn > 1 ? ' ×' + cn : ''}</button>
+      <span class="hint">${r.w ? esc(r.w) + ' wt' : ''}</span>
+      <button class="editbtn" data-edit="${esc(r.id)}" title="Change the materials of this recipe">✎ Edit</button>
+    </div>
+  </div>`;
+}
+
+/* ── "other ways to make this" (merged recipes of the same product) ── */
+function wayHTML(r){
+  const col = TYPE_COLORS[r.t] || '#e8b02e';
+  const cn = craftN(r.id);
+  const alts = r.altn || [];
+  const altsHtml = alts.length
+    ? `<div class="alts" data-alts='${esc(JSON.stringify(alts))}'><span class="lab">or:</span> ${alts.slice(0,3).map(esc).join(', ')}` +
+      (alts.length > 3 ? `<span class="more"> +${alts.length-3} more</span>` : '') + `</div>`
+    : '';
+  const mats = matsOf(r).map(m => matRowHTML(m, 0, [], cn)).join('');
+  return `<div class="way">
+    <div class="subhead">
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      ${r.xp ? `<span class="badge xp">${r.xp} EXP</span>` : ''}
+      ${r.w ? `<span class="submake">${esc(r.w)} wt</span>` : ''}
+      ${hasEdit(r) ? '<span class="editedtag" title="Materials changed by hand">✎ EDITED</span>' : ''}
+    </div>
+    <div class="submats">${mats || '<div class="mat"><span class="mname">No materials listed</span></div>'}</div>
+    ${altsHtml}
+    <div class="wayfoot">
+      <button class="trackbtn small" data-id="${esc(r.id)}">＋ Track this way${cn > 1 ? ' ×' + cn : ''}</button>
+      <button class="editbtn small" data-edit="${esc(r.id)}" title="Change the materials of this recipe">✎ Edit</button>
+    </div>
+  </div>`;
+}
+
+/* ── crafting tree rendering (expandable "+" on craftable ingredients) ── */
+// A material row; if the item itself has a recipe and we are not at max
+// depth / not looping back, it gets a "+" button that reveals how to make it.
+function matRowHTML(m, depth, path, mult){
+  mult = mult || 1;
+  const shown = scaledQty(m.qr || m.q || 1, mult);
+  const id = m.id || '';
+  const subs = (id && PRODUCED.get(id)) || [];
+  const canOpen = subs.length > 0 && depth < MAX_DEPTH && !path.includes(id);
+  const n = subs.length;
+  const uses = uniqueByName((id && USED_IN.get(id)) || []);
+  const canUse = uses.length > 0;
+  return `<div class="matrow${mult > 1 ? ' scaled' : ''}" data-mid="${esc(id)}" data-name="${esc(m.n)}" data-depth="${depth}" data-path="${esc(path.join(','))}" data-need="${shown}" data-mult="${mult}">
+    <div class="mat">
+      <span class="dot"></span><span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
+      <span class="mname">${esc(m.n)}</span>
+      ${id && DESC[id] ? `<button class="descbtn" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
+      ${id ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(id)}/" data-ext title="Where to find ${esc(m.n)} — BDOCodex">${EXT_ICON}</a>` : ''}
+      ${canOpen ? `<button class="mplus" data-n="${n}" title="${n} recipe${n>1?'s':''} to make ${esc(m.n)}">+${n>1?`<i>${n>99?'99+':n}</i>`:''}</button>` : ''}
+      ${canUse ? `<button class="muse" data-n="${uses.length}" title="${uses.length} recipe${uses.length>1?'s':''} use${uses.length>1?'':'s'} ${esc(m.n)} — used in">${USE_ICON}<i>${uses.length>99?'99+':uses.length}</i></button>` : ''}
+    </div>
+  </div>`;
+}
+
+function yieldOf(r){
+  const v = parseFloat((r.o && r.o[0] && r.o[0].qr) || '1');
+  return isFinite(v) && v > 0 ? v : 1;
+}
+
+function subRecipeHTML(r, depth, path, crafts, need){
+  const col = TYPE_COLORS[r.t] || '#e8b02e';
+  const out = r.o && r.o[0] && r.o[0].qr && r.o[0].qr !== '1' ? `makes ${esc(r.o[0].qr)}` : '';
+  const needTag = need
+    ? `<span class="submake need" title="Need this many — the sub-materials below are scaled to cover it">need ${esc(need)}${crafts > 1 ? ` → ×${crafts} crafts` : ''}</span>`
+    : '';
+  return `<div class="subrec">
+    <div class="subhead">
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      ${out ? `<span class="submake">${out}</span>` : ''}
+      ${needTag}
+    </div>
+    <div class="submats">${matsOf(r).map(m => matRowHTML(m, depth, path, crafts || 1)).join('') || '<div class="mat"><span class="mname">No materials listed</span></div>'}</div>
+  </div>`;
+}
+
+function subPanelHTML(itemId, itemName, depth, path, need){
+  need = need ? Math.max(1, Math.round(need * 100) / 100) : 0;
+  const subs = PRODUCED.get(itemId) || [];
+  const newPath = [...path, itemId];
+  const shown = subs.slice(0, SUB_SHOW);
+  const more = subs.length > shown.length
+    ? `<button class="showall" data-item="${esc(itemId)}" data-depth="${depth}" data-path="${esc(newPath.join(','))}" data-need="${need}">Show all ${subs.length} recipes ▾</button>`
+    : '';
+  const title = need
+    ? `How to make <b>${esc(itemName)}</b> · need ${esc(need)} · ${subs.length} recipe${subs.length>1?'s':''}`
+    : `How to make <b>${esc(itemName)}</b> · ${subs.length} recipe${subs.length>1?'s':''}`;
+  return `<div class="subwrap">
+    <div class="subtitle">${title}</div>
+    ${shown.map(r => subRecipeHTML(r, depth + 1, newPath, need ? Math.max(1, Math.ceil(need / yieldOf(r))) : 1, need)).join('')}
+    ${more}
+  </div>`;
+}
+
+/* ── material editor (✎ change a recipe's materials by hand) ──── */
+function medRowHTML(m){
+  return `<div class="med-row" data-id="${esc(m.id || '')}" data-oname="${esc(m.n || '')}">
+    <input class="med-name" type="text" value="${esc(m.n || '')}" placeholder="Material name" spellcheck="false">
+    <input class="med-qty" type="number" min="1" step="1" value="${esc(m.q || 1)}">
+    <button class="med-x" title="Remove this material">✕</button>
+  </div>`;
+}
+
+function editFormHTML(r){
+  const rows = matsOf(r);
+  const reset = hasEdit(r)
+    ? '<button class="med-reset" title="Back to the original BDOCodex materials">↺ Reset to default</button>'
+    : '';
+  return `<div class="medit" data-rid="${esc(r.id)}">
+    <div class="med-rows">${rows.map(medRowHTML).join('')}</div>
+    <div class="med-actions">
+      <button class="med-add">＋ Add material</button>
+      <button class="med-save">✓ Save</button>
+      <button class="med-cancel">Cancel</button>
+      ${reset}
+    </div>
+  </div>`;
+}
+
+function editHost(node){ return node.closest('.card') || node.closest('.way'); }
+
+function openEditor(host, rid){
+  const r = RECIPES.find(x => x.id === rid);
+  if (!r) return;
+  closeEditor(host);
+  host.classList.add('editing');
+  const anchor = host.querySelector('.mats') || host.querySelector('.submats');
+  anchor.insertAdjacentHTML('afterend', editFormHTML(r));
+  const first = host.querySelector('.medit .med-name');
+  if (first){ first.focus(); first.select(); }
+}
+
+function closeEditor(host){
+  host.classList.remove('editing');
+  host.querySelectorAll(':scope > .medit').forEach(x => x.remove());
+}
+
+function collectEdit(form){
+  const out = [];
+  for (const row of form.querySelectorAll('.med-row')){
+    const nEl = row.querySelector('.med-name'), qEl = row.querySelector('.med-qty');
+    const n = (nEl.value || '').trim();
+    if (!n) continue;                                  // blank name = row dropped
+    const q = Math.max(1, parseInt(qEl.value, 10) || 1);
+    const rec = { n, q };
+    // keep the original item id (↗ link + "+" drill-down) while the name is untouched
+    if (row.dataset.id && n.toLowerCase() === (row.dataset.oname || '').toLowerCase()) rec.id = row.dataset.id;
+    out.push(rec);
+  }
+  return out;
+}
+
+function rerenderRecipe(host, r){
+  if (host.classList.contains('way')){
+    host.outerHTML = wayHTML(r);
+  } else if (host.classList.contains('card')){
+    const g = filtered.find(x => x.key === host.dataset.key);
+    host.outerHTML = g ? cardHTML(g) : '';
+  }
+}
+
+function saveEditor(host, rid){
+  const form = host.querySelector('.medit');
+  const r = RECIPES.find(x => x.id === rid);
+  if (!form || !r) return;
+  const rows = collectEdit(form);
+  if (!rows.length){ toast('Keep at least one material'); return; }
+  edits[r.id] = rows;
+  saveEdits();
+  rehay(r);
+  buildUsedIn();
+  rerenderRecipe(host, r);
+  toast('✎ Materials updated');
+}
+
+function resetEditor(host, rid){
+  const r = RECIPES.find(x => x.id === rid);
+  if (!r) return;
+  delete edits[r.id];
+  saveEdits();
+  rehay(r);
+  buildUsedIn();
+  rerenderRecipe(host, r);
+  toast('↺ Original materials restored');
+}
+
+/* ── list interactions ────────────────────────────────────────── */
+function onListClick(e){
+  // favorite star
+  const favBtn = e.target.closest('.favbtn');
+  if (favBtn){
+    const key = favBtn.dataset.key;
+    if (favs.has(key)) favs.delete(key); else favs.add(key);
+    saveFavs();
+    const on = favs.has(key);
+    favBtn.classList.toggle('on', on);
+    favBtn.textContent = on ? '★' : '☆';
+    favBtn.title = on ? 'Remove from favorites' : 'Add to favorites';
+    toast(on ? '★ Added to favorites' : 'Removed from favorites');
+    if (activeCat === 'Favorites') runSearch();
+    return;
+  }
+  // recipe material editor (✎) + its buttons
+  const eb = e.target.closest('.editbtn');
+  if (eb){
+    const host = editHost(eb);
+    if (host) openEditor(host, eb.dataset.edit);
+    return;
+  }
+  const med = e.target.closest('.medit');
+  if (med){
+    const host = editHost(med);
+    const rid = med.dataset.rid;
+    if (e.target.closest('.med-x')){ e.target.closest('.med-row').remove(); return; }
+    if (e.target.closest('.med-add')){
+      med.querySelector('.med-rows').insertAdjacentHTML('beforeend', medRowHTML({ n: '', q: 1 }));
+      const inp = med.querySelector('.med-row:last-child .med-name');
+      if (inp) inp.focus();
+      return;
+    }
+    if (e.target.closest('.med-save')){ saveEditor(host, rid); return; }
+    if (e.target.closest('.med-cancel')){ closeEditor(host); return; }
+    if (e.target.closest('.med-reset')){ resetEditor(host, rid); return; }
+  }
+  // external info link (where to find / recipe details)
+  const ext = e.target.closest('.extlink');
+  if (ext){
+    e.preventDefault();
+    const url = ext.getAttribute('href');
+    if (url && window.overlay && window.overlay.openExternal) window.overlay.openExternal(url);
+    return;
+  }
+  // craft quantity: − / + / presets → rescale the recipe (materials, tree, tracker)
+  const cqb = e.target.closest('.cqb, .cqp');
+  if (cqb){
+    const card = cqb.closest('.card');
+    const r = card && RECIPES.find(x => x.id === card.dataset.id);
+    if (r){
+      const n = cqb.classList.contains('cqp') ? (+cqb.dataset.cqn || 1) : craftN(r.id) + (+cqb.dataset.cq || 0);
+      applyCraftN(card, r, n);
+    }
+    return;
+  }
+  // merged recipes of the same product: expand / collapse the other ways
+  const wb = e.target.closest('.waysbtn');
+  if (wb){
+    const ways = wb.closest('.ways');
+    const existing = ways.querySelector('.wayslist');
+    if (existing){
+      existing.remove();
+      wb.classList.remove('open');
+      wb.textContent = wb.dataset.label || wb.textContent;
+    } else {
+      const ids = (wb.dataset.ids || '').split(',').filter(Boolean);
+      const recs = ids.map(id => RECIPES.find(x => x.id === id)).filter(Boolean);
+      wb.dataset.label = wb.dataset.label || wb.textContent;
+      ways.insertAdjacentHTML('beforeend', `<div class="wayslist">${recs.map(wayHTML).join('')}</div>`);
+      wb.classList.add('open');
+      wb.textContent = '− Hide other ways';
+    }
+    return;
+  }
+  // "used in" icon on a card: recipes that consume this product
+  const ub = e.target.closest('.usebtn');
+  if (ub){
+    const card = ub.closest('.card');
+    const box = card && card.querySelector('.used');
+    if (box){
+      const existing = box.querySelector('.usedlist');
+      if (existing){
+        existing.remove(); ub.classList.remove('open');
+      } else {
+        const g = filtered.find(x => x.key === card.dataset.key);
+        const entries = g ? usedByGroup(g) : [];
+        box.insertAdjacentHTML('beforeend', `<div class="usedlist">${usedRowsHTML(entries)}</div>`);
+        ub.classList.add('open');
+      }
+    }
+    return;
+  }
+  // "used in" on a material row
+  const ube = e.target.closest('.muse');
+  if (ube){
+    const row = ube.closest('.matrow');
+    const existing = row.querySelector(':scope > .usewrap');
+    if (existing){
+      existing.remove(); ube.classList.remove('open');
+    } else {
+      const entries = uniqueByName(USED_IN.get(row.dataset.mid) || []);
+      row.insertAdjacentHTML('beforeend',
+        `<div class="usewrap"><div class="subtitle">${entries.length} recipe${entries.length > 1 ? 's' : ''} use <b>${esc(row.dataset.name)}</b></div>${usedRowsHTML(entries)}</div>`);
+      ube.classList.add('open');
+    }
+    return;
+  }
+  // clicking a used-in row → show that recipe
+  const ur = e.target.closest('.usedrow');
+  if (ur){
+    el.q.value = ur.dataset.q || '';
+    [...el.chips.children].forEach(x => x.classList.toggle('active', x.dataset.cat === 'All'));
+    activeCat = 'All';
+    runSearch();
+    if (el.list && el.list.scrollTop !== undefined && el.list.scrollTo) el.list.scrollTo(0, 0);
+    return;
+  }
+  // expand / collapse how-to-craft panel for a craftable ingredient
+  const plus = e.target.closest('.mplus');
+  if (plus){
+    const row = plus.closest('.matrow');
+    const existing = row.querySelector(':scope > .subwrap');
+    if (existing){
+      existing.remove();
+      plus.classList.remove('open');
+      plus.innerHTML = '+' + (+plus.dataset.n > 1 ? `<i>${+plus.dataset.n > 99 ? '99+' : plus.dataset.n}</i>` : '');
+    } else {
+      const path = row.dataset.path ? row.dataset.path.split(',').filter(Boolean) : [];
+      row.insertAdjacentHTML('beforeend', subPanelHTML(row.dataset.mid, row.dataset.name, +row.dataset.depth, path, +row.dataset.need || 0));
+      plus.classList.add('open');
+      plus.textContent = '−';
+    }
+    return;
+  }
+  // "Show all N recipes" inside an expanded panel
+  const sa = e.target.closest('.showall');
+  if (sa){
+    const wrap = sa.closest('.subwrap');
+    const subs = PRODUCED.get(sa.dataset.item) || [];
+    const depth = +sa.dataset.depth;
+    const path = sa.dataset.path ? sa.dataset.path.split(',').filter(Boolean) : [];
+    const need = +sa.dataset.need || 0;
+    const cap = 200;
+    wrap.innerHTML = subs.slice(0, cap).map(r => subRecipeHTML(r, depth + 1, path, need ? Math.max(1, Math.ceil(need / yieldOf(r))) : 1, need)).join('')
+      + (subs.length > cap ? `<div class="subnote">…and ${subs.length - cap} more recipes</div>` : '');
+    return;
+  }
+  const more = e.target.closest('.alts .more');
+  if (more){
+    const box = more.closest('.alts');
+    const alts = JSON.parse(box.dataset.alts);
+    box.innerHTML = `<span class="lab">or:</span> ${alts.map(esc).join(', ')}`;
+    return;
+  }
+  const load = e.target.closest('#loadmore');
+  if (load){
+    const keep = el.list.scrollTop;
+    paintResults();
+    el.list.scrollTop = keep;
+    return;
+  }
+  const btn = e.target.closest('.trackbtn');
+  if (btn){
+    const card = btn.closest('.card') || btn.closest('.way');
+    const rid = btn.dataset.id || (card && card.dataset.id);
+    const r = RECIPES.find(x => x.id === rid);
+    if (!r) return;
+    const n = craftN(rid);
+    addRecipeToTracker(r, n);
+    const base = btn.dataset.base || btn.textContent;
+    btn.dataset.base = base;
+    btn.classList.add('done'); btn.textContent = '✓ Added to tracker' + (n > 1 ? ' ×' + n : '');
+    setTimeout(() => { btn.classList.remove('done'); btn.textContent = btn.dataset.base || base; }, 1400);
+    toast(`＋ ${r.n}${n > 1 ? ' ×' + n : ''} → tracker`);
+  }
+}
+
+// change the craft count by typing a number (Enter / blur)
+function onCraftInputChange(e){
+  const inp = e.target.closest('.cqi');
+  if (!inp) return;
+  const card = inp.closest('.card');
+  const r = card && RECIPES.find(x => x.id === card.dataset.id);
+  if (!r) return;
+  if ((parseInt(inp.value, 10) || 1) !== craftN(r.id)) applyCraftN(card, r, inp.value);
+}
+
+// redraw a card with a new craft multiplier and keep the input focused
+function applyCraftN(card, r, n){
+  setCraftN(r.id, n);
+  const hadFocus = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('cqi');
+  rerenderRecipe(card, r);
+  const host = document.querySelector(`.card[data-id="${r.id}"]`);
+  const inp = host && host.querySelector('.cqi');
+  if (inp && (hadFocus || n !== 1)){ inp.focus(); inp.select(); }
+}
+
+/* ── tracker ──────────────────────────────────────────────────── */
+function trackerCounts(){
+  let total = 0, done = 0, groups = 0;
+  for (const g of Object.values(tracker.groups)){
+    groups++;
+    for (const m of Object.values(g.mats)){ total++; if (m.done) done++; }
+  }
+  return { total, done, groups };
+}
+
+function addRecipeToTracker(r, mult){
+  const mlt = Math.max(1, parseInt(mult, 10) || 1);
+  const ms = matsOf(r);
+  if (!ms.length) return 0;
+  const g = tracker.groups[r.id] || (tracker.groups[r.id] = { name: r.n, t: r.t, mats: {} });
+  g.name = r.n; g.t = r.t;
+  let added = 0;
+  for (const m of ms){
+    const key = m.id || m.n;
+    if (!g.mats[key]){ g.mats[key] = { name: m.n, qty: 0, done: false, id: m.id || null }; added++; }
+    g.mats[key].qty += Math.round((parseFloat(m.q) || 1) * mlt);
+    g.mats[key].done = false;
+  }
+  saveTracker(); renderTracker();
+  return added;
+}
+
+function onTrackerClick(e){
+  const ext = e.target.closest('.extlink');
+  if (ext){
+    e.preventDefault();
+    const url = ext.getAttribute('href');
+    if (url && window.overlay && window.overlay.openExternal) window.overlay.openExternal(url);
+    return;
+  }
+  const groupEl = e.target.closest('.trk-group');
+  if (!groupEl) return;
+  const gid = groupEl.dataset.gid;
+  const g = tracker.groups[gid];
+  if (!g) return;
+
+  if (e.target.closest('.trk-gdel')){
+    delete tracker.groups[gid];
+    saveTracker(); renderTracker();
+    toast('Removed ' + g.name);
+    return;
+  }
+  const row = e.target.closest('.trk-row');
+  if (!row) return;
+  const key = row.dataset.key;
+  const mat = g.mats[key];
+  if (!mat) return;
+  if (e.target.closest('.trk-check')){
+    mat.done = !mat.done;
+    saveTracker(); renderTracker();
+  } else if (e.target.closest('.trk-del')){
+    delete g.mats[key];
+    if (!Object.keys(g.mats).length) delete tracker.groups[gid];
+    saveTracker(); renderTracker();
+  }
+}
+
+// inline amount editor: change the number, press Enter / blur → saved
+function onTrackerQtyChange(e){
+  const inp = e.target.closest('.trk-qty');
+  if (!inp) return;
+  const g = tracker.groups[inp.dataset.gid];
+  const mat = g && g.mats[inp.dataset.key];
+  if (!mat) return;
+  let v = parseInt(inp.value, 10);
+  if (!isFinite(v)) v = mat.qty;
+  v = Math.max(0, v);
+  if (v === 0){
+    delete g.mats[inp.dataset.key];
+    if (!Object.keys(g.mats).length) delete tracker.groups[inp.dataset.gid];
+    saveTracker(); renderTracker();
+    toast('Removed ' + mat.name);
+    return;
+  }
+  if (v !== mat.qty){
+    mat.qty = v;
+    saveTracker();
+    toast(`${mat.name} × ${v}`);
+  }
+  renderTracker();
+}
+
+function paintTrackerSummary(){
+  const { total, done, groups } = trackerCounts();
+  el.trkCount.textContent = groups ? groups : '';
+  el.trkSummary.textContent = total
+    ? `${done}/${total} gathered · ${total - done} left · ${groups} item${groups > 1 ? 's' : ''}`
+    : 'No materials tracked yet';
+  el.trkPct.textContent = total ? Math.round(done / total * 100) + '%' : '0%';
+  el.trkBar.style.width = total ? (done / total * 100) + '%' : '0%';
+}
+
+function renderTracker(){
+  paintTrackerSummary();
+  const entries = Object.entries(tracker.groups);
+  if (!entries.length){
+    el.trkList.innerHTML = `<div class="empty"><b>Nothing tracked yet</b>Search a recipe and hit <span style="color:#e8b02e">＋ Track materials</span> — the ingredients land here grouped under the item they're for.</div>`;
+    return;
+  }
+  el.trkList.innerHTML = entries.map(([gid, g]) => {
+    const mats = Object.entries(g.mats).sort((a,b) => (a[1].done ? 1 : 0) - (b[1].done ? 1 : 0) || a[1].name.localeCompare(b[1].name));
+    const done = mats.filter(([,m]) => m.done).length;
+    const col = TYPE_COLORS[g.t] || '#8d9ab0';
+    return `<div class="trk-group" data-gid="${esc(gid)}">
+      <div class="trk-ghead">
+        <span class="trk-gname">${esc(g.name)}</span>
+        ${g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(g.t)}</span>` : ''}
+        <span class="trk-gcount">${done}/${mats.length}</span>
+        <button class="trk-gdel" title="Remove ${esc(g.name)}">✕</button>
+      </div>
+      ${mats.map(([key, m]) => {
+        const mid = m.id || (/^\d+$/.test(key) ? key : (key.startsWith('c:') && /^\d+$/.test(key.slice(2)) ? key.slice(2) : ''));
+        return `<div class="trk-row ${m.done ? 'done' : ''}" data-key="${esc(key)}">
+        <div class="trk-check">✓</div>
+        <div class="trk-name">${esc(m.name)}</div>
+        ${mid ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(mid)}/" data-ext title="Item info on BDOCodex">${EXT_ICON}</a>` : ''}
+        <div class="trk-qtywrap"><span class="trk-x">×</span><input class="trk-qty" type="number" min="0" step="1" value="${m.qty}" data-gid="${esc(gid)}" data-key="${esc(key)}" title="Custom amount — edit and press Enter"></div>
+        <button class="trk-del" title="Remove">✕</button>
+      </div>`; }).join('')}
+    </div>`;
+  }).join('');
+}
+
+/* ── lock / mode ──────────────────────────────────────────────── */
+function toggleLock(v){
+  locked = v;
+  window.overlay.setLocked(v);
+  applyLocked(v);
+  toast(v ? 'Locked — clicks pass to the game' : 'Hover mode — panel is clickable');
+}
+function applyLocked(v){
+  locked = v;
+  el.lockbtn.classList.toggle('on', v);
+  el.lockbtn.title = v ? 'Locked — click Ctrl+Shift+B to unlock' : 'Hover = clickable (Ctrl+Shift+B locks)';
+  el.lockbtn.textContent = v ? '🔒' : '🔓';
+  el.led.classList.toggle('lock', v);
+  el.modetxt.textContent = v ? 'Locked · click-through' : 'Hover = clickable';
+}
+
+/* ── utils ────────────────────────────────────────────────────── */
+function debounce(fn, ms){
+  let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+data/raw/
+.dbg-userdata/
+.test-userdata/
+*.log
+*.zip
+*.exe
+preview*.png
+grind2.png
+wheel*.png
+capmodal.png
+tracked_chip.png
+knowledge*.png
+craftn.png
+__pycache__/
+*.tmp

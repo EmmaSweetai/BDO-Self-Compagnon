@@ -1,0 +1,790 @@
+// Automated self-test for the overlay renderer: loads index.html in Electron,
+// exercises search, category filter and the material tracker, prints results.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+let win;
+let lastExternal = null;
+let lastOpacity = null;
+let lastPinned = null;
+let exportedPayload = null;
+let importResult = { ok: false, canceled: true };
+let updateResult = { ok: false, error: 'no-python', version: '2.1.0' };
+let reloadCount = 0;
+let lastMode = null;
+let hiddenCount = 0;
+let quitCount = 0;
+const keysDefault = {
+  lock: 'CommandOrControl+Shift+B', hide: 'CommandOrControl+Shift+H',
+  opUp: 'CommandOrControl+Shift+Up', opDown: 'CommandOrControl+Shift+Down',
+  pin: 'CommandOrControl+Shift+P', panel: 'CommandOrControl+Shift+O',
+  reload: 'CommandOrControl+Shift+R',
+};
+let keysState = { ...keysDefault };
+const results = [];
+const ok = (name, cond, extra) => results.push({ name, pass: !!cond, extra: extra || '' });
+
+app.disableHardwareAcceleration();
+app.setPath('userData', path.join(__dirname, '.test-userdata'));
+
+app.whenReady().then(async () => {
+  ipcMain.handle('data:recipes', () => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'recipes.json'), 'utf8')));
+  ipcMain.handle('data:descriptions', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'descriptions.json'), 'utf8')); } catch { return {}; } });
+  ipcMain.handle('data:grinditems', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'grinditems.json'), 'utf8')); } catch { return {}; } });
+  let marketCalls = 0;
+  ipcMain.handle('market:prices', (_e, ids) => {
+    marketCalls++;
+    const out = {};
+    for (const id of (ids || [])) {
+      if (id === '721003') out[id] = { price: 820000, min: 820000, max: 3000000, last: 820000, base: 885000, stock: 5140, ts: Date.now() };
+      if (id === '16002') out[id] = { price: 118000, min: 118000, max: 170000, last: 118000, base: 120000, stock: 99000, ts: Date.now() };
+      if (id === '44195') out[id] = { price: 2290000, min: 2290000, max: 5000000, last: 2290000, base: 2290000, stock: 59206, ts: Date.now() };
+    }
+    return out;
+  });
+  const PNG1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const ocrNext = ['You got Caphras Stone x2.'];
+  ipcMain.handle('cap:sources', () => [{ id: 'window:1:0', name: 'Black Desert Online', thumb: PNG1 }, { id: 'screen:1:0', name: 'Screen 1', thumb: PNG1 }]);
+  ipcMain.handle('cap:frame', () => ({ dataURL: PNG1, w: 1, h: 1 }));
+  ipcMain.handle('cap:ocr', () => ({ ok: true, lines: ocrNext }));
+  ipcMain.handle('keys:get', () => ({ keys: { ...keysState }, defaults: { ...keysDefault } }));
+  ipcMain.handle('keys:set', (_e, act, accel) => {
+    if (!keysDefault[act]) return { ok: false, error: 'unknown-action' };
+    if (/Taken/i.test(accel)) return { ok: false, error: 'in-use', keys: { ...keysState } };
+    keysState[act] = accel;
+    return { ok: true, keys: { ...keysState } };
+  });
+  ipcMain.handle('keys:reset', () => { keysState = { ...keysDefault }; return { ok: true, keys: { ...keysState } }; });
+  ipcMain.handle('overlay:getState', () => ({ locked: false, opacity: 1, pinned: true, version: '2.1.0' }));
+  ipcMain.on('overlay:setLocked', () => {});
+  ipcMain.on('overlay:setOpacity', (_e, v) => { lastOpacity = v; });
+  ipcMain.on('overlay:setPinned', (_e, v) => { lastPinned = v; });
+  ipcMain.on('overlay:setMode', (_e, m) => { lastMode = m; });
+  ipcMain.on('overlay:hide', () => { hiddenCount++; });
+  ipcMain.on('overlay:moveBy', () => {});
+  ipcMain.handle('data:export', (_e, payload) => { exportedPayload = payload; return { ok: true, path: 'C:\\Users\\peter\\Documents\\bdo-overlay-data.json' }; });
+  ipcMain.handle('data:import', () => importResult);
+  ipcMain.handle('update:run', () => updateResult);
+  ipcMain.on('overlay:reload', () => { reloadCount++; });
+  ipcMain.on('overlay:quit', () => { quitCount++; });
+  ipcMain.on('overlay:openExternal', (_e, url) => { lastExternal = url; });
+
+  win = new BrowserWindow({
+    width: 440, height: 820, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  await win.loadFile('index.html');
+
+  const js = (code) => win.webContents.executeJavaScript(code, true).catch(e => { throw new Error('js failed: ' + String(code).slice(0, 140) + ' :: ' + e.message); });
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // clean slate for the tracker
+  await js('localStorage.clear()');
+  win.webContents.reload();
+  await new Promise(r => win.webContents.once('did-finish-load', r));
+
+  // wait for data load
+  for (let i = 0; i < 100; i++) {
+    const n = await js('window.RECIPES ? RECIPES.length : 0');
+    if (n > 0) break;
+    await sleep(100);
+  }
+
+  const total = await js('RECIPES.length');
+  ok('recipes loaded', total === 7978, 'loaded=' + total);
+  ok('db label shown', await js(`document.getElementById('dbsize').textContent.replace(/\\s/g,' ').includes('7 978 recipes') || document.getElementById('dbsize').textContent.replace(/\\s/g,'').includes('7978')`), await js(`document.getElementById('dbsize').textContent`));
+
+  // ── search by recipe name ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const beer = await js('filtered.slice(0,5).map(g => g.name)');
+  ok('search "beer" finds Beer first', beer[0] === 'Beer', JSON.stringify(beer));
+  ok('search result count sane', (await js('filtered.length')) > 0 && (await js('filtered.length')) < 200, 'n=' + await js('filtered.length'));
+
+  // ── search by ingredient name ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'fire flake flower'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const ff = await js('filtered.slice(0,10).map(g => g.name + " [" + g.recipes[0].t + "]")');
+  ok('ingredient search finds recipes', ff.length > 0, JSON.stringify(ff.slice(0, 5)));
+  const ffCards = await js(`document.querySelectorAll('#list .card').length`);
+  ok('cards rendered for ingredient search', ffCards > 0, 'cards=' + ffCards);
+
+  // ── category filter ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
+  await js(`document.querySelector('.chip[data-cat="Alchemy"]').click()`);
+  await sleep(250);
+  const alch = await js('filtered.length');
+  const alchTypes = await js(`[...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))]`);
+  ok('Alchemy chip filters to alchemy types', alch > 0 && alchTypes.every(t => ['Alchemy', 'Simple Alchemy'].includes(t)), 'n=' + alch + ' types=' + JSON.stringify(alchTypes));
+  await js(`document.querySelector('.chip[data-cat="All"]').click()`);
+
+  // ── track materials ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Melted Iron Shard'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const firstCardName = await js(`document.querySelector('#list .card .name').textContent`);
+  ok('exact recipe found', firstCardName === 'Melted Iron Shard', firstCardName);
+  await js(`document.querySelector('#list .card .trackbtn').click()`);
+  await sleep(200);
+  const trk = await js('JSON.parse(localStorage.getItem("bdo.tracker") || "{}")');
+  const keys = Object.keys(trk.groups || {});
+  const g0 = trk.groups ? trk.groups[keys[0]] : null;
+  ok('recipe tracked as a group with its materials', trk.v === 2 && keys.length === 1 && g0 && g0.name === 'Melted Iron Shard' && g0.mats['4001'] && g0.mats['4001'].name === 'Iron Ore' && g0.mats['4001'].qty === 5, JSON.stringify(trk).slice(0, 220));
+  ok('tracker badge updated', (await js(`document.getElementById('trkcount').textContent`)) === '1');
+
+  // ── tracker view (inside the Recipes tab, via the 📦 Tracked chip) ──
+  await js(`document.querySelector('#chips .chip[data-cat="Tracked"]').click()`);
+  await sleep(150);
+  const trkRows = await js(`document.querySelectorAll('#trk-list .trk-row').length`);
+  ok('Tracked chip shows the tracker row', trkRows === 1, 'rows=' + trkRows);
+  ok('Tracked view hides the results list + search box', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chips')).display === 'flex' && document.getElementById('tracker').classList.contains('on')`));
+  ok('tabs are only Recipes + Grind now', (await js(`[...document.querySelectorAll('.tabs .tab')].map(t => t.dataset.tab).join(',')`)) === 'recipes,grind' && await js(`!document.querySelector('.tab[data-tab="tracker"]')`));
+  ok('Tracked chip carries the count badge', (await js(`document.querySelector('#chips .chip[data-cat="Tracked"] .count').textContent`)) === '1');
+  ok('group header names the item', (await js(`document.querySelector('.trk-group .trk-gname').textContent`)) === 'Melted Iron Shard');
+  ok('group header shows its type badge', (await js(`document.querySelector('.trk-group .trk-ghead .badge').textContent`)) === 'Heating');
+  ok('tracker summary text', (await js(`document.getElementById('trk-summary').textContent`)).includes('0/1'), await js(`document.getElementById('trk-summary').textContent`));
+
+  // check off + persistence
+  await js(`document.querySelector('.trk-row .trk-check').click()`);
+  await sleep(120);
+  const done = await js(`document.querySelector('.trk-row').classList.contains('done')`);
+  ok('checkbox marks item done', done);
+  ok('progress = 100%', (await js(`document.getElementById('trk-pct').textContent`)) === '100%');
+
+  // ── alternative list expand ──
+  await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
+  await sleep(120);
+  ok('All chip brings the results list back', await js(`document.getElementById('list').style.display === 'block' && document.getElementById('searchwrap').style.display === 'flex' && !document.getElementById('tracker').classList.contains('on')`));
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'White Sauce'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const hasAlts = await js(`!!document.querySelector('#list .card .alts .more')`);
+  ok('alternatives shown for White Sauce', hasAlts);
+  if (hasAlts) {
+    await js(`document.querySelector('#list .card .alts .more').click()`);
+    await sleep(80);
+    const altsExpanded = await js(`(() => { const a = document.querySelector('#list .card .alts'); return !!a && !a.querySelector('.more') && a.textContent.includes('Strawberry'); })()`);
+    ok('alternatives expand on click', altsExpanded);
+  }
+
+  // ── tracker persistence across reload ──
+  win.webContents.reload();
+  await new Promise(r => win.webContents.once('did-finish-load', r));
+  for (let i = 0; i < 100; i++) { if (await js('window.RECIPES && RECIPES.length > 0')) break; await sleep(100); }
+  const persisted = await js(`Object.keys((JSON.parse(localStorage.getItem("bdo.tracker") || "{}").groups) || {}).length`);
+  ok('tracker persists across reload', persisted === 1, 'n=' + persisted);
+
+  // ── expandable "+" crafting tree ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Steel'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const plusInfo = await js(`(() => {
+    const card = document.querySelector('#list .card');
+    const p = card && card.querySelector('.matrow .mplus');
+    return { name: card ? card.querySelector('.name').textContent : '', has: !!p, label: p ? p.textContent.trim() : '', title: p ? p.title : '' };
+  })()`);
+  ok('craftable ingredient shows "+"', plusInfo.has && plusInfo.label.startsWith('+'), JSON.stringify(plusInfo));
+
+  await js(`document.querySelector('#list .card .matrow .mplus').click()`);
+  await sleep(120);
+  const expanded = await js(`(() => {
+    const w = document.querySelector('#list .card .subwrap');
+    return w ? { subs: w.querySelectorAll('.subrec').length, title: w.querySelector('.subtitle').textContent, hasAll: !!w.querySelector('.showall') } : null;
+  })()`);
+  ok('"+" expands how-to-craft panel', expanded && expanded.subs === 5 && expanded.hasAll, JSON.stringify(expanded));
+  ok('panel title names the ingredient', !!(expanded && expanded.title.includes('Melted Iron Shard')), expanded && expanded.title);
+
+  await js(`document.querySelector('#list .card .showall').click()`);
+  await sleep(150);
+  const allCount = await js(`document.querySelectorAll('#list .card .subwrap .subrec').length`);
+  ok('show-all lists up to 200 recipes', allCount === 200, 'n=' + allCount);
+
+  await js(`document.querySelector('#list .card .mplus').click()`);
+  await sleep(80);
+  ok('"+" collapses the panel', await js(`!document.querySelector('#list .card .subwrap')`));
+
+  // nested expansion: Matchlock → Steel → Melted Iron Shard
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Trina Matchlock'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const mlName = await js(`document.querySelector('#list .card .name').textContent`);
+  await js(`document.querySelector('#list .card .matrow .mplus').click()`);
+  await sleep(120);
+  const nestedPlus = await js(`!!document.querySelector('#list .card .subwrap .subrec .matrow .mplus')`);
+  await js(`document.querySelector('#list .card .subwrap .subrec .matrow .mplus').click()`);
+  await sleep(120);
+  const nestedWrap = await js(`(() => { const w = document.querySelector('#list .card .subwrap .subwrap'); return w ? w.querySelectorAll('.subrec').length : 0; })()`);
+  ok('nested "+" expands second level', nestedPlus && nestedWrap > 0, 'recipe=' + mlName + ' nested subrecs=' + nestedWrap);
+  ok('max depth stops the recursion', await js(`(() => {
+    // any matrow at MAX_DEPTH must not offer another "+"
+    const deep = [...document.querySelectorAll('#list .card .matrow')].filter(r => +r.dataset.depth >= MAX_DEPTH);
+    return deep.every(r => !r.querySelector(':scope > .mat > .mplus'));
+  })()`));
+
+  // uncraftable ingredient has no "+" (Coal inside Steel's expanded recipe)
+  ok('gathered-only ingredients have no "+"', await js(`(() => {
+    const row = document.querySelector('#list .card .subwrap .subrec .matrow[data-name="Coal"]');
+    return !!row && !row.querySelector('.mplus');
+  })()`));
+
+  // ── merged cards: one card per product, other ways expandable ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const cardNames = await js(`[...document.querySelectorAll('#list .card .name')].map(n => n.textContent)`);
+  ok('one card per product (no duplicate names)', cardNames.length > 0 && new Set(cardNames).size === cardNames.length, JSON.stringify(cardNames));
+  ok('beer group merges 3 recipes', await js(`filtered.find(g => g.name === 'Beer').recipes.length === 3`));
+  const metaTxt = await js(`document.querySelector('#list .meta').textContent`);
+  ok('meta counts items and recipes', /items/.test(metaTxt) && /recipes/.test(metaTxt), metaTxt);
+
+  const waysLabel = await js(`(() => { const b = document.querySelector('#list .card .waysbtn'); return b ? b.textContent : ''; })()`);
+  ok('ways toggle labels the merged count', /other ways/.test(waysLabel), waysLabel);
+  ok('ways list starts collapsed', await js(`!document.querySelector('#list .card .wayslist')`));
+
+  await js(`document.querySelector('#list .card .waysbtn').click()`);
+  await sleep(120);
+  const wayInfo = await js(`(() => {
+    const ws = [...document.querySelectorAll('#list .card .way')];
+    return { n: ws.length, trackBtns: ws.filter(w => w.querySelector('.trackbtn')).length,
+             firstMats: ws[0] ? [...ws[0].querySelectorAll('.mname')].map(x => x.textContent) : [] };
+  })()`);
+  ok('"other ways" expands into the 2 variant recipes', wayInfo.n === 2 && wayInfo.trackBtns === 2, JSON.stringify(wayInfo));
+
+  const before = await js(`Object.keys(JSON.parse(localStorage.getItem('bdo.tracker') || '{}').groups || {}).length`);
+  const wayId = await js(`document.querySelector('#list .card .way .trackbtn').dataset.id`);
+  await js(`document.querySelector('#list .card .way .trackbtn').click()`);
+  await sleep(200);
+  const trackCheck = await js(`(() => {
+    const r = RECIPES.find(x => x.id === ${JSON.stringify(wayId)});
+    const t = JSON.parse(localStorage.getItem('bdo.tracker') || '{}');
+    const g = t.groups && t.groups[${JSON.stringify(wayId)}];
+    return { groupNamed: g ? g.name : null,
+             added: !!g && r.m.every(m => g.mats[m.id || m.n] && g.mats[m.id || m.n].qty > 0),
+             groups: Object.keys(t.groups || {}).length };
+  })()`);
+  ok('tracking a variant opens its own group with its materials', trackCheck.added && trackCheck.groupNamed === 'Beer' && trackCheck.groups > before, JSON.stringify(trackCheck));
+
+  await js(`document.querySelector('#list .card .waysbtn').click()`);
+  await sleep(100);
+  ok('"other ways" collapses again', await js(`!document.querySelector('#list .card .wayslist') && /other ways/.test(document.querySelector('#list .card .waysbtn').textContent)`));
+
+  // ── "+" only on really craftable items ──
+  const prodInfo = await js(`(() => {
+    const all = [...PRODUCED.values()].flat();
+    return {
+      items: PRODUCED.size,
+      empty: all.filter(r => !r.m || !r.m.length).length,
+      selfOnly: [...PRODUCED.entries()].flatMap(([id, rs]) => rs.filter(r => r.m.every(m => m.id === id))).length,
+      tuvala: PRODUCED.has('721051'), deboreka: PRODUCED.has('12094'),
+    };
+  })()`);
+  ok('no "+" for dismantle-only items (Tuvala Ore, Deboreka Ring)', !prodInfo.tuvala && !prodInfo.deboreka, JSON.stringify(prodInfo));
+  ok('every craftable entry has real materials, no self-loops', prodInfo.empty === 0 && prodInfo.selfOnly === 0, JSON.stringify(prodInfo));
+  ok('Tuvala Ore row renders without "+"', !(await js(`matRowHTML({id:'721051', n:'Tuvala Ore', q:1, qr:'1'}, 0, [])`)).includes('mplus'));
+
+  // ── favorites ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  const favBefore = await js(`document.querySelector('#list .card .favbtn').textContent`);
+  await js(`document.querySelector('#list .card .favbtn').click()`);
+  await sleep(120);
+  const favAfter = await js(`(() => { const b = document.querySelector('#list .card .favbtn'); return { txt: b.textContent, on: b.classList.contains('on'), stored: JSON.parse(localStorage.getItem('bdo.favs') || '[]') }; })()`);
+  ok('star toggles favorite and persists', favBefore === '☆' && favAfter.txt === '★' && favAfter.on && favAfter.stored.includes('beer'), JSON.stringify(favAfter));
+
+  await js(`document.querySelector('.chip[data-cat="Favorites"]').click()`);
+  await sleep(250);
+  const favNames = await js(`[...document.querySelectorAll('#list .card .name')].map(n => n.textContent)`);
+  ok('Favorites chip lists only favorites', favNames.length === 1 && favNames[0] === 'Beer', JSON.stringify(favNames));
+
+  await js(`document.querySelector('#list .card .favbtn').click()`);
+  await sleep(200);
+  ok('unfavoriting empties the Favorites view', await js(`document.querySelectorAll('#list .card').length === 0`));
+  await js(`document.querySelector('.chip[data-cat="All"]').click()`);
+  await sleep(200);
+
+  // ── BDOCodex links (recipe + component "where to find") ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Steel'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  await js(`document.querySelector('#list .card .extlink.title').click()`);
+  await sleep(120);
+  const extRecipe = lastExternal;
+  await js(`document.querySelector('#list .card .matrow .extlink').click()`);
+  await sleep(120);
+  const extItem = lastExternal;
+  ok('recipe title links to BDOCodex', /^https:\/\/bdocodex\.com\/us\/m?recipe\/\d+\/$/.test(extRecipe || ''), extRecipe);
+  ok('material links to its item page (where to find)', /^https:\/\/bdocodex\.com\/us\/item\/\d+\/$/.test(extItem || ''), extItem);
+
+  // ── tracker: custom amount + custom item ──
+  await js(`document.querySelector('#chips .chip[data-cat="Tracked"]').click()`);
+  await sleep(150);
+  await js(`(() => { const i = document.querySelector('#trk-list .trk-qty'); i.value = '500'; i.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  await sleep(150);
+  const qtyAfter = await js(`(() => { const t = JSON.parse(localStorage.getItem('bdo.tracker') || '{}'); return Object.values(t.groups).flatMap(g => Object.values(g.mats).map(m => m.qty)); })()`);
+  ok('editing the amount updates the tracker', qtyAfter.includes(500), JSON.stringify(qtyAfter));
+
+  // the add-item picker was removed on request
+  ok('no add-item picker in the tracker', await js(`!document.querySelector('#trk-addbtn') && !document.querySelector('#trk-addform') && !document.querySelector('#trk-suggest')`));
+
+  // delete a whole tracked item group (the Beer way tracked earlier)
+  await js(`(() => { const g = [...document.querySelectorAll('.trk-group')].find(x => x.dataset.gid === ${JSON.stringify(wayId)}); g.querySelector('.trk-gdel').click(); })()`);
+  await sleep(150);
+  ok('group delete removes the whole item', await js(`!document.querySelector('.trk-group[data-gid=' + JSON.stringify(${JSON.stringify(wayId)}) + ']')`));
+
+  // zero amount removes the last material → its group disappears
+  await js(`(() => { const i = document.querySelector('#trk-list .trk-qty'); i.value = '0'; i.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  await sleep(150);
+  ok('amount 0 removes the material and its group', await js(`Object.keys(tracker.groups).length === 0`), 'groups=' + await js(`Object.keys(tracker.groups).join(',')`));
+
+  // ── settings gear: opacity slider ──
+  ok('settings gear exists in the header', await js(`!!document.querySelector('header #setbtn') && !!document.querySelector('#settings')`));
+  ok('settings panel starts closed', await js(`!document.querySelector('#settings').classList.contains('on')`));
+  await js(`document.querySelector('#setbtn').click()`);
+  await sleep(80);
+  ok('gear opens the settings panel', await js(`document.querySelector('#settings').classList.contains('on') && document.querySelector('#setbtn').classList.contains('on')`));
+  const st0 = await js(`({ v: document.querySelector('#set-opacity').value, lab: document.querySelector('#set-opacity-val').textContent })`);
+  ok('slider reflects the current opacity', st0.v === '100' && st0.lab === '100%', JSON.stringify(st0));
+  await js(`(() => { const s = document.querySelector('#set-opacity'); s.value = '60'; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  await sleep(120);
+  const st1 = await js(`({ op: opacity, lab: document.querySelector('#set-opacity-val').textContent })`);
+  ok('slider changes the overlay opacity', Math.abs(st1.op - 0.6) < 1e-9 && Math.abs(lastOpacity - 0.6) < 1e-9 && st1.lab === '60%', JSON.stringify(st1) + ' ipc=' + lastOpacity);
+  const bar = await js(`document.querySelector('#set-opacity').style.getPropertyValue('--fill')`);
+  ok('slider fill tracks the value', bar === '60%', bar);
+  await js(`document.dispatchEvent(new MouseEvent('mousedown', {bubbles:true}))`);
+  await sleep(80);
+  ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on') && !document.querySelector('#setbtn').classList.contains('on')`));
+
+  // ── 📚 Knowledge section in the ⚙ popover ──
+  const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), label: !!document.querySelector('#settings .set-sub') && [...document.querySelectorAll('#settings .set-sub')].some(s => /knowledge/i.test(s.textContent)) }; })()`);
+  ok('cogwheel popover has a 📚 Knowledge section (9 collapsible topics)', kb.label && kb.n === 9 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
+  ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
+  ok('knowledge entries carry real content', kb.bullets >= 20, 'bullets=' + kb.bullets);
+  await js(`document.querySelector('#setbtn').click()`);
+  await sleep(120);
+  await js(`document.querySelector('#kbase details summary').click()`);
+  await sleep(80);
+  ok('clicking a knowledge topic expands its body', await js(`(() => { const d = document.querySelector('#kbase details'); const s = document.querySelector('#settings'); return d.open && d.querySelector('.kbody').offsetHeight > 20 && /radial wheel/i.test(d.querySelector('.kbody').textContent) && s.classList.contains('on'); })()`));
+  ok('expanded knowledge entry stays readable (no horizontal overflow)', await js(`(() => { const s = document.querySelector('#settings'); return s.scrollWidth <= s.clientWidth + 1; })()`));
+  const lk = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')].pop(); d.open = true; const rows = d.querySelectorAll('.krow').length; const t = d.textContent; return { rows, wild: /The Wild/.test(t) && /Predation/.test(t) && /Iridescent/.test(t), fortress: /Impregnable Fortress/.test(t), wiki: !!d.querySelector('#kwiki246'), overflow: document.querySelector('#settings').scrollWidth <= document.querySelector('#settings').clientWidth + 1 }; })()`);
+  ok('✨ lightstone combinations entry lists the meta combos with stones + effects', lk.rows >= 15 && lk.wild && lk.fortress && lk.wiki && lk.overflow, JSON.stringify(lk));
+  const art = await js(`(() => { const d = document.querySelector('#kbase details:nth-of-type(8)'); d.open = true; const t = d.textContent; return { kabua: /Kabua/.test(t), dehkia: /Dehkia/.test(t), amplified: /Amplified Lightstone/.test(t), fourSlots: /4 slots/.test(t), wiki: !!d.querySelector('#kwiki250') }; })()`);
+  ok('🔮 artifacts entry explains slots, types and top-tier artifacts', art.kabua && art.dehkia && art.amplified && art.fourSlots && art.wiki, JSON.stringify(art));
+  await js(`document.querySelector('#kwiki246').click()`);
+  await sleep(80);
+  ok('combos entry links to the official wiki page', /wikiNo=246$/.test(lastExternal || ''), lastExternal);
+  await js(`document.querySelector('#kwiki250').click()`);
+  await sleep(80);
+  ok('artifacts entry links to the official wiki page', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
+  await js(`document.querySelector('#kbase details').open = false; document.querySelector('#setbtn').click()`);
+  await sleep(80);
+
+  // ── pin (always on top) ──
+  ok('pin button exists and is on by default', await js(`(() => { const b = document.querySelector('header #pinbtn'); return !!b && b.classList.contains('on') && !b.classList.contains('off') && pinned === true; })()`));
+  await js(`document.querySelector('#pinbtn').click()`);
+  await sleep(120);
+  const pinOff = await js(`({ off: document.querySelector('#pinbtn').classList.contains('off'), title: document.querySelector('#pinbtn').title, state: pinned })`);
+  ok('clicking the pin unpins and tells the main process', lastPinned === false && pinOff.off && pinOff.state === false && /unpinned/i.test(pinOff.title), JSON.stringify(pinOff) + ' ipc=' + lastPinned);
+  win.webContents.send('overlay:pinned', true);
+  await sleep(120);
+  ok('overlay:pinned from the main process updates the pin button', await js(`document.querySelector('#pinbtn').classList.contains('on') && pinned === true`));
+
+  // ── ✎ manual material edits ──
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(300);
+  const beerCard = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); return c ? [...c.querySelectorAll('.mats .matrow')].map(r => r.dataset.name) : null; })()`);
+  ok('Beer card lists its original materials', !!(beerCard && beerCard.includes('Corn')), JSON.stringify(beerCard));
+
+  await js(`[...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer').querySelector('.editbtn').click()`);
+  await sleep(150);
+  const ed0 = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); const m = c.querySelector('.medit'); return m ? { edit: c.classList.contains('editing'), rows: m.querySelectorAll('.med-row').length, matsHidden: getComputedStyle(c.querySelector('.mats')).display === 'none' } : null; })()`);
+  ok('✎ opens the material editor with the recipe rows', !!(ed0 && ed0.edit && ed0.rows === beerCard.length && ed0.matsHidden), JSON.stringify(ed0));
+
+  await js(`(() => {
+    const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer');
+    const rows = c.querySelectorAll('.med-row');
+    rows[0].querySelector('.med-name').value = 'Barley';
+    rows[0].querySelector('.med-qty').value = '9';
+    c.querySelector('.med-add').click();
+    const last = c.querySelector('.med-row:last-child');
+    last.querySelector('.med-name').value = 'Pale Wheat Flour';
+    last.querySelector('.med-qty').value = '2';
+    c.querySelector('.med-save').click();
+  })()`);
+  await sleep(250);
+  const ed1 = await js(`(() => {
+    const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer');
+    const stored = JSON.parse(localStorage.getItem('bdo.edits') || '{}');
+    const rec = Object.values(stored)[0] || [];
+    return { names: [...c.querySelectorAll('.mats .matrow')].map(r => r.dataset.name),
+             qtys: [...c.querySelectorAll('.mats .matrow .qty')].map(q => q.textContent),
+             edited: !!c.querySelector('.editedtag'), editorGone: !c.querySelector('.medit'),
+             stored: rec, keys: Object.keys(stored) };
+  })()`);
+  ok('edited materials show on the card with the EDITED tag', ed1.names[0] === 'Barley' && ed1.qtys[0] === '9' && ed1.names.includes('Pale Wheat Flour') && !ed1.names.includes('Corn') && ed1.names.length === beerCard.length + 1 && ed1.edited && ed1.editorGone, JSON.stringify(ed1.names) + ' ' + JSON.stringify(ed1.qtys));
+  ok('edits are saved in localStorage', ed1.keys.length === 1 && ed1.stored[0].n === 'Barley' && ed1.stored[0].q === 9 && ed1.stored.length === beerCard.length + 1, JSON.stringify(ed1.stored));
+
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Barley'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(300);
+  const foundByEdit = await js(`[...document.querySelectorAll('#list .card')].map(c => c.dataset.key)`);
+  ok('material search finds the recipe by its edited material', foundByEdit.includes('beer'), JSON.stringify(foundByEdit.slice(0, 6)));
+
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(250);
+  await js(`[...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer').querySelector('.trackbtn').click()`);
+  await sleep(150);
+  const trkEdited = await js(`(() => { const id = Object.keys(edits)[0]; const g = tracker.groups[id]; return g ? Object.values(g.mats).map(m => m.name + '×' + m.qty) : null; })()`);
+  ok('tracking an edited recipe uses the edited materials', !!(trkEdited && trkEdited.includes('Barley×9') && trkEdited.some(x => x.startsWith('Pale Wheat Flour×')) && !trkEdited.some(x => x.startsWith('Corn×'))), JSON.stringify(trkEdited));
+
+  // edits survive a reload
+  win.webContents.reload();
+  await new Promise(r => win.webContents.once('did-finish-load', r));
+  for (let i = 0; i < 100; i++) { if (await js('typeof RECIPES !== "undefined" && RECIPES.length > 0')) break; await sleep(100); }
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Beer'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(300);
+  const afterReload = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); return { names: [...c.querySelectorAll('.mats .matrow')].map(r => r.dataset.name), edited: !!c.querySelector('.editedtag') }; })()`);
+  ok('material edits persist across reload', afterReload.names[0] === 'Barley' && afterReload.edited, JSON.stringify(afterReload.names));
+
+  // reset to the original BDOCodex materials
+  await js(`[...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer').querySelector('.editbtn').click()`);
+  await sleep(150);
+  const hasReset = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); return !!c.querySelector('.med-reset'); })()`);
+  ok('editor offers "Reset to default" once edited', hasReset);
+  await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); c.querySelector('.med-reset').click(); })()`);
+  await sleep(200);
+  const rst = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); return { names: [...c.querySelectorAll('.mats .matrow')].map(r => r.dataset.name), edited: !!c.querySelector('.editedtag'), left: Object.keys(edits).length, stored: Object.keys(JSON.parse(localStorage.getItem('bdo.edits') || '{}')).length }; })()`);
+  ok('reset restores the original materials', rst.names.includes('Corn') && !rst.names.includes('Barley') && !rst.edited && rst.left === 0 && rst.stored === 0, JSON.stringify(rst));
+
+  // cancel leaves the recipe untouched
+  await js(`[...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer').querySelector('.editbtn').click()`);
+  await sleep(150);
+  await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); c.querySelector('.med-row .med-name').value = 'Nonsense'; c.querySelector('.med-cancel').click(); })()`);
+  await sleep(150);
+  const cancelled = await js(`(() => { const c = [...document.querySelectorAll('#list .card')].find(x => x.dataset.key === 'beer'); return { open: !!c.querySelector('.medit'), names: [...c.querySelectorAll('.mats .matrow')].map(r => r.dataset.name), left: Object.keys(edits).length }; })()`);
+  ok('cancel closes the editor without saving', !cancelled.open && !cancelled.names.includes('Nonsense') && cancelled.left === 0, JSON.stringify(cancelled.names));
+
+  // ── ⬇ export / ⬆ import data ──
+  await js(`document.querySelector('#setbtn').click()`);
+  await sleep(120);
+  ok('settings popover has export + import buttons', await js(`!!document.querySelector('#settings.on #expbtn') && !!document.querySelector('#settings.on #impbtn')`));
+
+  importResult = { ok: true, path: 'C:\\tmp\\bdo-overlay-data.json', data: {
+    app: 'bdo-crafting-overlay', v: 1,
+    tracker: { v: 2, groups: { 'm1': { name: 'Melted Iron Shard', t: 'Heating', mats: { '4001': { name: 'Iron Ore', qty: 12, done: false, id: '4001' } } } } },
+    favs: ['beer', 'steel'],
+    edits: { 'x9': [{ n: 'Malt', q: 7 }] },
+  } };
+  await js(`document.querySelector('#impbtn').click()`);
+  await sleep(350);
+  const imp = await js(`({
+    groups: Object.keys(tracker.groups), favs: [...favs], editKeys: Object.keys(edits),
+    storedEdits: Object.keys(JSON.parse(localStorage.getItem('bdo.edits') || '{}')),
+    storedFavs: JSON.parse(localStorage.getItem('bdo.favs') || '[]'),
+    dom: document.querySelectorAll('#trk-list .trk-group').length,
+    row: (document.querySelector('#trk-list .trk-row .trk-name') || {}).textContent || ''
+  })`);
+  ok('import replaces tracker, favourites and edits', imp.groups.length === 1 && imp.favs.includes('steel') && imp.editKeys.includes('x9') && imp.storedEdits.includes('x9') && imp.storedFavs.includes('steel') && imp.dom === 1 && /Iron Ore/.test(imp.row), JSON.stringify(imp));
+
+  await js(`document.querySelector('#expbtn').click()`);
+  await sleep(300);
+  ok('export sends the full bundle to the main process', !!(exportedPayload && exportedPayload.app === 'bdo-crafting-overlay' && exportedPayload.tracker.groups.m1 && exportedPayload.favs.includes('steel') && exportedPayload.edits.x9 && exportedPayload.exportedAt), JSON.stringify(Object.keys(exportedPayload || {})));
+  importResult = { ok: false, canceled: true };
+  const badImport = await js(`(async () => { const r = await importData(); return Object.keys(tracker.groups).length; })()`);
+  ok('cancelled / empty import leaves the data alone', badImport === 1, 'groups=' + badImport);
+
+  // ── version number + ⟳ update button ──
+  ok('footer shows the app version', (await js(`document.querySelector('footer #ver').textContent`)) === 'v2.1.0');
+  ok('settings shows the version and an Update button', await js(`document.querySelector('#set-ver').textContent === 'v2.1.0' && !!document.querySelector('#updbtn')`));
+
+  updateResult = { ok: true, updated: true, version: '9.9.9' };
+  await js(`document.querySelector('#updbtn').click()`);
+  await sleep(200);
+  const upd1 = await js(`({ dis: document.querySelector('#updbtn').disabled, hint: document.querySelector('#upd-hint').textContent, toast: document.querySelector('#toast').textContent })`);
+  ok('update button installs a newer version when update.json offers one', upd1.dis && /9\.9\.9/.test(upd1.hint) && /9\.9\.9/.test(upd1.toast) && reloadCount === 0, JSON.stringify(upd1));
+
+  updateResult = { ok: true, refreshed: true, version: '2.1.0' };
+  await js(`(() => { const b = document.querySelector('#updbtn'); b.disabled = false; b.textContent = '⟳ Update'; b.click(); })()`);
+  await sleep(900);
+  const upd2 = await js(`document.querySelector('#upd-hint').textContent`);
+  ok('with no newer version it refreshes the recipes and reloads', reloadCount === 1 && /refresh/i.test(upd2), 'reloads=' + reloadCount + ' hint=' + upd2);
+
+  updateResult = { ok: false, error: 'no-python', version: '2.1.0' };
+  await js(`(() => { const b = document.querySelector('#updbtn'); b.disabled = false; b.textContent = '⟳ Update'; })()`);
+  await js(`document.querySelector('#updbtn').click()`);
+  await sleep(250);
+  const upd3 = await js(`({ dis: document.querySelector('#updbtn').disabled, hint: document.querySelector('#upd-hint').textContent })`);
+  ok('missing Python is reported and the button comes back', !upd3.dis && /Python/.test(upd3.hint), JSON.stringify(upd3));
+
+  // ── Events sub-category ──
+  await js(`(() => { const q = document.querySelector('#q'); q.value = ''; })()`);
+  const evChip = await js(`!!document.querySelector('#chips .chip[data-cat="Events"]')`);
+  await js(`(() => { const c = document.querySelector('#chips .chip[data-cat="Events"]'); [...document.querySelector('#chips').children].forEach(x => x.classList.toggle('active', x === c)); activeCat = 'Events'; runSearch(); })()`);
+  await sleep(150);
+  const evRes = await js(`({ n: filtered.length, cards: document.querySelectorAll('#list .card').length, nonEvent: filtered.filter(g => !g.recipes.every(r => isEventRecipe(r))).length })`);
+  ok('Events chip exists and filters event craftables only', evChip && evRes.n > 0 && evRes.nonEvent === 0 && evRes.cards > 0, JSON.stringify(evRes));
+
+  await js(`(() => { const c = document.querySelector('#chips .chip[data-cat="Alchemy"]'); [...document.querySelector('#chips').children].forEach(x => x.classList.toggle('active', x === c)); activeCat = 'Alchemy'; runSearch(); })()`);
+  await sleep(150);
+  const alRes = await js(`({ n: filtered.length, ev: filtered.filter(g => g.recipes.some(r => isEventRecipe(r))).length })`);
+  ok('type categories exclude event recipes (they live in Events)', alRes.n > 0 && alRes.ev === 0, JSON.stringify(alRes));
+  await js(`(() => { const c = document.querySelector('#chips .chip[data-cat="All"]'); [...document.querySelector('#chips').children].forEach(x => x.classList.toggle('active', x === c)); activeCat = 'All'; runSearch(); })()`);
+  await sleep(100);
+
+  // ── "Used in" reverse lookup ──
+  await js(`(() => { const q = document.querySelector('#q'); q.value = 'Wheat Flour'; runSearch(); })()`);
+  await sleep(250);
+  const museProbe = await js(`(() => { const b = document.querySelector('#list .matrow .muse'); if (!b) return { none: true }; const n = b.dataset.n; b.click(); const row = b.closest('.matrow'); return { n, wrap: !!row.querySelector(':scope > .usewrap'), rows: row.querySelectorAll('.usewrap .usedrow').length, open: b.classList.contains('open') }; })()`);
+  ok('material rows show how many recipes use the ingredient (⇢N) and expand the list', !museProbe.none && museProbe.wrap && museProbe.rows > 0 && museProbe.open, JSON.stringify(museProbe));
+
+  const extIco = await js(`(() => { const a = document.querySelector('#list .matrow .extlink'); return a ? { ico: a.classList.contains('ico'), svg: !!a.querySelector('svg'), txt: a.textContent.trim(), href: a.getAttribute('href') } : { none: true }; })()`);
+  ok('material rows use an icon chip (not a ↗ text link) for the BDOCodex link', !extIco.none && extIco.ico && extIco.svg && extIco.txt === '' && /bdocodex/.test(extIco.href || ''), JSON.stringify(extIco));
+
+  const usedProbe = await js(`(() => { const b = document.querySelector('#list .usebtn'); if (!b) return { none: true }; const count = b.dataset.count; b.click(); return { count, svg: !!b.querySelector('svg'), badge: (b.querySelector('.n')||{}).textContent || '', open: b.classList.contains('open'), rows: document.querySelectorAll('#list .usedlist .usedrow').length }; })()`);
+  ok('card shows a "used in" icon next to the item that opens the consuming recipes', !usedProbe.none && usedProbe.svg && usedProbe.open && usedProbe.rows > 0 && +usedProbe.count > 0 && usedProbe.badge === String(usedProbe.count), JSON.stringify(usedProbe));
+
+  const usedClick = await js(`(() => { const row = document.querySelector('#list .usedlist .usedrow'); if (!row) return { none: true }; const name = row.querySelector('.uname').textContent; row.click(); return { name, q: document.querySelector('#q').value }; })()`);
+  await sleep(250);
+  const usedAfter = await js(`document.querySelectorAll('#list .card').length`);
+  ok('clicking a used-in row searches that recipe', !usedClick.none && usedClick.q === usedClick.name && usedAfter > 0, JSON.stringify(usedClick));
+  await js(`(() => { document.querySelector('#q').value = ''; })()`);
+
+  // ── description icon ⓘ next to items ──
+  const tipTest = await js(`(async () => {
+    const r = RECIPES.find(x => (x.m || []).some(m => m.id));
+    const q = document.querySelector('#q');
+    q.value = r.n; runSearch();
+    await new Promise(res => setTimeout(res, 120));
+    const row = document.querySelector('#list .matrow[data-mid]');
+    if (!row) return { noRow: true };
+    const mid = row.dataset.mid;
+    DESC[mid] = 'Test item description for icon.';
+    runSearch();
+    await new Promise(res => setTimeout(res, 120));
+    const btn = document.querySelector('#list .matrow[data-mid="' + mid + '"] .descbtn');
+    if (!btn) return { noBtn: true };
+    const tip = document.querySelector('#tip');
+    const hasSvg = !!btn.querySelector('svg');
+    btn.click();
+    const out = { svg: hasSvg, shown: tip.classList.contains('show'), text: tip.textContent.slice(0, 80), on: btn.classList.contains('on') };
+    btn.click();
+    out.hidden = !tip.classList.contains('show');
+    delete DESC[mid];
+    q.value = ''; runSearch();
+    return out;
+  })()`);
+  ok('item description is an ⓘ icon next to the item (click opens it, click again hides)',
+     tipTest.svg && tipTest.shown && /Test item description/.test(tipTest.text || '') && tipTest.on && tipTest.hidden, JSON.stringify(tipTest));
+
+  const cardDescTest = await js(`(async () => {
+    const r = RECIPES.find(x => x.o && x.o[0] && x.o[0].id && (x.m || []).length > 0);
+    const q = document.querySelector('#q');
+    const pid = r.o[0].id;
+    DESC[pid] = 'Test product description.';
+    q.value = r.n; runSearch();
+    await new Promise(res => setTimeout(res, 120));
+    const card = [...document.querySelectorAll('#list .card')].find(c => c.dataset.id === r.id);
+    const b = card && card.querySelector('.namewrap .descbtn');
+    const out = { card: !!card, svg: !!(b && b.querySelector('svg')) };
+    if (b){
+      b.click();
+      const tip = document.querySelector('#tip');
+      out.shown = tip.classList.contains('show');
+      out.text = tip.textContent.slice(0, 60);
+    }
+    delete DESC[pid]; q.value = ''; runSearch();
+    return out;
+  })()`);
+  ok('card title has the ⓘ description icon and opens the product description',
+     cardDescTest.card && cardDescTest.svg && cardDescTest.shown && /Test product description/.test(cardDescTest.text || ''), JSON.stringify(cardDescTest));
+
+  // ── editable keybinds in settings ──
+  const kbInit = await js(`(() => { const rows = [...document.querySelectorAll('#keylist .keyrow')]; const b = rows[0] && rows[0].querySelector('.keybtn'); return { n: rows.length, first: b ? b.textContent : '' }; })()`);
+  ok('settings popover lists the 7 editable keybinds', kbInit.n === 7 && /Ctrl\+Shift\+B/.test(kbInit.first), JSON.stringify(kbInit));
+
+  const rec = await js(`(() => { const b = document.querySelector('#keylist .keybtn[data-act="lock"]'); b.click(); return { rec: b.classList.contains('rec'), txt: b.textContent }; })()`);
+  await js(`(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, altKey: true, bubbles: true })); })()`);
+  await sleep(200);
+  const afterKey = await js(`(() => { const b = document.querySelector('#keylist .keybtn[data-act="lock"]'); return { txt: b.textContent, rec: b.classList.contains('rec') }; })()`);
+  ok('click a keybind, press keys → new combo saved and shown', rec.rec && /press/.test(rec.txt) && /Ctrl\+Alt\+K/.test(afterKey.txt) && !afterKey.rec, JSON.stringify({ rec, afterKey }));
+
+  const escTest = await js(`(() => { const b = document.querySelector('#keylist .keybtn[data-act="hide"]'); b.click(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { rec: b.classList.contains('rec'), txt: b.textContent }; })()`);
+  ok('Esc cancels key recording', !escTest.rec && /Ctrl\+Shift\+H/.test(escTest.txt), JSON.stringify(escTest));
+
+  await js(`(() => { document.querySelector('#keyreset').click(); })()`);
+  await sleep(200);
+  const afterReset = await js(`(() => { const b = document.querySelector('#keylist .keybtn[data-act="lock"]'); return { txt: b.textContent, hint: (document.querySelector('#op-hint')||{}).textContent || '' }; })()`);
+  ok('reset restores the default keybinds', /Ctrl\+Shift\+B/.test(afterReset.txt) && /Ctrl\+Shift\+↑/.test(afterReset.hint), JSON.stringify(afterReset));
+
+  // ── radial wheel (compact mode) ──
+  const whlInit = await js(`(() => { const w = document.querySelector('#wheel'); return { segs: w.querySelectorAll('.whl').length, hub: !!document.querySelector('#whl-hub'), mode: document.body.dataset.mode }; })()`);
+  ok('radial wheel has 4 segments (Loot / Craft / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
+
+  await js(`(() => { const h = document.querySelector('#whl-hub'); h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, screenX: 500, screenY: 500 })); window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 500, screenY: 500 })); })()`);
+  ok('clicking the hub opens the ring', await js(`document.querySelector('#wheel').classList.contains('open')`));
+
+  await js(`applyModeUI('compact')`);
+  ok('compact mode hides the panel (only the wheel shows)', await js(`getComputedStyle(document.querySelector('#app')).display === 'none' && getComputedStyle(document.querySelector('#wheel')).display !== 'none'`));
+
+  lastMode = null;
+  await js(`document.querySelector('#wheel .whl[data-act="grind"]').click()`);
+  await sleep(300);
+  ok('Grind segment opens the panel on the grind tab', (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && await js(`document.querySelector('#grind').classList.contains('on')`) && !(await js(`document.querySelector('#wheel').classList.contains('open')`)), 'mode=' + lastMode);
+  ok('Wheel carries exactly Loot / Craft / Config / Pin', (await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`)) === 'grind,craft,settings,pin', 'acts=' + (await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`)));
+  await js(`switchTab('recipes')`);
+
+  await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
+  await sleep(300);
+  ok('Craft segment opens the panel on the recipes tab', await js(`document.querySelector('#list').style.display === 'block' && document.querySelector('#grind').classList.contains('on') === false && document.body.dataset.mode === 'panel'`));
+  await js(`switchTab('recipes')`);
+
+  const pin0 = await js(`pinned`);
+  await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="pin"]').click()`);
+  ok('Pin segment flips pinned state', (await js(`pinned`)) === !pin0 && lastPinned === !pin0, 'was=' + pin0);
+  await js(`applyModeUI('panel')`);
+
+  ok('Wheel no longer has track / favs / hide segments', await js(`!document.querySelector('#wheel .whl[data-act="tracker"]') && !document.querySelector('#wheel .whl[data-act="favs"]') && !document.querySelector('#wheel .whl[data-act="hide"]')`));
+
+  lastMode = null;
+  await js(`applyModeUI('panel'); document.querySelector('#wheelbtn').click()`);
+  ok('header ◉ button collapses to the radial wheel', (await js(`document.body.dataset.mode`)) === 'compact' && lastMode === 'compact', 'mode=' + lastMode);
+  await js(`applyModeUI('panel')`);
+
+  // ── ✕ hides to the tray, Esc ×2 quits for real ───────────────
+  await js(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+  ok('renderer has the quit bridge for Esc ×2 (same path as tray Quit)', (await js(`typeof window.overlay.quit`)) === 'function', 'quit=' + (await js(`typeof window.overlay.quit`)));
+  const hid0 = hiddenCount, quit0 = quitCount;
+  await js(`document.querySelector('#closebtn').click()`);
+  await sleep(150);
+  ok('header ✕ hides to the system tray instead of quitting', hiddenCount === hid0 + 1 && quitCount === quit0, 'hide=' + hiddenCount + ' quit=' + quitCount);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));`);
+  await sleep(120);
+  ok('double Esc quits the app for real (not just hides)', hiddenCount === hid0 + 1 && quitCount === quit0 + 1, 'hide=' + hiddenCount + ' quit=' + quitCount);
+  ok('✕ tooltip explains it closes to the tray, Esc ×2 quits', await js(`/tray/i.test(document.querySelector('#closebtn').title) && /Esc twice/.test(document.querySelector('#closebtn').title)`));
+
+  // ── ⛏ grind tracker ─────────────────────────────────────────
+  await js(`switchTab('recipes')`);
+  await js(`document.querySelector('.tab[data-tab="grind"]').click()`);
+  await sleep(150);
+  ok('Grind tab opens the grind panel', await js(`document.querySelector('#grind').classList.contains('on') && document.body.dataset.mode === 'panel'`));
+  await sleep(500);
+  ok('Grind catalog loaded from data/grinditems.json', (await js(`Object.keys(GRCAT).length`)) > 5000, 'items=' + (await js(`Object.keys(GRCAT).length`)));
+  await js(`(() => { localStorage.removeItem('bdo.grind'); localStorage.removeItem('bdo.grind.hist'); GR = { spot:'', t0:null, t1:null, items:[], trash:null }; GRHIST = []; grSave(); renderGrind(); })()`);
+  await js(`(() => { const q = document.querySelector('#gr-q'); q.value = 'Caphras'; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
+  await sleep(120);
+  ok('Typing a drop name shows priced suggestions', await js(`document.querySelectorAll('#gr-sug .gr-sugb').length > 0 && /Caphras/i.test(document.querySelector('#gr-sug .gr-sugname').textContent)`));
+  await js(`(() => { const b = [...document.querySelectorAll('#gr-sug .gr-sugb')].find(x => x.dataset.id === '721003'); if (b) b.click(); })()`);
+  await sleep(450);
+  ok('Picking a suggestion adds the drop and pulls its live market price', await js(`GR.items.length === 1 && GR.items[0].id === '721003' && GR.items[0].price === 820000 && GR.items[0].qty === 1`), 'items=' + JSON.stringify(await js(`GR.items`)));
+  await js(`document.querySelector('#gr-list .gr-step[data-step="1"]').click()`);
+  ok('+ button raises the quantity', (await js(`GR.items[0].qty`)) === 2);
+  ok('Total silver = qty × price', (await js(`document.querySelector('#gr-total').textContent`)) === '1.64M', 'total=' + (await js(`document.querySelector('#gr-total').textContent`)));
+  await js(`document.querySelector('#gr-list .gr-star').click()`);
+  ok('★ marks the trash-loot item', await js(`GR.trash === '721003' && document.querySelector('#gr-list .gr-row').classList.contains('trash')`));
+  await js(`document.querySelector('#gr-list .gr-val').click()`);
+  ok('Clicking a row value opens the price editor', await js(`!!document.querySelector('#gr-list .gr-priceinp')`));
+  await js(`(() => { const i = document.querySelector('#gr-list .gr-priceinp'); i.value = '1000000'; i.dispatchEvent(new Event('blur')); })()`);
+  ok('Edited price is saved and the totals follow', await js(`GR.items[0].price === 1000000 && document.querySelector('#gr-total').textContent === '2.00M'`), 'total=' + (await js(`document.querySelector('#gr-total').textContent`)));
+  await js(`document.querySelector('#gr-toggle').click()`);
+  ok('Start begins the session timer', await js(`grRunning() && document.querySelector('#gr-toggle').classList.contains('running')`));
+  await sleep(1300);
+  ok('Timer ticks while running', (await js(`document.querySelector('#gr-timer').textContent`)) !== '00:00:00', 't=' + (await js(`document.querySelector('#gr-timer').textContent`)));
+  ok('silver / h appears once time is running', (await js(`document.querySelector('#gr-rate').textContent`)) !== '—');
+  await js(`document.querySelector('#gr-toggle').click()`);
+  ok('Pause freezes the timer', await js(`!grRunning() && GR.t1 > GR.t0`));
+  await js(`document.querySelector('#gr-save').click()`);
+  ok('Save session adds a history row', await js(`GRHIST.length === 1 && document.querySelectorAll('#gr-hist .gr-hrow').length === 1`));
+  ok('Grind session persists in localStorage', await js(`(() => { const s = JSON.parse(localStorage.getItem('bdo.grind')||'{}'); return s.items && s.items.length === 1 && s.items[0].price === 1000000; })()`));
+  await js(`document.querySelector('#gr-new').click()`);
+  ok('New session clears drops + timer', await js(`GR.items.length === 0 && GR.t0 === null && document.querySelector('#gr-total').textContent === '0'`));
+  await js(`grAdd('16002')`);
+  await sleep(450);
+  ok('Adding a drop swaps in its live in-game market price', await js(`GR.items.find(i => i.id === '16002').price === 118000 && !!GRMK['16002']`), 'price=' + (await js(`GR.items.find(i => i.id === '16002').price`)));
+  await js(`(() => { GR.items.find(i => i.id === '16002').price = 1; grSave(); renderGrind(); })()`);
+  await js(`document.querySelector('#gr-market').click()`);
+  await sleep(450);
+  ok('⟳ Market re-prices the session from the Central Market', (await js(`GR.items.find(i => i.id === '16002').price`)) === 118000);
+  ok('Market-priced rows carry a Central Market tooltip', await js(`/Central Market/.test(document.querySelector('#gr-list .gr-val').title)`));
+  await js(`grNewSession()`);
+
+  // ── 📷 chat capture ─────────────────────────────────────────
+  ok('Chat parser: loot verb + item + count', await js(`(() => { const p = grParseLine('You obtained Caphras Stone x3.'); return !!p && p.id === '721003' && p.qty === 3; })()`));
+  ok('Chat parser: survives OCR spacing ("Caph ras Stone")', await js(`(() => { const p = grParseLine('Caph ras Stone - obtained x2'); return !!p && p.id === '721003' && p.qty === 2; })()`));
+  ok('Chat parser: French loot line ("recu ... x5")', await js(`(() => { const p = grParseLine('Vous avez recu Memory Fragment x5'); return !!p && p.id === '44195' && p.qty === 5; })()`));
+  ok('Chat parser: ignores lines without a loot verb or unknown items', await js(`grParseLine('Caphras Stone') === null && grParseLine('You got some random thing') === null`));
+  await js(`grNewSession(); CAP.prev = [];`);
+  await js(`document.querySelector('#gr-cap').click()`);
+  await sleep(350);
+  ok('📷 opens the chat-capture modal with the window list', await js(`document.querySelector('#capmodal').classList.contains('on') && document.querySelectorAll('#cap-src option').length === 2 && document.querySelector('#cap-src').selectedIndex === 0`), 'opts=' + (await js(`document.querySelectorAll('#cap-src option').length`)));
+  await js(`document.querySelector('#cap-grab').click()`);
+  await sleep(350);
+  ok('Grab loads a frame and pre-selects the chat area', await js(`!!CAP.frame && !!CAP.rect && document.querySelector('#cap-sel').style.display === 'block'`));
+  await js(`document.querySelector('#cap-use').click()`);
+  await sleep(120);
+  ok('Save area stores the capture region', await js(`!!(GR.cap && GR.cap.src === 'window:1:0' && GR.cap.rect && GR.cap.rect.w > 0 && GR.cap.rect.h > 0)`));
+  await js(`document.querySelector('#cap-test').click()`);
+  await sleep(350);
+  ok('Test OCR previews recognized drops without adding them', await js(`/Caphras Stone x2/.test(document.querySelector('#cap-log').textContent) && GR.items.length === 0`), 'log=' + (await js(`document.querySelector('#cap-log').textContent.slice(0, 60)`)));
+  await js(`grChatScanNow(false)`);
+  await sleep(250);
+  ok('Chat scan adds the loot read from the chat box', await js(`(GR.items.find(i => i.id === '721003') || {}).qty === 2`), JSON.stringify(await js(`GR.items`)));
+  await js(`grChatScanNow(false)`);
+  await sleep(250);
+  ok('Re-reading the same chat frame does not double count', await js(`GR.items.length === 1 && GR.items[0].qty === 2`));
+  await js(`grChatScan(['You got Caphras Stone x2.', 'You got Memory Fragment.'])`);
+  ok('Only newly appended chat lines are counted', await js(`GR.items.find(i => i.id === '44195').qty === 1 && GR.items.find(i => i.id === '721003').qty === 2`), JSON.stringify(await js(`GR.items`)));
+  await js(`grChatLive(true)`);
+  ok('▶ Read chat starts the live scan timer', await js(`!!CAP.timer && GR.capOn === true && document.querySelector('#cap-live').classList.contains('on')`));
+  await js(`grChatLive(false)`);
+  ok('■ Stop halts the live scan timer', await js(`CAP.timer === null && GR.capOn === false && !document.querySelector('#cap-live').classList.contains('on')`));
+  await js(`document.querySelector('#cap-close').click()`);
+  ok('Capture modal closes', await js(`!document.querySelector('#capmodal').classList.contains('on')`));
+  await js(`grNewSession(); CAP.prev = []`);
+  await js(`switchTab('recipes')`);
+  ok('Leaving the grind tab hides it again', await js(`!document.getElementById('grind').classList.contains('on')`));
+
+  // ── craft quantity multiplier ───────────────────────────────
+  await js(`setChip('All'); el.q.value = 'Melted Iron Shard'; runSearch();`);
+  await sleep(350);
+  const c0 = await js(`(() => { const card = document.querySelector('#list .card'); if (!card) return { none: true }; const inp = card.querySelector('.cqi'); return { inp: inp && inp.value, qty: card.querySelector('.mats .qty').textContent, row: !!card.querySelector('.craftrow'), presets: [...card.querySelectorAll('.cqp')].map(b => b.dataset.cqn).join(','), track: card.querySelector('.trackbtn').textContent }; })()`);
+  ok('recipe card carries a Craft × control (input, presets 1/10/100)', c0.row && c0.inp === '1' && c0.presets === '1,10,100', JSON.stringify(c0));
+  ok('materials unscaled at ×1', c0.qty === '5', c0.qty);
+  await js(`document.querySelector('#list .card .cqb[data-cq="1"]').click()`);
+  await sleep(180);
+  const c1 = await js(`(() => { const card = document.querySelector('#list .card'); return { n: card.querySelector('.cqi').value, qty: card.querySelector('.mats .qty').textContent, track: card.querySelector('.trackbtn').textContent, scaled: card.querySelector('.matrow').classList.contains('scaled'), stored: localStorage.getItem('bdo.craftn') || '' }; })()`);
+  ok('+ bumps the craft count to ×2 and doubles the materials', c1.n === '2' && c1.qty === '10' && c1.scaled, JSON.stringify(c1));
+  ok('track button shows the multiplier', /×2/.test(c1.track), c1.track);
+  ok('craft count is saved per recipe (bdo.craftn)', /"m1":2/.test(c1.stored), c1.stored);
+  await js(`document.querySelector('#list .card .cqp[data-cqn="10"]').click()`);
+  await sleep(180);
+  const c2 = await js(`(() => { const card = document.querySelector('#list .card'); return { n: card.querySelector('.cqi').value, qty: card.querySelector('.mats .qty').textContent, out: card.querySelector('.cqout').textContent, track: card.querySelector('.trackbtn').textContent, on: card.querySelector('.cqp.on').dataset.cqn }; })()`);
+  ok('10 preset → ×10 craft, 50 Iron Ore, preset highlighted', c2.n === '10' && c2.qty === '50' && c2.on === '10', JSON.stringify(c2));
+  ok('card shows what the batch produces', /10 crafts/.test(c2.out) && /Melted Iron Shard/.test(c2.out), c2.out);
+  // typing a number applies on change
+  await js(`(() => { const i = document.querySelector('#list .card .cqi'); i.value = '3'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(180);
+  ok('typing 3 into the box rescales to ×3', (await js(`document.querySelector('#list .card .mats .qty').textContent`)) === '15');
+  // track button adds the scaled quantities
+  const qBefore = await js(`tracker.groups['m1'] ? tracker.groups['m1'].mats['4001'].qty : 0`);
+  await js(`document.querySelector('#list .card .trackbtn').click()`);
+  await sleep(200);
+  const qAfter = await js(`tracker.groups['m1'].mats['4001'].qty`);
+  ok('＋ Track materials adds the scaled amount (5 × 3 = 15)', qAfter === qBefore + 15, qBefore + ' → ' + qAfter);
+  ok('toast names the batch size', /×3/.test(await js(`document.getElementById('toast').textContent`)), await js(`document.getElementById('toast').textContent`));
+  // craft tree scales sub-recipes to cover the need
+  await js(`setChip('All'); el.q.value = 'Tin Ingot'; runSearch();`);
+  await sleep(350);
+  await js(`document.querySelector('#list .card .cqp[data-cqn="10"]').click()`);
+  await sleep(180);
+  ok('Tin Ingot ×10 needs 100 Melted Tin Shard', (await js(`document.querySelector('#list .card .mats .qty').textContent`)) === '100');
+  await js(`document.querySelector('#list .card .mplus').click()`);
+  await sleep(200);
+  const tr = await js(`(() => { const w = document.querySelector('#list .card .subwrap'); if (!w) return { none: true }; return { title: w.querySelector('.subtitle').textContent, need: w.querySelector('.submake.need') ? w.querySelector('.submake.need').textContent : '', qty: w.querySelector('.submats .qty') ? w.querySelector('.submats .qty').textContent : '', scaledRows: w.querySelectorAll('.matrow.scaled').length }; })()`);
+  ok('craft tree shows the need and scales the sub-recipe quantities', /need 100/.test(tr.title) && tr.scaledRows > 0 && tr.qty !== '5', JSON.stringify(tr));
+  ok('sub-recipe says how many crafts cover the need', /×\d+ crafts/.test(tr.need), tr.need);
+  // clean up the multiplier so later checks see base numbers
+  await js(`setCraftN('m1', 1); setCraftN('m8', 1);`);
+  await js(`el.q.value = ''; runSearch();`);
+  await sleep(200);
+
+  console.log('\n===== OVERLAY SELF-TEST =====');
+  for (const r of results) console.log((r.pass ? 'PASS' : 'FAIL') + '  ' + r.name + (r.extra ? '   [' + r.extra + ']' : ''));
+  const failed = results.filter(r => !r.pass).length;
+  console.log('=============================');
+  console.log(failed === 0 ? 'ALL ' + results.length + ' CHECKS PASSED' : failed + ' of ' + results.length + ' FAILED');
+
+  app.exit(failed === 0 ? 0 : 1);
+});

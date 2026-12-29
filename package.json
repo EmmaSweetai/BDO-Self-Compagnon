@@ -1,0 +1,48 @@
+{
+  "name": "bdo-crafting-overlay",
+  "version": "2.8.0",
+  "description": "Black Desert Online crafting overlay: 7,978 recipes with search + material tracker",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build-data": "python build_data.py --fetch",
+    "dist:exe": "electron-builder --win portable --publish never"
+  },
+  "author": "Construction Labrie",
+  "license": "MIT",
+  "build": {
+    "appId": "com.labrie.bdocraftingoverlay",
+    "productName": "BDO Self Compagnon",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "preload.js",
+      "package.json",
+      "assets/tray.png",
+      "assets/ocr.ps1",
+      "data/recipes.json",
+      "data/descriptions.json",
+      "data/grinditems.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "BDO-Self-Compagnon-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "40.9.3",
+    "electron-builder": "^26.18.0"
+  }
+}

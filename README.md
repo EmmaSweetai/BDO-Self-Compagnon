@@ -1,0 +1,284 @@
+# BDO Self Compagnon
+
+Transparent, always-on-top crafting overlay for **Black Desert Online**:
+search **7,978 real recipes** (BDOCodex) and track your gathering materials.
+
+## Run
+
+Double-click **`Start BDO Overlay.bat`** (or `npm start`).
+
+> The overlay appears top-right. Set BDO to **Windowed** or **Borderless Windowed**
+> (Display settings in-game) — exclusive fullscreen blocks all overlays.
+
+## Move it to another computer
+
+Everything the app needs is inside this folder — **no installer, no Node.js needed** on the new PC
+(Windows x64; the Electron runtime is bundled in `node_modules\electron\dist`).
+
+> **No zip needed:** the folder itself is portable — copy `C:\Users\peter\BDO_Overlay` to a USB
+> drive / network share as-is (about 400 MB) and run `Start BDO Overlay.bat` on the other PC.
+> The zip is only there to make the copy smaller (143 MB).
+>
+> **Single file alternative:** `dist\BDO-Crafting-Overlay-2.2.0.exe` (95 MB) is the whole app in
+> one executable — copy that one file to the other PC and double-click it. Rebuild after changes
+> with `npm run dist:exe`. (It shares the same `%APPDATA%\bdo-crafting-overlay` data/settings.)
+
+1. On this PC: **⚙ → ⬇ Export data** → saves `bdo-overlay-data.json` (📦 tracker, ★ favourites,
+   ✎ material edits — everything you personalised).
+2. Copy **`dist\BDO-Crafting-Overlay-portable.zip`** (143 MB) — or the whole `BDO_Overlay` folder — to
+   the new PC. USB, network share, cloud, whatever.
+3. Extract it anywhere (e.g. `C:\Users\<you>\BDO_Overlay`), then double-click
+   **`Start BDO Overlay.bat`**. First launch may show *"Windows protected your PC"* → **More info →
+   Run anyway** (the zip isn't code-signed).
+4. In the overlay: **⚙ → ⬆ Import data** → pick `bdo-overlay-data.json`. Tracker, favourites and
+   edited recipes are back.
+
+Not in the data file (per-PC, cosmetic): window position/size, opacity and the pin state — those
+live in `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`. Copy that file to the same place on
+the new PC if you want the window exactly where you left it.
+
+Data refreshes itself only if you copy `data/recipes.json` (it's in the zip). After a game patch,
+either run `python build_data.py --fetch` (needs Python + internet) or copy the fresh
+`data/recipes.json` across.
+
+## Live updates (⟳ Update from GitHub Releases)
+
+Releases are published on GitHub — **https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases** —
+and the overlay reads its manifest from the always-latest URL:
+
+```
+https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases/latest/download/update.json
+```
+
+1. **Build a release** (3 commands, in order):
+   - `python make_release.py 2.2.1 "what changed"` → bumps `package.json`, writes
+     `dist/release/BDO-Self-Compagnon-2.2.1.zip` (~0.6 MB: app files + data) and
+     `dist/release/update.json` (version, zip name, **sha256**, notes).
+   - `python build_exe.py` → builds `dist\BDO-Self-Compagnon-2.2.1.exe` and **stamps an `exe` block**
+     (`name`, `sha256`, `size`) into `update.json` so packaged builds can self-update.
+   - `python gh_release.py` → creates/updates the GitHub release `v2.2.1` (**latest**) with three assets:
+     the zip, the exe and `update.json`. Needs `gh` (`gh auth login` once).
+2. On any PC running the overlay: **⚙ → ⟳ Update**. It fetches the manifest and:
+   - **folder / portable app** → downloads the zip, checks the **sha256**, a helper `.bat` waits for the
+     app to exit, unzips over the folder and relaunches (new version);
+   - **single-file exe** → downloads the new `.exe`, checks its **sha256**, a `.bat` waits for exit,
+     drops the new exe beside the old one, starts it and deletes the old exe.
+   - same version (or offline) → the button falls back to refreshing the recipe data from BDOCodex.
+
+Manifest format:
+`{ "version": "2.2.1", "zip": "…zip", "sha256": "…", "exe": { "name": "…exe", "sha256": "…", "size": 95000000 }, "notes": "…" }`
+— `zip` / `exe.name` resolve relative to the manifest URL (`url` / `exe.url` with a full address also work).
+
+`update-source.json` next to the app (or in `%APPDATA%\bdo-crafting-overlay\update-source.json`; env var
+`BDO_UPDATE_MANIFEST` also works) points at the manifest — the repo ships it with the GitHub URL; a local
+`update.json` next to the app still takes priority (offline / USB updates):
+
+```json
+{ "manifest": "https://github.com/EmmaSweetai/BDO-Self-Compagnon/releases/latest/download/update.json" }
+```
+
+### Hosting a manifest yourself (LAN / localhost)
+
+`Host Updates.bat` starts `python -m http.server 8766 --directory dist --bind 0.0.0.0`, serving `dist/`
+— `http://<this-PC-LAN-IP>:8766/release/update.json` plus the exe and zip. Useful for testing before a
+GitHub publish: point `update-source.json` at it and click **⚙ → ⟳ Update**.
+
+**Test the update loop on this PC:** double-click **`Test Local Update.bat`** — it sets the version
+marker just below what the host offers (`2.2.0 → 2.1.99`) and relaunches the overlay, so the footer
+shows the older number. Then click **⚙ → ⟳ Update**: the overlay downloads the patch, verifies the
+sha256, restarts itself and comes back on the offered version. Run it again whenever you want to
+re-test (or after publishing a new release).
+
+## Radial wheel (compact mode)
+
+The overlay starts as a **202×202 px radial menu** instead of the full panel — a small ⚒ hub over
+the game. **Click the hub** to open a ring of 4 segments; **drag the hub** to move it anywhere.
+Only the circle is clickable (the square's transparent corners stay click-through to the game).
+
+| Segment | Action |
+|---|---|
+| ⛏ Loot | Opens the panel on the **⛏ Grind** (loot tracker) tab |
+| 🔨 Craft | Opens the full panel on the recipe search |
+| ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data) |
+| 📌 Pin | Toggle always-on-top (lit when pinned) |
+
+(Tracked is the 📦 chip inside the Recipes tab; Favorites is the ★ chip; hide is `Ctrl+Shift+H` or the tray menu.)
+
+In the panel, the header **◉** button collapses back to the wheel (`Ctrl+Shift+O` toggles from
+in-game). Wheel position and panel size are saved separately in `overlay-settings.json`
+(`compactBounds` / `bounds`, `mode: "compact" | "panel"`).
+
+**Tray icon** (gold crossed-hammers in the notification area): left-click = bring to front,
+double-click = open the crafting panel, right-click = menu (*Open panel / Back to radial menu ·
+Bring to front · Always on top (pin) · Hide · **Quit***). Use it to recover the window if it is hidden
+or behind something.
+
+**Closing:** the header `✕` only **hides the overlay to the tray** — the app keeps running so the
+tracker/timer/chat reader stay alive. To **quit for real**: `Esc` ×2 (while the overlay has focus),
+or right-click the tray icon → *Quit*. Both go through the same hard quit — window destroyed, tray
+icon removed, process exits (nothing left behind, no leftover wheel).
+
+## Hotkeys (global, work while the game is focused)
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Shift+B` | Lock / unlock — **locked** = every click goes through to the game |
+| `Ctrl+Shift+H` | Show / hide the overlay |
+| `Ctrl+Shift+↑ / ↓` | Opacity up / down |
+| `Ctrl+Shift+P` | Pin / unpin the window (always on top) |
+| `Ctrl+Shift+O` | Open the crafting panel / collapse back to the radial wheel |
+| `Ctrl+Shift+R` | Reload (after refreshing the recipe data) |
+| `/` | Focus the search box (while the panel is unlocked) |
+| `Esc` ×2 | Quit the app (overlay focused; same as tray → Quit) |
+
+Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo, press the new keys (Esc cancels), reset restores the defaults. Saved in `overlay-settings.json` (`keys`).
+
+## How it works
+
+- **📌 Pin** (first header button, on by default): keeps the window **always on top** of the game.
+  Click it to unpin (icon dims — the window then behaves like a normal window and can sit behind
+  the game), click again to pin. Stored in `overlay-settings.json`; `Ctrl+Shift+P` toggles it from
+  inside the game.
+- **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
+  to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
+- **📚 Knowledge** (same ⚙ popover, under the keybinds) — a built-in mini manual: 9 collapsible
+  topics (Quick start · Recipes & search · Tracked · Grind · Market prices · Chat capture · Updates,
+  data & files · 🔮 Artifacts & Lightstones · ✨ Lightstone combinations) explaining every feature
+  right inside the app, no internet needed. The last two summarize artifacts (2 equipped, 2
+  lightstones each, top-tier Kabua's / Dehkia's / Margahan's / Heralding, amplified stones, Flora /
+  Iridescent) and ~20 meta lightstone combos (The Wild, Crocodile's Tooth, Vicious Shadows, Prayer
+  for Victory, Dedication, Impregnable Fortress, Inner Peace, Boulder, Choice & Focus, lifeskill
+  sets…) with their stones and effects, plus buttons that open the official wiki pages.
+- **Version (footer) + ⟳ Update** (in ⚙ settings): the bottom-right of the footer always shows the
+  running version (`v2.1.0`, read from `package.json`). **⟳ Update** installs a newer release when
+  an `update.json` — `{ "version": "2.2.0", "zip": "BDO-Crafting-Overlay-portable.zip" }` — sits
+  next to the app: a small helper `.bat` waits for the overlay to exit, unzips the release over the
+  folder and relaunches it. If no newer release is offered, it refreshes `data/recipes.json` from
+  BDOCodex (`python build_data.py --fetch`, needs Python) and reloads the UI.
+- **Hover = clickable.** Mouse over the panel → it becomes interactive; mouse off the
+  panel → clicks pass through to the game. Press `Ctrl+Shift+B` to lock it completely
+  (click-through everywhere) if you want to click the game through the panel.
+- **Search** matches recipe names *and* ingredient names
+  (`beer`, `fire flake`, `iron ingot`, `steel` …). Ranked: exact name → prefix → contains → ingredient.
+- **Filter chips**: All · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events.
+  **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
+  type chips and live only there (still found by the search box and in **All**).
+- **⇢ Used in** (reverse lookup): every card has a small **arrow icon** next to the item name (count badge in its corner) that lists the recipes
+  consuming that product (type badge · recipe · ×qty, click a row to search it). Every ingredient row
+  gets the same small **arrow icon + count** (next to the gold `+N`) that opens the same list for that material.
+- **ⓘ Description icon**: a small info icon sits next to every item name (card title or ingredient); clicking it shows a popup with
+  its BDOCodex description (dotted underline = description available). Texts live in
+  `data/descriptions.json` (5,200 items, built by `build_descriptions.py`).
+- **Favorites**: the ☆ on each card toggles to ★ and is saved (`localStorage`); the
+  **★ Favorites** chip shows only your starred items.
+- **BDOCodex links**: `↗` beside a recipe name opens its recipe page; `↗` at the end of every
+  ingredient row opens that item's page (drops / nodes / vendors — *where to find*). Opens in
+  your default browser, never inside the overlay.
+- **Recipe card**: output, type, skill level, EXP, materials with quantities, weight,
+  and **alternatives** (`or: …` — click `+N more` to expand).
+- **Craft × (batch size)**: every card has a `Craft ×` row — `−` / `+`, a number box, and 1/10/100
+  presets. The whole recipe rescales to that many crafts: material quantities on the card, the
+  **＋ Track materials ×N** button (what it adds to the tracker), the variant "other ways" recipes,
+  and the craft tree. The craft count is remembered per recipe in `localStorage` (`bdo.craftn`) and
+  the right-hand label shows what the batch yields (e.g. `10 crafts → 10 × 1~4 Tin Ingot`).
+- **One card per item.** Recipes that produce the same product are merged into a single card
+  (7,978 recipes → 2,180 items). The primary way is shown; `＋ N other ways to make this ▾` expands
+  the variant recipes inline (each with its own type/level/EXP, materials, `+` craft tree and
+  `＋ Track this way` button). The list header reads `N items · M recipes`.
+- **Crafting tree (`+` on craftable ingredients)**: any material that is itself the output of
+  another recipe gets a `+` (with the number of ways) — click to expand "How to make X" inline,
+  recursively up to 3 levels. Overflowing recipes collapse behind **Show all N recipes** (capped at 200).
+  Items with no real recipe (dismantle/grinding rows, self-loop recipes like Memory Fragment)
+  get no `+`. **When a craft ×N is set, the tree is need-aware**: the panel title reads
+  `need N` and each sub-recipe shows `need N → ×M crafts` with its own materials scaled by M
+  (`ceil(need / yield)` — range yields use their lowest value, so you're never short).
+- **✎ Edit materials**: every card and every variant recipe has an **✎ Edit** button. It opens an
+  inline editor over the material list — change a material's name or quantity, `✕` a row,
+  `＋ Add material` for a new one, then **✓ Save** (Enter saves, Esc cancels). Your version replaces
+  the BDOCodex list for that recipe: it shows on the card/way, in the `+` craft tree, in search
+  (edited material names are searchable), and in the tracker when you track it. Edited recipes
+  carry a small `✎ EDITED` tag and offer **↺ Reset to default** in the editor. Saved in
+  `localStorage` (`bdo.edits`).
+- **📦 Tracked** (inside the **🔍 Recipes** tab — the `📦 Tracked` chip next to *All*, with a count
+  badge) lists every tracked item (recipe) as its own group with a type badge and its
+  materials underneath: tick items off while gathering, **edit the amount** inline (press Enter;
+  `0` removes the material), or delete a whole item group. Everything persists between sessions
+  (localStorage). Typing in the search box (or pressing `/`) jumps back to the normal recipe results.
+
+The panel has two tabs: **🔍 Recipes** (chips: All · 📦 Tracked · ★ Favorites · Cooking · … · 🎉 Events)
+and **⛏ Grind** (the loot tracker).
+- Window position, size and opacity persist in
+  `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`.
+
+## Data
+
+`data/recipes.json` — 7,978 recipes scraped live from BDOCodex:
+
+| Type | Count |
+|---|---|
+| Heating | 2,398 |
+| Simple Alchemy | 1,937 |
+| Manufacture | 857 |
+| Imperial Cuisine | 812 |
+| Grinding | 472 |
+| Cooking | 321 |
+| Imperial Alchemy | 290 |
+| Drying | 267 |
+| Alchemy | 209 |
+| Shaking | 137 |
+| Simple Cooking | 130 |
+| Guild Processing | 83 |
+| Chopping | 54 |
+| Filtering | 11 |
+
+**Refresh after a game patch:**
+
+```
+python build_data.py --fetch     # re-scrapes bdocodex into data/recipes.json
+```
+
+then press `Ctrl+Shift+R` in the overlay.
+
+## Files
+
+| File | Role |
+|---|---|
+| `main.js` | Electron main: transparent always-on-top window, hover click-through, hotkeys, settings |
+| `preload.js` | Safe bridge (`window.overlay`) |
+| `index.html` | The whole UI (search, filters, recipe cards, material editor, tracker) |
+| `data/recipes.json` | Recipe database (3.3 MB) |
+| `data/descriptions.json` | Item descriptions for the ⓘ popup (item id → text) |
+| `data/grinditems.json` | Grind-drop catalog with market prices: item id → `[name, grade, buy, sell]` (8,379 items) |
+| `build_data.py` | Rebuilds the DB from bdocodex (raw cache in `data/raw/`; handles the site's JS-cookie bot check) |
+| `build_descriptions.py` | Fetches item descriptions from BDOCodex item pages (resumable, ~5,200 items) |
+| `build_prices.py` | Fetches Buy/Sell market prices from BDOCodex item pages into `data/grinditems.json` (resumable) |
+| `make_release.py` | Builds a patch release: app zip + `update.json` (sha256) in `dist/release/` |
+| `test_overlay.js` | Self-test: 113 checks — run `electron test_overlay.js` |
+| `dist/BDO-Self-Compagnon-portable.zip` | Ready-to-copy bundle for another PC (143 MB) |
+| `dist/BDO-Self-Compagnon-<version>.exe` | Single-file portable app — double-click to run (95 MB) |
+| `dist/release/` | Current release zip + manifest for online updates |
+| `update-source.json` *(optional)* | `{ "manifest": "https://…/update.json" }` — online update source |
+| `update.json` *(optional)* | `{ "version": "...", "zip": "..." }` — tells **⟳ Update** a newer release is here |
+
+
+## ⛏ Grind tracker
+
+Third tab in the overlay: a Garmoth-style grind session tracker.
+- **▶ Start / Pause** runs a timer; silver totals and **silver / h** update live.
+- **Add a drop** — type in the search box; suggestions show the market price (from `data/grinditems.json`, built by `build_prices.py`); click to add.
+- Each row: **★** marks the trash-loot item (drives **trash / h**), **− / qty / +** adjust the count, clicking the **value** edits that item's price, **✕** removes it.
+- **💾 Save session** pushes a summary (spot, time, silver, silver/h) to the history list; **↺ New session** resets.
+- Session autosaves in `localStorage` (`bdo.grind`), history in `bdo.grind.hist`.
+
+### 📷 Chat capture (read loot straight from the game chat)
+
+Press the **📷** button in the Grind header to open the capture modal:
+1. Pick the game window in the dropdown (the BDO window is pre-selected when found; `Tout l'écran` = the whole screen works too).
+2. **📸 Grab** — takes a screenshot of that window; drag a box around the chat box (a bottom-left default box is pre-placed).
+3. **🔍 Test OCR** — shows what Windows' built-in OCR read and which drops it recognises, without adding anything.
+4. **✓ Save area** — stores the window + region (fractions, so it survives resolution changes) in `bdo.grind` → `cap`.
+5. **▶ Read chat** — polls every 2.5 s, OCRs only the saved box, and adds only the **new** lines appended at the bottom of the chat.
+
+How lines are matched: a line must contain a loot verb (`obtain`, `got`, `acquired`, `received`, `loot`, `obtenu`, `reçu`, `acquis`, `gagné`, …) **and** an item name from `data/grinditems.json`. Names are compared with spaces/punctuation stripped, so OCR quirks like `Caph ras Stone` still match; a trailing `x3` / `3x` sets the quantity. Once a drop is added its price is pulled from the live Central Market.
+
+Technical: `desktopCapturer` (Electron) grabs the window, `nativeImage` crops + upscales the box, Windows OCR (`Windows.Media.Ocr` via `assets/ocr.ps1`, copied to `%APPDATA%/bdo-crafting-overlay/ocr.ps1` because powershell can't read inside `app.asar`) returns the text lines. No extra install, no cloud OCR. The live toggle state is remembered (`bdo.grind` → `capOn`).
