@@ -100,7 +100,7 @@ The overlay can join your Twitch chat, answer viewer commands and take mod-only 
 |---|---|---|
 | `!price <item>` | everyone | live Central Market price + stock of an item (`!price steel`) |
 | `!recipe <item>` | everyone | materials + station of a recipe (`!recipe steel`) |
-| `!loot` | everyone | summary of the current ⛏ grind session (silver, /h, time, drops) |
+| `!loot` | everyone | summary of the last ⛏ grind session (paused for now → answers "No grind session") |
 | `!mod theme dark\|light\|sweetina` | mods / broadcaster | repaint the overlay |
 | `!mod panel` · `!mod wheel` | mods / broadcaster | switch between the panel and the radial wheel |
 | `!mod pin [on\|off]` | mods / broadcaster | always-on-top toggle |
@@ -119,9 +119,9 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 
 | Segment | Action |
 |---|---|
-| ⛏ Loot | Opens the panel on the **⛏ Grind** (loot tracker) tab |
 | 🔨 Craft | Opens the full panel on the recipe search |
-| ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data) |
+| 📚 Learn | Opens the **📚 Knowledge** guide (full-panel view, ✕ close returns to the recipes) |
+| ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
 (Tracked is the 📦 chip inside the Recipes tab; Favorites is the ★ chip; hide is `Ctrl+Shift+H` or the tray menu.)
@@ -164,7 +164,8 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
 - **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
 - **📚 Knowledge** (same ⚙ popover, under the keybinds) — a built-in mini manual: 9 collapsible
-  topics (Quick start · Recipes & search · Tracked · Grind · Market prices · Chat capture · Updates,
+  guide opens from the radial wheel's 📚 **Learn** segment (not from ⚙ Settings): 12 collapsible
+  topics (Quick start · Recipes & search · Tracked · Grind (paused) · Market prices · Chat capture · Updates,
   data & files · 🔮 Artifacts & Lightstones · ✨ Lightstone combinations) explaining every feature
   right inside the app, no internet needed. The last two summarize artifacts (2 equipped, 2
   lightstones each, top-tier Kabua's / Dehkia's / Margahan's / Heralding, amplified stones, Flora /
@@ -227,8 +228,8 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   `0` removes the material), or delete a whole item group. Everything persists between sessions
   (localStorage). Typing in the search box (or pressing `/`) jumps back to the normal recipe results.
 
-The panel has two tabs: **🔍 Recipes** (chips: All · 📦 Tracked · ★ Favorites · Cooking · … · 🎉 Events)
-and **⛏ Grind** (the loot tracker).
+The panel has one tab for now: **🔍 Recipes** (chips: All · 📦 Tracked · ★ Favorites · Cooking · … · 🎉 Events).
+The **⛏ Grind** tab (loot tracker) is hidden for now — see the Grind tracker section.
 - Window position, size and opacity persist in
   `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`.
 
@@ -283,9 +284,12 @@ then press `Ctrl+Shift+R` in the overlay.
 | `update.json` *(optional)* | `{ "version": "...", "zip": "..." }` — tells **⟳ Update** a newer release is here |
 
 
-## ⛏ Grind tracker
+## ⛏ Grind tracker (paused for now)
 
-Third tab in the overlay: a Garmoth-style grind session tracker.
+> **Hidden for now** — the ⛏ Grind tab and the radial wheel's Loot slot are removed from the UI. The code,
+> `data/grinditems.json` and this guide stay in place so it can be switched back on later.
+
+Garmoth-style grind session tracker (when enabled).
 - **▶ Start / Pause** runs a timer; silver totals and **silver / h** update live.
 - **Add a drop** — type in the search box; suggestions show the market price (from `data/grinditems.json`, built by `build_prices.py`); click to add.
 - Each row: **★** marks the trash-loot item (drives **trash / h**), **− / qty / +** adjust the count, clicking the **value** edits that item's price, **✕** removes it.

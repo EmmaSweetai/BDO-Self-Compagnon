@@ -148,7 +148,7 @@ app.whenReady().then(async () => {
   const trkRows = await js(`document.querySelectorAll('#trk-list .trk-row').length`);
   ok('Tracked chip shows the tracker row', trkRows === 1, 'rows=' + trkRows);
   ok('Tracked view hides the results list + search box', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chips')).display === 'flex' && document.getElementById('tracker').classList.contains('on')`));
-  ok('tabs are only Recipes + Grind now', (await js(`[...document.querySelectorAll('.tabs .tab')].map(t => t.dataset.tab).join(',')`)) === 'recipes,grind' && await js(`!document.querySelector('.tab[data-tab="tracker"]')`));
+  ok('only the 🔍 Recipes tab remains (⛏ Grind tab hidden for now)', (await js(`[...document.querySelectorAll('.tabs .tab')].map(t => t.dataset.tab).join(',')`)) === 'recipes' && await js(`!document.querySelector('.tab[data-tab="tracker"]') && !document.querySelector('.tab[data-tab="grind"]')`));
   ok('Tracked chip carries the count badge', (await js(`document.querySelector('#chips .chip[data-cat="Tracked"] .count').textContent`)) === '1');
   ok('group header names the item', (await js(`document.querySelector('.trk-group .trk-gname').textContent`)) === 'Melted Iron Shard');
   ok('group header shows its type badge', (await js(`document.querySelector('.trk-group .trk-ghead .badge').textContent`)) === 'Heating');
@@ -359,18 +359,22 @@ app.whenReady().then(async () => {
   await sleep(80);
   ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on') && !document.querySelector('#setbtn').classList.contains('on')`));
 
-  // ── 📚 Knowledge section in the ⚙ popover ──
-  const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), label: !!document.querySelector('#settings .set-sub') && [...document.querySelectorAll('#settings .set-sub')].some(s => /knowledge/i.test(s.textContent)) }; })()`);
-  ok('cogwheel popover has a 📚 Knowledge section (11 collapsible topics)', kb.label && kb.n === 11 && kb.allClosed, JSON.stringify({ n: kb.n, label: kb.label }));
+  // ── 📚 Knowledge view — opened from the radial wheel's 📚 Learn segment (not in ⚙ Settings) ──
+  const kb = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')]; return { n: d.length, sums: d.map(x => x.querySelector('summary').textContent.trim()), allClosed: d.every(x => !x.open), bullets: d.reduce((a, x) => a + x.querySelectorAll('.kbody li').length, 0), inSettings: !!document.querySelector('#settings #kbase'), kview: !!document.querySelector('#kview'), learn: !!document.querySelector('#wheel .whl[data-act="knowledge"]'), setSubs: [...document.querySelectorAll('#settings .set-sub')].map(x => x.textContent).join('|') }; })()`);
+  ok('📚 Knowledge left ⚙ Settings and became the radial wheel\'s 📚 Learn segment (11 collapsible topics)',
+    kb.kview && kb.learn && !kb.inSettings && !/knowledge/i.test(kb.setSubs) && kb.n === 11 && kb.allClosed, JSON.stringify({ n: kb.n, inSettings: kb.inSettings, learn: kb.learn, setSubs: kb.setSubs.slice(0, 80) }));
   ok('knowledge topics cover quick start, recipes, tracked, grind, prices, capture, updates, themes, artifacts, combos', ['quick start', 'recipes', 'tracked', 'grind', 'market', 'chat capture', 'updates', 'themes', 'artifacts', 'lightstone combinations'].every(w => kb.sums.some(s => s.toLowerCase().includes(w))), kb.sums.join(' | '));
   ok('knowledge entries carry real content', kb.bullets >= 20, 'bullets=' + kb.bullets);
-  await js(`document.querySelector('#setbtn').click()`);
-  await sleep(120);
+  lastMode = null;
+  await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="knowledge"]').click()`);
+  await sleep(350);
+  ok('📚 Learn segment opens the panel on the knowledge view',
+    (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && (await js(`document.getElementById('kview').classList.contains('on')`)) && !(await js(`document.getElementById('settings').classList.contains('on')`)), 'mode=' + lastMode);
   await js(`document.querySelector('#kbase details summary').click()`);
   await sleep(80);
-  ok('clicking a knowledge topic expands its body', await js(`(() => { const d = document.querySelector('#kbase details'); const s = document.querySelector('#settings'); return d.open && d.querySelector('.kbody').offsetHeight > 20 && /radial wheel/i.test(d.querySelector('.kbody').textContent) && s.classList.contains('on'); })()`));
-  ok('expanded knowledge entry stays readable (no horizontal overflow)', await js(`(() => { const s = document.querySelector('#settings'); return s.scrollWidth <= s.clientWidth + 1; })()`));
-  const lk = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')].pop(); d.open = true; const rows = d.querySelectorAll('.krow').length; const t = d.textContent; return { rows, wild: /The Wild/.test(t) && /Predation/.test(t) && /Iridescent/.test(t), fortress: /Impregnable Fortress/.test(t), wiki: !!d.querySelector('#kwiki246'), overflow: document.querySelector('#settings').scrollWidth <= document.querySelector('#settings').clientWidth + 1 }; })()`);
+  ok('clicking a knowledge topic expands its body', await js(`(() => { const d = document.querySelector('#kbase details'); const k = document.querySelector('#kview'); return d.open && d.querySelector('.kbody').offsetHeight > 20 && /radial wheel/i.test(d.querySelector('.kbody').textContent) && k.classList.contains('on'); })()`));
+  ok('expanded knowledge entry stays readable (no horizontal overflow)', await js(`(() => { const k = document.querySelector('#kview'); const b = document.querySelector('#kbase'); return b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; })()`));
+  const lk = await js(`(() => { const d = [...document.querySelectorAll('#kbase details')].pop(); d.open = true; const rows = d.querySelectorAll('.krow').length; const t = d.textContent; return { rows, wild: /The Wild/.test(t) && /Predation/.test(t) && /Iridescent/.test(t), fortress: /Impregnable Fortress/.test(t), wiki: !!d.querySelector('#kwiki246'), overflow: document.querySelector('#kbase').scrollWidth <= document.querySelector('#kbase').clientWidth + 1 }; })()`);
   ok('✨ lightstone combinations entry lists the meta combos with stones + effects', lk.rows >= 15 && lk.wild && lk.fortress && lk.wiki && lk.overflow, JSON.stringify(lk));
   const art = await js(`(() => { const d = document.querySelector('#kbase details:nth-of-type(9)'); d.open = true; const t = d.textContent; return { kabua: /Kabua/.test(t), dehkia: /Dehkia/.test(t), amplified: /Amplified Lightstone/.test(t), fourSlots: /4 slots/.test(t), wiki: !!d.querySelector('#kwiki250') }; })()`);
   ok('🔮 artifacts entry explains slots, types and top-tier artifacts', art.kabua && art.dehkia && art.amplified && art.fourSlots && art.wiki, JSON.stringify(art));
@@ -380,8 +384,10 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#kwiki250').click()`);
   await sleep(80);
   ok('artifacts entry links to the official wiki page', /wikiNo=250$/.test(lastExternal || ''), lastExternal);
-  await js(`document.querySelector('#kbase details').open = false; document.querySelector('#setbtn').click()`);
+  await js(`document.querySelector('#kbase details').open = false; document.getElementById('kview-close').click()`);
   await sleep(80);
+  ok('knowledge ✕ close button returns to the panel', !(await js(`document.getElementById('kview').classList.contains('on')`)));
+  await js(`switchTab('recipes')`);
 
   // ── pin (always on top) ──
   ok('pin button exists and is on by default', await js(`(() => { const b = document.querySelector('header #pinbtn'); return !!b && b.classList.contains('on') && !b.classList.contains('off') && pinned === true; })()`));
@@ -621,7 +627,7 @@ app.whenReady().then(async () => {
 
   // ── radial wheel (compact mode) ──
   const whlInit = await js(`(() => { const w = document.querySelector('#wheel'); return { segs: w.querySelectorAll('.whl').length, hub: !!document.querySelector('#whl-hub'), mode: document.body.dataset.mode }; })()`);
-  ok('radial wheel has 4 segments (Loot / Craft / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
+  ok('radial wheel has 4 segments (Craft / Learn / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
 
   await js(`(() => { const h = document.querySelector('#whl-hub'); h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, screenX: 500, screenY: 500 })); window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 500, screenY: 500 })); })()`);
   ok('clicking the hub opens the ring', await js(`document.querySelector('#wheel').classList.contains('open')`));
@@ -632,12 +638,9 @@ app.whenReady().then(async () => {
   const hubGeo = await js(`(() => { const r = document.querySelector('#whl-hub').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), iw: innerWidth, ih: innerHeight }; })()`);
   ok('wheel hub icon is bigger (≥70px) and centred in the window', hubGeo.w >= 70 && hubGeo.w === hubGeo.h && Math.abs(hubGeo.cx - hubGeo.iw / 2) <= 2 && Math.abs(hubGeo.cy - hubGeo.ih / 2) <= 2, JSON.stringify(hubGeo));
 
-  lastMode = null;
-  await js(`document.querySelector('#wheel .whl[data-act="grind"]').click()`);
-  await sleep(300);
-  ok('Grind segment opens the panel on the grind tab', (await js(`document.body.dataset.mode`)) === 'panel' && lastMode === 'panel' && await js(`document.querySelector('#grind').classList.contains('on')`) && !(await js(`document.querySelector('#wheel').classList.contains('open')`)), 'mode=' + lastMode);
-  ok('Wheel carries exactly Loot / Craft / Config / Pin', (await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`)) === 'grind,craft,settings,pin', 'acts=' + (await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`)));
-  await js(`switchTab('recipes')`);
+  const whlActs = await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`);
+  ok('Wheel carries exactly Craft / Learn / Config / Pin (Grind slot removed)', whlActs === 'craft,knowledge,settings,pin', 'acts=' + whlActs);
+  ok('⛏ Grind is hidden for now: no tab, no wheel slot', await js(`!document.querySelector('.tab[data-tab="grind"]') && !document.querySelector('#wheel .whl[data-act="grind"]') && !document.querySelector('#grind').classList.contains('on')`));
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
   await sleep(300);
@@ -751,9 +754,9 @@ app.whenReady().then(async () => {
 
   // ── ⛏ grind tracker ─────────────────────────────────────────
   await js(`switchTab('recipes')`);
-  await js(`document.querySelector('.tab[data-tab="grind"]').click()`);
+  await js(`switchTab('grind')`);
   await sleep(150);
-  ok('Grind tab opens the grind panel', await js(`document.querySelector('#grind').classList.contains('on') && document.body.dataset.mode === 'panel'`));
+  ok('Grind module still answers switchTab (dormant while its tab is hidden)', await js(`document.querySelector('#grind').classList.contains('on') && document.body.dataset.mode === 'panel'`));
   await sleep(500);
   ok('Grind catalog loaded from data/grinditems.json', (await js(`Object.keys(GRCAT).length`)) > 5000, 'items=' + (await js(`Object.keys(GRCAT).length`)));
   await js(`(() => { localStorage.removeItem('bdo.grind'); localStorage.removeItem('bdo.grind.hist'); GR = { spot:'', t0:null, t1:null, items:[], trash:null }; GRHIST = []; grSave(); renderGrind(); })()`);
@@ -828,7 +831,7 @@ app.whenReady().then(async () => {
   ok('Capture modal closes', await js(`!document.querySelector('#capmodal').classList.contains('on')`));
   await js(`grNewSession(); CAP.prev = []`);
   await js(`switchTab('recipes')`);
-  ok('Leaving the grind tab hides it again', await js(`!document.getElementById('grind').classList.contains('on')`));
+  ok('Leaving the grind view hides it again', await js(`!document.getElementById('grind').classList.contains('on')`));
 
   // ── craft quantity multiplier ───────────────────────────────
   await js(`setChip('All'); el.q.value = 'Melted Iron Shard'; runSearch();`);

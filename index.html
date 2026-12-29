@@ -509,6 +509,13 @@
   }
   .keyreset:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5)}
   /* knowledge base (collapsible entries in the cogwheel popover) */
+  /* ── 📚 knowledge view (opened from the radial wheel → 📚 Learn) ── */
+  #kview{position:absolute; inset:0; z-index:46; display:none; flex-direction:column; padding:9px 11px 8px;
+         background:var(--solid-bg); border-radius:14px; overflow:hidden}
+  #kview.on{display:flex}
+  .kview-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;
+              font-size:11.5px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px}
+  #kview #kbase{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:2px}
   .kbase{display:flex; flex-direction:column; gap:4px}
   .kbase details{border:1px solid rgba(var(--fg-rgb),.09); border-radius:7px; background:rgba(var(--fg-rgb),.03); overflow:hidden}
   .kbase details[open]{border-color:rgba(var(--accent-rgb),.35); background:rgba(var(--accent-rgb),.045)}
@@ -699,7 +706,6 @@
 
   <div class="tabs">
     <div class="tab active" data-tab="recipes">🔍 Recipes</div>
-    <div class="tab" data-tab="grind">⛏ Grind</div>
   </div>
 
   <!-- RECIPES TAB -->
@@ -823,13 +829,19 @@
     <div class="set-sub">⌨ Keybinds</div>
     <div id="keylist" class="keylist"></div>
     <div class="set-hint">click a combo, press the new keys · <button id="keyreset" class="keyreset" title="Back to the default keys">reset</button></div>
-    <div class="set-sub">📚 Knowledge</div>
+
+  </div>
+  <!-- 📚 KNOWLEDGE VIEW — opened from the radial wheel (Learn) -->
+  <div id="kview" class="kview">
+    <div class="kview-head"><span>📚 Knowledge</span><button id="kview-close" class="set-mini" title="Close the knowledge guide">✕ close</button></div>
     <div id="kbase" class="kbase">
       <details>
         <summary>🚀 Quick start</summary>
         <div class="kbody">
           <ul>
-            <li>The overlay starts as the <b>⚒ radial wheel</b>. Click the hub → <b>⛏ Loot · 🔨 Craft · ⚙ Config · 📌 Pin</b>. Drag the hub to move it.</li>
+            <li>The overlay starts as the <b>⚒ radial wheel</b>. Click the hub → <b>🔨 Craft · 📚 Learn · ⚙ Config · 📌 Pin</b>. Drag the hub to move it.</li>
+            <li>The <b>⛏ Grind tracker is paused for now</b> — its tab and wheel slot are hidden.</li>
+            <li><b>📚 Learn</b> is this guide: it opens a full-panel Knowledge view directly from the wheel; press <b>✕ close</b> to go back to the recipes.</li>
             <li>It stays <b>click-through</b> until the cursor is over it. <kbd>Ctrl+Shift+B</kbd> locks, <kbd>Ctrl+Shift+P</kbd> pins on top, <kbd>Ctrl+Shift+H</kbd> shows / hides.</li>
             <li><b>✕</b> hides to the system tray. <b>Esc ×2</b> (overlay focused) or tray → <b>Quit</b> really exits — window, tray icon and process gone.</li>
           </ul>
@@ -859,9 +871,10 @@
         </div>
       </details>
       <details>
-        <summary>⛏ Grind (loot tracker)</summary>
+        <summary>⛏ Grind tracker (paused)</summary>
         <div class="kbody">
           <ul>
+            <li><b>⏸ Paused for now</b> — the ⛏ Grind tab and the wheel's Loot slot are hidden; the code and this guide stay ready for when it returns.</li>
             <li>Type the grind spot, <b>▶ Start</b> the timer, then add drops (search the 8,379-item catalog).</li>
             <li>Click a <b>value</b> to edit its price; ★ marks the <b>trash</b> loot (drives trash / h).</li>
             <li>Stats: <b>silver</b>, <b>silver / h</b>, <b>trash / h</b>. <b>💾 Save</b> stores the session (last 15), <b>↺ New</b> starts fresh.</li>
@@ -994,9 +1007,9 @@
 <!-- RADIAL MENU (compact mode) -->
 <div id="wheel">
   <div class="whl-halo"></div>
-  <button class="whl" data-act="grind" style="--a:270deg" title="Loot tracker — drops, market prices, silver / hour"><span>⛏</span><b>Loot</b></button>
-  <button class="whl" data-act="craft" style="--a:0deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, data"><span>⚙</span><b>Config</b></button>
+  <button class="whl" data-act="craft" style="--a:270deg" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
+  <button class="whl" data-act="knowledge" style="--a:0deg" title="Knowledge — how every feature works"><span>📚</span><b>Learn</b></button>
+  <button class="whl" data-act="settings" style="--a:90deg" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
   <button class="whl" data-act="pin" style="--a:180deg" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
 </div>
@@ -1620,6 +1633,13 @@ async function boot(){
   wireGrind();
   wireCapture();
   loadKeys();
+  const kviewLinks = $('#kview');
+  if (kviewLinks) kviewLinks.addEventListener('click', (e) => {
+    const wl = e.target.closest('.klink'); if (!wl) return;
+    const url = wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250'
+              : 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246';
+    if (window.overlay.openExternal) window.overlay.openExternal(url);
+  });
   $('#settings').addEventListener('click', (e) => {
     const sk = e.target.closest('.skinbtn');
     if (sk){ const s = applySkin(sk.dataset.skin); toast('🎨 ' + s.name); return; }
@@ -1746,12 +1766,27 @@ function openPanel(after){
   if (after) setTimeout(after, 140);
 }
 
+/* ── 📚 knowledge view: the guide that used to live in ⚙ Settings now opens from the
+   radial wheel's 📚 Learn segment (a full-panel view with its own ✕ close button) ── */
+function openKnowledge(){
+  const k = document.getElementById('kview'); if (!k) return;
+  const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
+  k.classList.add('on');
+  const kb = document.getElementById('kbase'); if (kb) kb.scrollTop = 0;
+}
+function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
+(function wireKnowledge(){
+  const c = document.getElementById('kview-close');
+  if (c) c.addEventListener('click', closeKnowledge);
+})();
+
 function wheelAction(act){
   if (act === 'grind'){ openPanel(() => switchTab('grind')); }
   else if (act === 'craft'){ openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
   else if (act === 'settings'){
     openPanel(() => { const p = $('#settings'); p.classList.add('on'); $('#setbtn').classList.add('on'); syncOpacityUI(); });
   }
+  else if (act === 'knowledge'){ openPanel(() => openKnowledge()); }
   else if (act === 'pin'){
     const v = !pinned; applyPinnedUI(v); window.overlay.setPinned(v);
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
@@ -1813,6 +1848,7 @@ function applyRecipesView(){
 }
 
 function switchTab(tab){
+  closeKnowledge();
   activeTab = tab;
   el.tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   const isRecipes = tab === 'recipes';
