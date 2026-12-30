@@ -104,8 +104,11 @@ app.whenReady().then(async () => {
   }
 
   const total = await js('RECIPES.length');
-  ok('recipes loaded', total === 7978, 'loaded=' + total);
-  ok('db label shown', await js(`document.getElementById('dbsize').textContent.replace(/\\s/g,' ').includes('7 978 recipes') || document.getElementById('dbsize').textContent.replace(/\\s/g,'').includes('7978')`), await js(`document.getElementById('dbsize').textContent`));
+  ok('recipes loaded', total === 6896, 'loaded=' + total);
+  ok('db label shown', await js(`document.getElementById('dbsize').textContent.replace(/\\s/g,' ').includes('6 896 recipes') || document.getElementById('dbsize').textContent.replace(/\\s/g,'').includes('6896')`), await js(`document.getElementById('dbsize').textContent`));
+  // ── duplicate recipes were removed from the crafting table (7 978 → 6 896 rows) ──
+  const dedupe = await js(`(() => { const seen = new Set(); let dup = 0; RECIPES.forEach(r => { const k = r.n.toLowerCase() + '|' + r.m.map(m => (m.id || m.n) + 'x' + (m.q || 1)).sort().join(',') + '|' + r.o.map(o => o.n + '=' + o.qr).join(','); if (seen.has(k)) dup++; seen.add(k); }); const cnt = n => RECIPES.filter(r => r.n === n).length; return { dup, total: RECIPES.length, oatmeal: cnt('Oatmeal'), beer: cnt('Beer'), cookie: cnt('Honeycomb Cookie'), parchment: cnt('[Guild] Parchment') }; })()`);
+  ok('no duplicate recipes left: same name + same materials + same result appears once (Oatmeal 2→1, Honeycomb Cookie 7→4, Beer 3→2, [Guild] Parchment 5→2)', dedupe.dup === 0 && dedupe.total === 6896 && dedupe.oatmeal === 1 && dedupe.beer === 2 && dedupe.cookie === 4 && dedupe.parchment === 2, JSON.stringify(dedupe));
 
   // ── search by recipe name ──
   await js(`(() => { const q = document.getElementById('q'); q.value = 'beer'; q.dispatchEvent(new Event('input')); })()`);
@@ -265,12 +268,12 @@ app.whenReady().then(async () => {
   await sleep(250);
   const cardNames = await js(`[...document.querySelectorAll('#list .card .name')].map(n => n.textContent)`);
   ok('one card per product (no duplicate names)', cardNames.length > 0 && new Set(cardNames).size === cardNames.length, JSON.stringify(cardNames));
-  ok('beer group merges 3 recipes', await js(`filtered.find(g => g.name === 'Beer').recipes.length === 3`));
+  ok('beer group merges its 2 real recipes (the duplicate substitute copy is gone)', await js(`filtered.find(g => g.name === 'Beer').recipes.length === 2`));
   const metaTxt = await js(`document.querySelector('#list .meta').textContent`);
   ok('meta counts items and recipes', /items/.test(metaTxt) && /recipes/.test(metaTxt), metaTxt);
 
   const waysLabel = await js(`(() => { const b = document.querySelector('#list .card .waysbtn'); return b ? b.textContent : ''; })()`);
-  ok('ways toggle labels the merged count', /other ways/.test(waysLabel), waysLabel);
+  ok('ways toggle labels the merged count', /other way/.test(waysLabel), waysLabel);
   ok('ways list starts collapsed', await js(`!document.querySelector('#list .card .wayslist')`));
 
   await js(`document.querySelector('#list .card .waysbtn').click()`);
@@ -280,7 +283,7 @@ app.whenReady().then(async () => {
     return { n: ws.length, trackBtns: ws.filter(w => w.querySelector('.trackbtn')).length,
              firstMats: ws[0] ? [...ws[0].querySelectorAll('.mname')].map(x => x.textContent) : [] };
   })()`);
-  ok('"other ways" expands into the 2 variant recipes', wayInfo.n === 2 && wayInfo.trackBtns === 2, JSON.stringify(wayInfo));
+  ok('"other ways" expands into the 1 variant recipe (Wheat + Purified Water)', wayInfo.n === 1 && wayInfo.trackBtns === 1 && /Purified Water/.test(wayInfo.firstMats.join(',')), JSON.stringify(wayInfo));
 
   const before = await js(`Object.keys(JSON.parse(localStorage.getItem('bdo.tracker') || '{}').groups || {}).length`);
   const wayId = await js(`document.querySelector('#list .card .way .trackbtn').dataset.id`);
@@ -298,7 +301,7 @@ app.whenReady().then(async () => {
 
   await js(`document.querySelector('#list .card .waysbtn').click()`);
   await sleep(100);
-  ok('"other ways" collapses again', await js(`!document.querySelector('#list .card .wayslist') && /other ways/.test(document.querySelector('#list .card .waysbtn').textContent)`));
+  ok('"other ways" collapses again', await js(`!document.querySelector('#list .card .wayslist') && /other way/.test(document.querySelector('#list .card .waysbtn').textContent)`));
 
   // ── "+" only on really craftable items ──
   const prodInfo = await js(`(() => {

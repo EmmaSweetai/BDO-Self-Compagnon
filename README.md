@@ -3,7 +3,7 @@
 *(the **Sweetiina** skin brands the window **twitch.tv/sweetiina** — dark pink/purple — with a pulsing pink light glow, a bigger skin name and no recipes/BDO Codex sub-line in the header)*
 
 Transparent, always-on-top crafting overlay for **Black Desert Online**:
-search **7,978 real recipes** (BDOCodex) and track your gathering materials.
+search **6,896 real recipes** (BDOCodex, duplicates removed) and track your gathering materials.
 
 ## ⚡ Fast install (Windows x64 — one file, nothing else to install)
 
@@ -228,7 +228,7 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   and the craft tree. The craft count is remembered per recipe in `localStorage` (`bdo.craftn`) and
   the right-hand label shows what the batch yields (e.g. `10 crafts → 10 × 1~4 Tin Ingot`).
 - **One card per item.** Recipes that produce the same product are merged into a single card
-  (7,978 recipes → 2,180 items). The primary way is shown; `＋ N other ways to make this ▾` expands
+  (6,896 recipes → 2,180 items). Duplicate rows were removed (see *Duplicates* below); the primary way is shown; `＋ N other ways to make this ▾` expands
   the variant recipes inline (each with its own type/level/EXP, materials, `+` craft tree and
   `＋ Track this way` button). The list header reads `N items · M recipes`.
 - **Crafting tree (`+` on craftable ingredients)**: any material that is itself the output of
@@ -256,9 +256,22 @@ The **⛏ Grind** tab (loot tracker) is hidden for now — see the Grind tracker
 - Window position, size and opacity persist in
   `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`.
 
+### Duplicates removed
+BDOCodex listed the same recipe several times — the real row (with its substitute list and `1~4` output
+range) plus one copy per substitute material (Wheat Flour instead of Corn Flour, Mineral Water instead of
+Purified Water, Rhino Hide instead of Ox Hide …), and some plain repeats. They showed up as extra
+"other ways" on the same card. **`dedupe_recipes.py`** collapses them: it builds the substitution
+families from the recipes' own `sub` lists, keys a recipe by name + `[(family, qty) …]`, keeps the
+richest copy (most substitutes, widest output range, never a `Simple …` copy over the real one), merges
+the dropped copies' substitute lists into it, and only merges copies whose result overlaps (`1` vs `1~4`
+yes, `25` vs `165` no — those stay separate). **7,978 → 6,896 recipes** (306 groups, 1,082 rows removed:
+Simple Alchemy 558 · Heating 224 · Grinding 117 · Cooking 77 · Guild Processing 41 · Drying 20 · Simple
+Cooking 17 · Manufacture 15 · Alchemy 13). Examples: Oatmeal 2→1, Honeycomb Cookie 7→4, Beer 3→2,
+[Guild] Parchment 5→2. `build_data.py` runs it automatically after scraping.
+
 ## Data
 
-`data/recipes.json` — 7,978 recipes scraped live from BDOCodex:
+`data/recipes.json` — 6,896 recipes scraped live from BDOCodex (7,978 before the duplicate clean-up):
 
 | Type | Count |
 |---|---|
@@ -292,7 +305,8 @@ then press `Ctrl+Shift+R` in the overlay.
 | `main.js` | Electron main: transparent always-on-top window, hover click-through, hotkeys, settings |
 | `preload.js` | Safe bridge (`window.overlay`) |
 | `index.html` | The whole UI (search, filters, recipe cards, material editor, tracker) |
-| `data/recipes.json` | Recipe database (3.3 MB) |
+| `data/recipes.json` | Recipe database (3.1 MB, duplicates removed) |
+| `data/dupes_removed.json` | Report of the 1,082 duplicate rows removed (name, type, id) |
 | `data/descriptions.json` | Item descriptions for the ⓘ popup (item id → text) |
 | `data/grinditems.json` | Grind-drop catalog with market prices: item id → `[name, grade, buy, sell]` (8,379 items) |
 | `build_data.py` | Rebuilds the DB from bdocodex (raw cache in `data/raw/`; handles the site's JS-cookie bot check) |

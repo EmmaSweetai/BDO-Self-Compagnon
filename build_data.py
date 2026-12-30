@@ -197,6 +197,13 @@ def main():
     print("recipes:", len(recipes), "|", dict(Counter(r["t"] for r in recipes)))
     print("written:", OUT, round(os.path.getsize(OUT) / 1e6, 2), "MB")
 
+    # collapse duplicate recipes (repeated rows + one copy per substitute material) — see dedupe_recipes.py
+    try:
+        import dedupe_recipes
+        dedupe_recipes.main()
+    except Exception as e:  # never fail the build for the clean-up step
+        print("dedupe skipped:", e)
+
 
 if __name__ == "__main__":
     main()
