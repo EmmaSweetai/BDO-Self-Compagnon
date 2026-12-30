@@ -360,16 +360,6 @@
   .extlink.ico svg, .descbtn svg{width:9.5px; height:9.5px; display:block}
   .extlink.ico:hover, .descbtn:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5); background:rgba(var(--accent-rgb),.14)}
   .descbtn.on{color:var(--accent-ink); background:var(--accent); border-color:var(--accent)}
-  /* 🔁 small swap chip: this material can be replaced by other items */
-  .subico{
-    width:16px; height:16px; padding:0; margin-left:3px; flex:0 0 auto;
-    display:inline-flex; align-items:center; justify-content:center;
-    border:1px solid rgba(var(--accent-rgb),.5); border-radius:5px; background:rgba(var(--accent-rgb),.14);
-    color:var(--accent-hi); cursor:pointer; transition:.14s;
-  }
-  .subico svg{width:10.5px; height:10.5px; display:block}
-  .subico:hover{background:rgba(var(--accent-rgb),.3); border-color:rgba(var(--accent-rgb),.8)}
-  .subico.on{color:var(--accent-ink); background:var(--accent); border-color:var(--accent)}
   .extlink:hover{color:var(--gold); background:rgba(var(--accent-rgb),.16)}
   .extlink.title{font-size:11px; opacity:.75}
   .extlink.title:hover{opacity:1}
@@ -1302,12 +1292,6 @@ async function loadMatSubs(){
   if (MAT_SUBS.items) MAT_SUBS = MAT_SUBS.items;
 }
 function subsOf(id){ const e = id && MAT_SUBS[id]; return (e && e.subs && e.subs.length) ? e.subs : null; }
-function subsShort(list, cap){ cap = cap || 4; return list.slice(0, cap).join(', ') + (list.length > cap ? ' +' + (list.length - cap) + ' more' : ''); }
-function subsTipHTML(name, list){
-  const shown = list.length > 40 ? list.slice(0, 40) : list;
-  return `<span class="tipname">${esc(name || '')}</span><div class="tipsub"><b>🔁 Can be replaced by:</b><br>${esc(shown.join(', '))}${list.length > 40 ? ` <i>+${list.length - 40} more</i>` : ''}</div>`;
-}
-const SUBS_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 5.6h9.6M9.1 2.8l2.9 2.8-2.9 2.8M13.8 10.4H4.2M6.9 7.6l-2.9 2.8 2.9 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function tipShow(html, x, y){
   const t = el.tip; if (!t) return;
@@ -1323,26 +1307,10 @@ function tipShow(html, x, y){
 function tipHide(){
   if (el.tip){ el.tip.classList.remove('show'); el.tip.dataset.for = ''; }
   document.querySelectorAll('.descbtn.on').forEach(x => x.classList.remove('on'));
-  document.querySelectorAll('.subico.on').forEach(x => x.classList.remove('on'));
 }
 function wireTips(){
   // ⓘ icon next to an item → click to show its description; click again / elsewhere / Esc hides it
   document.addEventListener('click', (e) => {
-    const sb = e.target && e.target.closest ? e.target.closest('.subico') : null;
-    if (sb){
-      e.preventDefault();
-      e.stopPropagation();
-      const key = 'sub|' + sb.dataset.oid;
-      if (el.tip && el.tip.classList.contains('show') && el.tip.dataset.for === key){ tipHide(); return; }
-      const list = subsOf(sb.dataset.oid) || [];
-      if (!list.length){ tipHide(); return; }
-      const r = sb.getBoundingClientRect();
-      tipShow(subsTipHTML(sb.dataset.name || '', list), r.left, r.bottom);
-      if (el.tip) el.tip.dataset.for = key;
-      document.querySelectorAll('.subico.on').forEach(x => x.classList.remove('on'));
-      sb.classList.add('on');
-      return;
-    }
     const b = e.target && e.target.closest ? e.target.closest('.descbtn') : null;
     if (b){
       e.preventDefault();
@@ -3077,7 +3045,6 @@ function matRowHTML(m, depth, path, mult){
   mult = mult || 1;
   const shown = scaledQty(m.qr || m.q || 1, mult);
   const id = m.id || '';
-  const msub = subsOf(id);
   const subs = (id && PRODUCED.get(id)) || [];
   const canOpen = subs.length > 0 && depth < MAX_DEPTH && !path.includes(id);
   const n = subs.length;
@@ -3087,7 +3054,6 @@ function matRowHTML(m, depth, path, mult){
     <div class="mat">
       <span class="dot"></span><span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
       <span class="mname">${esc(m.n)}</span>
-      ${msub ? `<button class="subico" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Can be replaced by ${esc(subsShort(msub, 6))}">${SUBS_ICON}</button>` : ''}
       ${id && DESC[id] ? `<button class="descbtn" data-mat="1" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
       ${id ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(id)}/" data-ext title="Where to find ${esc(m.n)} — BDOCodex">${EXT_ICON}</a>` : ''}
       ${canOpen ? `<button class="mplus" data-n="${n}" title="${n} recipe${n>1?'s':''} to make ${esc(m.n)}">+${n>1?`<i>${n>99?'99+':n}</i>`:''}</button>` : ''}

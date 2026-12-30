@@ -1156,29 +1156,22 @@ app.whenReady().then(async () => {
 
 
 
-  // ── "can be replaced by": small 🔁 chip on a material + line inside the item description ──
+  // ── "can be replaced by": no extra icon — the info lives inside the ⓘ item description ──
   await js(`setChip('All'); el.q.value = 'Oatmeal'; runSearch();`);
   await sleep(400);
   const subInfo = await js(`(() => {
     const card = document.querySelector('#list .card'); if (!card) return { none: true };
     const rows = [...card.querySelectorAll('.mats .matrow')].map(r => ({ n: r.dataset.name, ico: !!r.querySelector('.subico'), desc: !!r.querySelector('.descbtn[data-mat="1"]') }));
     const cf = card.querySelector('.mats .matrow[data-name="Corn Flour"]');
-    const ico = cf ? cf.querySelector('.subico') : null;
-    const mk = card.querySelector('.mats .matrow[data-name="Milk"]');
-    return { rows, icoTitle: ico ? ico.title : '', icoW: ico ? Math.round(ico.getBoundingClientRect().width) : 0, icoH: ico ? Math.round(ico.getBoundingClientRect().height) : 0, milkIco: !!(mk && mk.querySelector('.subico')) };
+    return { rows, anyIco: document.querySelectorAll('.subico').length, cfDesc: !!(cf && cf.querySelector('.descbtn[data-mat="1"]')), milkDesc: !!card.querySelector('.mats .matrow[data-name="Milk"] .descbtn[data-mat="1"]') };
   })()`);
-  ok('a small 🔁 chip sits right after a material that can be replaced (Corn Flour) — and not after Milk, which cannot',
-    !subInfo.none && subInfo.rows.find(r => r.n === 'Corn Flour').ico && !subInfo.milkIco && /Wheat Flour/.test(subInfo.icoTitle) && subInfo.icoW >= 14 && subInfo.icoH >= 14, JSON.stringify(subInfo));
-  await js(`document.querySelector('#list .card .mats .matrow[data-name="Corn Flour"] .subico').click()`);
-  await sleep(150);
-  const subTip = await js(`({ show: document.getElementById('tip').classList.contains('show'), html: document.getElementById('tip').textContent, on: !!document.querySelector('.subico.on') })`);
-  ok('clicking the chip opens the replacement list: "Corn Flour — 🔁 Can be replaced by: … Wheat Flour …"',
-    subTip.show && /Can be replaced by/.test(subTip.html) && /Wheat Flour/.test(subTip.html) && /Barley Flour/.test(subTip.html) && subTip.on, subTip.html.slice(0, 180));
+  ok('no extra replacement icon next to materials (the 🔁 chip was removed) — every material keeps just its ⓘ description button',
+    !subInfo.none && subInfo.anyIco === 0 && subInfo.rows.every(r => r.ico === false) && subInfo.rows.every(r => r.desc) && subInfo.cfDesc && subInfo.milkDesc, JSON.stringify({ anyIco: subInfo.anyIco, rows: subInfo.rows.slice(0, 4) }));
   await js(`document.querySelector('#list .card .mats .matrow[data-name="Corn Flour"] .descbtn').click()`);
   await sleep(150);
   const subDesc = await js(`({ show: document.getElementById('tip').classList.contains('show'), html: document.getElementById('tip').textContent })`);
-  ok('the Corn Flour item description now ends with the "Can be replaced by Wheat Flour, …" line',
-    subDesc.show && /Can be replaced by/.test(subDesc.html) && /Wheat Flour/.test(subDesc.html) && subDesc.html.length > 40, subDesc.html.slice(0, 220));
+  ok('the Corn Flour item description ends with "🔁 Can be replaced by: Barley Flour, Potato Flour, Sweet Potato Flour, Wheat Flour"',
+    subDesc.show && /Can be replaced by/.test(subDesc.html) && /Wheat Flour/.test(subDesc.html) && /Barley Flour/.test(subDesc.html) && subDesc.html.length > 40, subDesc.html.slice(-140));
   await js(`document.body.click()`);
   await js(`el.q.value = ''; runSearch();`);
   await sleep(200);
