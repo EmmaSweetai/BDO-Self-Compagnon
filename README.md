@@ -135,6 +135,8 @@ The hub wakes on **real cursor movement only**: the overlay turns interactive wh
 
 (Tracked is the 📦 chip inside the Recipes tab; Favorites is the ★ chip; hide is `Ctrl+Shift+H` or the tray menu.)
 
+Recipe cards flag **replaceable materials**: a small 🔁 chip right after the name when that material can be swapped for other items (from the recipe's BDOCodex substitute list, attributed per material — e.g. **Corn Flour → Barley Flour, Potato Flour, Sweet Potato Flour, Wheat Flour**; Meat / Fish / Fruit / Vegetable / Grain / Seafood family swaps). Click the chip for the full list, or open the material's ⓘ description — it ends with a `🔁 Can be replaced by:` block. Data: `data/matsubs.json` (built by `build_matsubs.py`, 227 items / 180 material families).
+
 In the panel, the **◉ Turn back to the radial menu** button sits in the **top-left corner of the
 header** (34 px round, `Ctrl+Shift+O` toggles from in-game too, and the tray has *Back to radial
 menu*). The panel is **anchored at that icon**: opening the panel from the wheel puts the ◉

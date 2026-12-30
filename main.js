@@ -728,6 +728,17 @@ ipcMain.handle('data:descriptions', () => {
   return descCache || {};
 });
 
+// "can be replaced by" per material: { items: { itemId: { n, b, subs: [names] } } } (build_matsubs.py)
+let matsubsCache = null;
+ipcMain.handle('data:matsubs', () => {
+  if (matsubsCache) return matsubsCache;
+  try {
+    const file = path.join(__dirname, 'data', 'matsubs.json');
+    if (fs.existsSync(file)) matsubsCache = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch { /* no matsubs file → empty */ }
+  return (matsubsCache && matsubsCache.items) || {};
+});
+
 // grind tracker catalog: { itemId: [name, grade, buyPrice, sellPrice] } (built by build_prices.py)
 let grindCache = null;
 ipcMain.handle('data:grinditems', () => {

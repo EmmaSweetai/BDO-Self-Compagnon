@@ -146,8 +146,22 @@ def main():
         for r in rows:
             mats = parse_tiles(r[6])
             outs = parse_tiles(r[8])
+            ids = parse_ids(r[9])
             tileset = {m["id"] for m in mats}
-            alts = [i for i in parse_ids(r[9]) if i not in tileset]
+            alts = [i for i in ids if i not in tileset]
+            # col 9 lists every valid ingredient id in order: each material id is
+            # followed by its substitute ids (Fire Flake Flower, 5423, 5446, 5466,
+            # Ash Sap, …). Walk the list to attribute each substitute to its material.
+            subs, mi, cur = {}, 0, None
+            for x in ids:
+                if mi < len(mats) and x == mats[mi]["id"]:
+                    cur = x
+                    mi += 1
+                elif cur:
+                    subs.setdefault(cur, []).append(x)
+            for m in mats:
+                if subs.get(m["id"]):
+                    m["sub"] = subs[m["id"]]
             lv = r[4] if isinstance(r[4], dict) else {}
             recipes.append({
                 "id": prefix + str(r[0]),
@@ -165,6 +179,8 @@ def main():
     for rec in recipes:
         for m in rec["m"]:
             m["n"] = names.get(m["id"], "Item " + m["id"])
+            if m.get("sub"):
+                m["sub"] = [names.get(s, "Item " + s) for s in m["sub"]]
         for o in rec["o"]:
             o["n"] = names.get(o["id"], "Item " + o["id"])
 

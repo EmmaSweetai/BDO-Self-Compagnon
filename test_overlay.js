@@ -32,6 +32,7 @@ app.setPath('userData', path.join(__dirname, '.test-userdata'));
 app.whenReady().then(async () => {
   ipcMain.handle('data:recipes', () => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'recipes.json'), 'utf8')));
   ipcMain.handle('data:descriptions', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'descriptions.json'), 'utf8')); } catch { return {}; } });
+  ipcMain.handle('data:matsubs', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'matsubs.json'), 'utf8')).items || {}; } catch { return {}; } });
   ipcMain.handle('data:grinditems', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'grinditems.json'), 'utf8')); } catch { return {}; } });
   ipcMain.handle('data:pvecombos', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'pvecombos.json'), 'utf8')); } catch { return { classes: [] }; } });
   let marketCalls = 0;
@@ -1153,6 +1154,34 @@ app.whenReady().then(async () => {
   await js(`el.q.value = ''; runSearch();`);
   await sleep(200);
 
+
+
+  // ── "can be replaced by": small 🔁 chip on a material + line inside the item description ──
+  await js(`setChip('All'); el.q.value = 'Oatmeal'; runSearch();`);
+  await sleep(400);
+  const subInfo = await js(`(() => {
+    const card = document.querySelector('#list .card'); if (!card) return { none: true };
+    const rows = [...card.querySelectorAll('.mats .matrow')].map(r => ({ n: r.dataset.name, ico: !!r.querySelector('.subico'), desc: !!r.querySelector('.descbtn[data-mat="1"]') }));
+    const cf = card.querySelector('.mats .matrow[data-name="Corn Flour"]');
+    const ico = cf ? cf.querySelector('.subico') : null;
+    const mk = card.querySelector('.mats .matrow[data-name="Milk"]');
+    return { rows, icoTitle: ico ? ico.title : '', icoW: ico ? Math.round(ico.getBoundingClientRect().width) : 0, icoH: ico ? Math.round(ico.getBoundingClientRect().height) : 0, milkIco: !!(mk && mk.querySelector('.subico')) };
+  })()`);
+  ok('a small 🔁 chip sits right after a material that can be replaced (Corn Flour) — and not after Milk, which cannot',
+    !subInfo.none && subInfo.rows.find(r => r.n === 'Corn Flour').ico && !subInfo.milkIco && /Wheat Flour/.test(subInfo.icoTitle) && subInfo.icoW >= 14 && subInfo.icoH >= 14, JSON.stringify(subInfo));
+  await js(`document.querySelector('#list .card .mats .matrow[data-name="Corn Flour"] .subico').click()`);
+  await sleep(150);
+  const subTip = await js(`({ show: document.getElementById('tip').classList.contains('show'), html: document.getElementById('tip').textContent, on: !!document.querySelector('.subico.on') })`);
+  ok('clicking the chip opens the replacement list: "Corn Flour — 🔁 Can be replaced by: … Wheat Flour …"',
+    subTip.show && /Can be replaced by/.test(subTip.html) && /Wheat Flour/.test(subTip.html) && /Barley Flour/.test(subTip.html) && subTip.on, subTip.html.slice(0, 180));
+  await js(`document.querySelector('#list .card .mats .matrow[data-name="Corn Flour"] .descbtn').click()`);
+  await sleep(150);
+  const subDesc = await js(`({ show: document.getElementById('tip').classList.contains('show'), html: document.getElementById('tip').textContent })`);
+  ok('the Corn Flour item description now ends with the "Can be replaced by Wheat Flour, …" line',
+    subDesc.show && /Can be replaced by/.test(subDesc.html) && /Wheat Flour/.test(subDesc.html) && subDesc.html.length > 40, subDesc.html.slice(0, 220));
+  await js(`document.body.click()`);
+  await js(`el.q.value = ''; runSearch();`);
+  await sleep(200);
 
   // ── cursor wake rule (main.js hoverStep): a hidden game cursor must NEVER wake the overlay ──
   {

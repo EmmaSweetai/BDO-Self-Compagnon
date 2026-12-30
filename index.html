@@ -304,6 +304,25 @@
     margin:4px 0 2px 7px; padding-left:7px; border-left:1px solid rgba(var(--info-rgb),.35);
     display:flex; flex-direction:column; gap:3px;
   }
+  /* replacement icon on a material row: lists every substitute for that material */
+  .msub{
+    margin-left:3px; flex:0 0 auto; height:16px; min-width:18px; padding:0 4px;
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    border-radius:5px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:800; line-height:1;
+    border:1px solid rgba(var(--ok-rgb),.4); background:rgba(var(--ok-rgb),.10); color:var(--ok);
+    transition:.14s;
+  }
+  .msub svg{width:9px; height:9px; display:block}
+  .msub i{font-style:normal; font-size:9.5px}
+  .msub:hover{background:rgba(var(--ok-rgb),.28); border-color:var(--ok); color:var(--ok-hi)}
+  .msub.open{background:rgba(var(--ok-rgb),.42); border-color:var(--ok); color:var(--solid-bg)}
+  .subrep{
+    margin:4px 0 2px 7px; padding-left:7px; border-left:1px solid rgba(var(--ok-rgb),.35);
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .subreprow{display:flex; align-items:center; gap:5px; font-size:11.3px; padding:2px 5px; border-radius:6px; color:var(--txt2)}
+  .subreprow .dot{width:3px; height:3px; border-radius:50%; background:rgba(var(--ok-rgb),.65); flex:0 0 auto}
+  .subreprow .uname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .way{background:rgba(var(--fg-rgb),.035); border:1px solid rgba(var(--fg-rgb),.07); border-radius:8px; padding:5px 7px}
   .way .submats{gap:2px}
   .way .mat{font-size:11.5px}
@@ -360,6 +379,16 @@
   .extlink.ico svg, .descbtn svg{width:9.5px; height:9.5px; display:block}
   .extlink.ico:hover, .descbtn:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5); background:rgba(var(--accent-rgb),.14)}
   .descbtn.on{color:var(--accent-ink); background:var(--accent); border-color:var(--accent)}
+  /* 🔁 small swap chip: this material can be replaced by other items */
+  .subico{
+    width:16px; height:16px; padding:0; margin-left:3px; flex:0 0 auto;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid rgba(var(--accent-rgb),.5); border-radius:5px; background:rgba(var(--accent-rgb),.14);
+    color:var(--accent-hi); cursor:pointer; transition:.14s;
+  }
+  .subico svg{width:10.5px; height:10.5px; display:block}
+  .subico:hover{background:rgba(var(--accent-rgb),.3); border-color:rgba(var(--accent-rgb),.8)}
+  .subico.on{color:var(--accent-ink); background:var(--accent); border-color:var(--accent)}
   .extlink:hover{color:var(--gold); background:rgba(var(--accent-rgb),.16)}
   .extlink.title{font-size:11px; opacity:.75}
   .extlink.title:hover{opacity:1}
@@ -532,6 +561,8 @@
   }
   #tip.show{display:block}
   #tip .tipname{display:block; color:var(--accent-hi); font-weight:700; margin-bottom:3px; font-size:11.5px}
+  #tip .tipsub{margin-top:6px; padding-top:5px; border-top:1px solid rgba(var(--fg-rgb),.16); color:var(--txt2); white-space:normal}
+  #tip .tipsub b{color:var(--accent-hi)}
   #app{position:relative}
 
   /* ── settings popover ───────────────────────────────────── */
@@ -1282,6 +1313,21 @@ async function loadDescriptions(){
   } catch { DESC = {}; }
   if (!DESC || typeof DESC !== 'object') DESC = {};
 }
+/* ── "can be replaced by" (data/matsubs.json, built by build_matsubs.py) ── */
+let MAT_SUBS = {};            // itemId -> { n, b, subs: [names] }
+async function loadMatSubs(){
+  try { MAT_SUBS = (window.overlay && window.overlay.loadMatsubs) ? await window.overlay.loadMatsubs() : {}; } catch { MAT_SUBS = {}; }
+  if (!MAT_SUBS || typeof MAT_SUBS !== 'object') MAT_SUBS = {};
+  if (MAT_SUBS.items) MAT_SUBS = MAT_SUBS.items;
+}
+function subsOf(id){ const e = id && MAT_SUBS[id]; return (e && e.subs && e.subs.length) ? e.subs : null; }
+function subsShort(list, cap){ cap = cap || 4; return list.slice(0, cap).join(', ') + (list.length > cap ? ' +' + (list.length - cap) + ' more' : ''); }
+function subsTipHTML(name, list){
+  const shown = list.length > 40 ? list.slice(0, 40) : list;
+  return `<span class="tipname">${esc(name || '')}</span><div class="tipsub"><b>🔁 Can be replaced by:</b><br>${esc(shown.join(', '))}${list.length > 40 ? ` <i>+${list.length - 40} more</i>` : ''}</div>`;
+}
+const SUBS_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 5.6h9.6M9.1 2.8l2.9 2.8-2.9 2.8M13.8 10.4H4.2M6.9 7.6l-2.9 2.8 2.9 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function tipShow(html, x, y){
   const t = el.tip; if (!t) return;
   t.innerHTML = html;
@@ -1296,10 +1342,26 @@ function tipShow(html, x, y){
 function tipHide(){
   if (el.tip){ el.tip.classList.remove('show'); el.tip.dataset.for = ''; }
   document.querySelectorAll('.descbtn.on').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.subico.on').forEach(x => x.classList.remove('on'));
 }
 function wireTips(){
   // ⓘ icon next to an item → click to show its description; click again / elsewhere / Esc hides it
   document.addEventListener('click', (e) => {
+    const sb = e.target && e.target.closest ? e.target.closest('.subico') : null;
+    if (sb){
+      e.preventDefault();
+      e.stopPropagation();
+      const key = 'sub|' + sb.dataset.oid;
+      if (el.tip && el.tip.classList.contains('show') && el.tip.dataset.for === key){ tipHide(); return; }
+      const list = subsOf(sb.dataset.oid) || [];
+      if (!list.length){ tipHide(); return; }
+      const r = sb.getBoundingClientRect();
+      tipShow(subsTipHTML(sb.dataset.name || '', list), r.left, r.bottom);
+      if (el.tip) el.tip.dataset.for = key;
+      document.querySelectorAll('.subico.on').forEach(x => x.classList.remove('on'));
+      sb.classList.add('on');
+      return;
+    }
     const b = e.target && e.target.closest ? e.target.closest('.descbtn') : null;
     if (b){
       e.preventDefault();
@@ -1309,7 +1371,8 @@ function wireTips(){
       const d = DESC[b.dataset.oid] || '';
       if (!d){ tipHide(); return; }
       const r = b.getBoundingClientRect();
-      tipShow(`<span class="tipname">${esc(b.dataset.name || '')}</span>${esc(d)}`, r.left, r.bottom);
+      const msub = b.dataset.mat ? subsOf(b.dataset.oid) : null;
+      tipShow(`<span class="tipname">${esc(b.dataset.name || '')}</span>${esc(d)}` + (msub ? `<div class="tipsub"><b>🔁 Can be replaced by:</b><br>${esc(msub.slice(0, 40).join(', '))}${msub.length > 40 ? ` <i>+${msub.length - 40} more</i>` : ''}</div>` : ''), r.left, r.bottom);
       if (el.tip) el.tip.dataset.for = key;
       document.querySelectorAll('.descbtn.on').forEach(x => x.classList.remove('on'));
       b.classList.add('on');
@@ -1744,6 +1807,7 @@ async function boot(){
   loadCraftN();
   applySkin(skinNow());
   await loadDescriptions();
+  await loadMatSubs();
   await loadPveCombos();
   try {
     const data = await window.overlay.loadRecipes();
@@ -2935,6 +2999,7 @@ function paintResults(){
 const USE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h9M8.2 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const EXT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.2 2.6h4.2v4.2M13.1 2.9L7.6 8.4M11.4 9.4v3.2c0 .4-.3.7-.7.7H3.5a.7.7 0 0 1-.7-.7V5.4c0-.4.3-.7.7-.7h3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DESC_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.1v4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".95" fill="currentColor"/></svg>';
+const SUB_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 5.6h9.1M9.3 3.2l2.4 2.4-2.4 2.4M13.4 10.4H4.3M6.7 8l-2.4 2.4L6.7 12.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function cardHTML(g){
   const r = g.recipes[0];
@@ -3031,6 +3096,7 @@ function matRowHTML(m, depth, path, mult){
   mult = mult || 1;
   const shown = scaledQty(m.qr || m.q || 1, mult);
   const id = m.id || '';
+  const msub = subsOf(id);
   const subs = (id && PRODUCED.get(id)) || [];
   const canOpen = subs.length > 0 && depth < MAX_DEPTH && !path.includes(id);
   const n = subs.length;
@@ -3040,7 +3106,8 @@ function matRowHTML(m, depth, path, mult){
     <div class="mat">
       <span class="dot"></span><span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
       <span class="mname">${esc(m.n)}</span>
-      ${id && DESC[id] ? `<button class="descbtn" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
+      ${msub ? `<button class="subico" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Can be replaced by ${esc(subsShort(msub, 6))}">${SUBS_ICON}</button>` : ''}
+      ${id && DESC[id] ? `<button class="descbtn" data-mat="1" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
       ${id ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(id)}/" data-ext title="Where to find ${esc(m.n)} — BDOCodex">${EXT_ICON}</a>` : ''}
       ${canOpen ? `<button class="mplus" data-n="${n}" title="${n} recipe${n>1?'s':''} to make ${esc(m.n)}">+${n>1?`<i>${n>99?'99+':n}</i>`:''}</button>` : ''}
       ${canUse ? `<button class="muse" data-n="${uses.length}" title="${uses.length} recipe${uses.length>1?'s':''} use${uses.length>1?'':'s'} ${esc(m.n)} — used in">${USE_ICON}<i>${uses.length>99?'99+':uses.length}</i></button>` : ''}

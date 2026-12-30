@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('overlay', {
   loadRecipes: () => ipcRenderer.invoke('data:recipes'),
   loadDescriptions: () => ipcRenderer.invoke('data:descriptions'),
+  loadMatsubs: () => ipcRenderer.invoke('data:matsubs'),
   getGrindItems: () => ipcRenderer.invoke('data:grinditems'),
   loadPveCombos: () => ipcRenderer.invoke('data:pvecombos'),
   getMarketPrices: (ids) => ipcRenderer.invoke('market:prices', ids),
