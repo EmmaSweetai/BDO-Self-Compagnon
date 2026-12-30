@@ -598,10 +598,14 @@ function hoverTest(pt, b) {
 // `st` carries prev / wasInside / armed / moveAt; armed latches true when the cursor ENTERS the hit
 // area from outside within 300 ms of moving, and resets when it leaves. Panel mode (a real window
 // rectangle, not a wheel hub floating over the game) keeps the simple "inside = interactive" rule.
-function hoverStep(st, pt, b, now, compact) {
+function hoverStep(st, pt, b, now, compact, visible) {
   const inside = hoverTest(pt, b);
   const moved = !!st.prev && (pt.x !== st.prev.x || pt.y !== st.prev.y);
   if (moved) st.moveAt = now;
+  // the OS cursor is hidden → the game is turning the camera with a parked, invisible cursor:
+  // never wake (a parked cursor over the crafting panel would steal the mouse and the camera
+  // would stop turning). Resets the latch so a later real entry is needed for the hub.
+  if (visible === false) { st.armed = false; st.wasInside = inside; st.prev = pt; return false; }
   if (!compact) { st.prev = pt; st.wasInside = inside; return inside; }
   const recent = now - (st.moveAt || 0) <= 300;
   if (!inside) st.armed = false;
@@ -619,12 +623,67 @@ function startHoverPolling() {
     if (locked) { hoverState.armed = false; setInteractive(false); return; }
     const pt = screen.getCursorScreenPoint();
     const b = win.getBounds();
-    setInteractive(hoverStep(hoverState, pt, b, Date.now(), mode === 'compact'));
+    setInteractive(hoverStep(hoverState, pt, b, Date.now(), mode === 'compact', cursorGate ? cursorShown : true));
   }, 40);
 }
 
 function stopHoverPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+// ── hidden game cursor (BDO camera look) ────────────────────────────
+// While the camera is being turned BDO hides the OS cursor and parks it where it was. When that
+// parked point sits over the crafting panel, the overlay used to grab the mouse and the camera
+// stopped turning. A tiny PowerShell helper polls GetCursorInfo(CURSOR_SHOWING); while the cursor
+// is hidden the poll keeps the overlay click-through (hoverStep gets visible=false). If the helper
+// never sees a shown cursor on this machine the gate stays off and the old rule applies.
+let cursorShown = true;
+let cursorGate = false;      // true once the helper really saw the cursor → the signal is usable here
+let cursorProc = null;
+let cursorRetry = null;
+const CURSOR_PS = [
+  'Add-Type @"',
+  'using System; using System.Runtime.InteropServices;',
+  'public class BdoCur {',
+  '  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }',
+  '  [StructLayout(LayoutKind.Sequential)] public struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public POINT pt; }',
+  '  [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO c);',
+  '  public static int Shown() { var c = new CURSORINFO(); c.cbSize = Marshal.SizeOf(typeof(CURSORINFO)); if (!GetCursorInfo(ref c)) return -1; return (c.flags & 1) != 0 ? 1 : 0; }',
+  '}',
+  '"@',
+  '$n = 0',
+  'while ($true) { try { [Console]::Out.WriteLine([BdoCur]::Shown()) } catch { }; Start-Sleep -Milliseconds 50; $n++; if (($n % 20) -eq 0) { if (-not (Get-Process -Id __PPID__ -ErrorAction SilentlyContinue)) { break } } }',
+].join('\n').replace('__PPID__', String(process.pid));
+
+function startCursorWatch() {
+  if (process.platform !== 'win32' || cursorProc) return;
+  try {
+    const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', CURSOR_PS],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    cursorProc = p;
+    let buf = '';
+    p.stdout.on('data', (d) => {
+      buf += d.toString();
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop();
+      for (const ln of lines) {
+        const v = parseInt(ln.trim(), 10);
+        if (v === 1) { cursorShown = true; cursorGate = true; }
+        else if (v === 0) cursorShown = false;
+      }
+    });
+    const drop = () => {
+      if (cursorProc === p) { cursorProc = null; cursorShown = true; cursorGate = false; }
+      if (!cursorRetry) cursorRetry = setTimeout(() => { cursorRetry = null; startCursorWatch(); }, 4000);
+    };
+    p.on('exit', drop);
+    p.on('error', drop);
+  } catch { cursorProc = null; }
+}
+
+function stopCursorWatch() {
+  if (cursorRetry) { clearTimeout(cursorRetry); cursorRetry = null; }
+  if (cursorProc) { try { cursorProc.kill(); } catch { /* ignore */ } cursorProc = null; }
 }
 
 // ── Hotkeys (editable in ⚙ Settings → Keybinds) ─────────────────────
@@ -701,6 +760,7 @@ app.disableHardwareAcceleration();
 app.whenReady().then(() => {
   loadSettings();
   twLoad();
+  startCursorWatch();     // OS cursor visibility → the overlay sleeps while the game hides the cursor
   createWindow();
   registerHotkeys();
   createTray();
@@ -708,7 +768,7 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('will-quit', () => { globalShortcut.unregisterAll(); stopHoverPolling(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); stopHoverPolling(); stopCursorWatch(); });
 app.on('window-all-closed', () => app.quit());
 
 // ── IPC ──────────────────────────────────────────────────────────────

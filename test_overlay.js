@@ -1200,7 +1200,8 @@ app.whenReady().then(async () => {
     const msrc = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
     const cut = (name) => { const i = msrc.indexOf('function ' + name + '('); if (i < 0) return ''; let d = 0; for (let k = msrc.indexOf('{', i); k < msrc.length; k++) { if (msrc[k] === '{') d++; else if (msrc[k] === '}') { d--; if (d === 0) return msrc.slice(i, k + 1); } } return ''; };
     const fns = cut('hoverHitRadius') + '\n' + cut('hoverTest') + '\n' + cut('hoverStep');
-    ok('main.js defines the cursor-wake latch (hoverStep) with the compact rule', /function hoverStep\(st, pt, b, now, compact\)/.test(fns) && /if \(!compact\)/.test(fns));
+    ok('main.js defines the cursor-wake latch (hoverStep) with the compact rule + the hidden-cursor guard', /function hoverStep\(st, pt, b, now, compact, visible\)/.test(fns) && /if \(!compact\)/.test(fns) && /if \(visible === false\)/.test(fns));
+    ok('main.js polls the OS cursor visibility (PowerShell GetCursorInfo helper) and feeds it to the hover poll', /GetCursorInfo/.test(msrc) && /function startCursorWatch\(/.test(msrc) && /startCursorWatch\(\);/.test(msrc) && /stopCursorWatch\(\);/.test(msrc) && /hoverStep\(hoverState, pt, b, Date.now\(\), mode === 'compact', cursorGate \? cursorShown : true\)/.test(msrc));
     const env = { wheelOpen: false, mode: 'compact', COMPACT_HUB_R: 46 };
     const api = new Function('env', 'with (env) {' + fns + '\nreturn { hoverStep }; }')(env);
     const hb = { x: 0, y: 0, width: 200, height: 200 };      // compact: hub circle r=46 at 100,100
@@ -1217,6 +1218,15 @@ app.whenReady().then(async () => {
     st = fresh(); env.mode = 'panel';
     const panel = [api.hoverStep(st, { x: 5, y: 5 }, hb, 1000, false), api.hoverStep(st, { x: 5, y: 5 }, hb, 1040, false)];
     ok('panel mode keeps the simple rule: cursor inside the panel rectangle = interactive', panel.every(x => x === true), JSON.stringify(panel));
+    // hidden OS cursor (BDO camera look): the panel must sleep even with the parked cursor inside it
+    st = fresh(); env.mode = 'panel';
+    const hidPanel = [api.hoverStep(st, { x: 5, y: 5 }, hb, 1000, false, false), api.hoverStep(st, { x: 5, y: 5 }, hb, 1040, false, false), api.hoverStep(st, { x: 8, y: 9 }, hb, 1080, false, false)];
+    ok('a hidden cursor inside the crafting panel never wakes it (camera keeps turning)', hidPanel.every(x => x === false), JSON.stringify(hidPanel));
+    ok('as soon as the cursor shows again the panel wakes normally', api.hoverStep(st, { x: 8, y: 9 }, hb, 1120, false, true) === true);
+    st = fresh(); env.mode = 'compact';
+    const hidCompact = [api.hoverStep(st, { x: 10, y: 10 }, hb, 1000, true, false), api.hoverStep(st, { x: 60, y: 100 }, hb, 1040, true, false), api.hoverStep(st, { x: 60, y: 100 }, hb, 1080, true, false)];
+    ok('an entry while the cursor is hidden does not arm the hub either, and the latch stays clean', hidCompact.every(x => x === false) && st.armed === false, JSON.stringify(hidCompact) + ' armed=' + st.armed);
+    ok('once the cursor is visible again a real entry arms the hub as before', api.hoverStep(st, { x: 5, y: 5 }, hb, 1120, true, true) === false && api.hoverStep(st, { x: 60, y: 100 }, hb, 1160, true, true) === true);
   }
 
   console.log('\n===== OVERLAY SELF-TEST =====');

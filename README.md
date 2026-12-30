@@ -124,7 +124,15 @@ Only the circle is clickable (the square's transparent corners stay click-throug
 
 While the ring is open a **slow RGB ring** circles the wheel edge (rainbow conic band, `rgbSpin` 20 s + `rgbHue` 26 s, both infinite; hidden when the wheel is closed).
 
-The hub wakes on **real cursor movement only**: the overlay turns interactive when the cursor *enters* the hub circle from outside within 300 ms of moving (`hoverStep`), so a hidden game cursor (camera / mouse-look) that sits still or is re-centred over the hub never triggers the wheel. `⚡ Amplified Lightstones` (wiki wikiNo=250) lists all **31 amplified stones** (🔥 Fire 16 · ⛰️ Earth 8 · 🌪️ Wind 7) with their amplified effect and the base stone's effect; amplified stones still count for every ✨ Lightstone Effects combination.
+The hub wakes on **real cursor movement only**: the overlay turns interactive when the cursor *enters* the hub circle from outside within 300 ms of moving (`hoverStep`), so a hidden game cursor (camera / mouse-look) that sits still or is re-centred over the hub never triggers the wheel.
+
+**Hidden-cursor guard (whole overlay, panel included):** while BDO turns the camera it hides the OS cursor
+and parks it wherever it was — if that point sits over the crafting panel, the panel used to grab the mouse
+and the camera stopped turning. `startCursorWatch()` runs a tiny PowerShell helper (`GetCursorInfo` →
+`CURSOR_SHOWING`, polled every ~50 ms) and the hover poll gets `visible=false` while the cursor is hidden,
+so `hoverStep` keeps the overlay click-through (and resets the hub latch). The gate only switches on once the
+helper has actually seen the cursor shown on that machine (calibration — no Win32 desktop, RDP quirks → old
+rule). The helper exits with the app and also when its parent dies (PID check every second).
 
 | Segment | Action |
 |---|---|
