@@ -129,7 +129,7 @@ The hub wakes on **real cursor movement only**: the overlay turns interactive wh
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
-| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚡ Amplified Lightstones · ⚔️ PvE Infinite combos) |
+| 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos). The ⚡ amplified lightstone values are merged into each set on the Lightstone Effects detail page |
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
@@ -175,7 +175,7 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   Click it to unpin (icon dims — the window then behaves like a normal window and can sit behind
   the game), click again to pin. Stored in `overlay-settings.json`; `Ctrl+Shift+P` toggles it from
   inside the game.
-- **⚙ Settings** in the header opens a small popover with an **opacity slider** (25–100 %, saved
+- **⚙ Config on the radial wheel** (there is no gear in the crafting header any more) opens a small popover with an **opacity slider** (25–100 %, saved
   to `overlay-settings.json`); `Ctrl+Shift+↑/↓` still work in game and keep the slider in sync.
 - **📖 Wiki** (formerly Knowledge) — opens as a full-panel view from the radial wheel's **📖 Wiki** segment: a hub of
   **square subject tiles**.
@@ -206,7 +206,7 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   (click-through everywhere) if you want to click the game through the panel.
 - **Search** matches recipe names *and* ingredient names
   (`beer`, `fire flake`, `iron ingot`, `steel` …). Ranked: exact name → prefix → contains → ingredient.
-- **Filter chips**: All · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events.
+- **Section menu** (compact scroll menu): one small button showing the active section (e.g. `All ▾`) → scrollable list: All · 📦 Tracked · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events (closes on pick / Esc / outside click).
   **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
   type chips and live only there (still found by the search box and in **All**).
 - **⇢ Used in** (reverse lookup): every card has a small **arrow icon** next to the item name (count badge in its corner) that lists the recipes

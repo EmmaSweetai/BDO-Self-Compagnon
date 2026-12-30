@@ -131,6 +131,30 @@ app.whenReady().then(async () => {
   ok('Alchemy chip filters to alchemy types', alch > 0 && alchTypes.every(t => ['Alchemy', 'Simple Alchemy'].includes(t)), 'n=' + alch + ' types=' + JSON.stringify(alchTypes));
   await js(`document.querySelector('.chip[data-cat="All"]').click()`);
 
+  // ── the recipe section selector is a compact scroll menu (one small button → scrollable list) ──
+  const cmClosed = await js(`({ label: document.getElementById('cmlabel').textContent, caret: document.querySelector('#cmbtn .cmcaret').textContent, menu: getComputedStyle(document.getElementById('chips')).display, chips: document.querySelectorAll('#chips .chip').length, pos: getComputedStyle(document.getElementById('chips')).position, maxh: parseFloat(getComputedStyle(document.getElementById('chips')).maxHeight), ov: getComputedStyle(document.getElementById('chips')).overflowY, btnH: Math.round(document.getElementById('cmbtn').getBoundingClientRect().height) })`);
+  ok('recipe section = ONE compact button (active section + ▾) and a closed menu — the old full chip row is gone', cmClosed.label === 'All' && cmClosed.caret === '▾' && cmClosed.menu === 'none' && cmClosed.chips === 9 && cmClosed.pos === 'absolute' && cmClosed.maxh > 60 && cmClosed.maxh <= 170 && cmClosed.ov === 'auto' && cmClosed.btnH <= 26 && cmClosed.btnH >= 14, JSON.stringify(cmClosed));
+  await js(`document.getElementById('cmbtn').click()`);
+  await sleep(150);
+  const cmOpen = await js(`({ open: document.getElementById('chipmenu').classList.contains('open'), menu: getComputedStyle(document.getElementById('chips')).display, dir: getComputedStyle(document.getElementById('chips')).flexDirection, h: Math.round(document.getElementById('chips').getBoundingClientRect().height), sh: document.getElementById('chips').scrollHeight, ch: document.getElementById('chips').clientHeight, btnBg: getComputedStyle(document.getElementById('cmbtn')).backgroundImage, first: document.querySelector('#chips .chip').textContent, has: ['All','Tracked','Favorites','Cooking','Alchemy','Processing','Manufacture','Imperial','Events'].every(c => !!document.querySelector('#chips .chip[data-cat="' + c + '"]')) })`);
+  ok('clicking it opens the compact scroll menu (a column that scrolls when it does not fit, button highlighted, all 9 sections inside)',
+    cmOpen.open && cmOpen.menu === 'flex' && cmOpen.dir === 'column' && cmOpen.h <= 156 && cmOpen.sh > cmOpen.ch && cmOpen.btnBg !== 'none' && cmOpen.first === 'All' && cmOpen.has, JSON.stringify(cmOpen));
+  await js(`document.querySelector('#chips .chip[data-cat="Cooking"]').click()`);
+  await sleep(220);
+  const cmPick = await js(`({ label: document.getElementById('cmlabel').textContent, open: document.getElementById('chipmenu').classList.contains('open'), active: (document.querySelector('#chips .chip.active') || {}).dataset.cat, filtered: filtered.length })`);
+  ok('picking a section from the menu sets the filter, closes the menu and shows the section on the button', cmPick.label === 'Cooking' && cmPick.active === 'Cooking' && !cmPick.open && cmPick.filtered > 0, JSON.stringify(cmPick));
+  await js(`document.getElementById('cmbtn').click()`);
+  await sleep(100);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  const cmEsc = await js(`!document.getElementById('chipmenu').classList.contains('open')`);
+  await js(`document.getElementById('cmbtn').click()`);
+  await sleep(100);
+  await js(`document.getElementById('list').click()`);
+  const cmOut = await js(`!document.getElementById('chipmenu').classList.contains('open')`);
+  ok('the section menu closes on Escape and on a click outside it', cmEsc && cmOut);
+  await js(`document.querySelector('.chip[data-cat="All"]').click()`);
+  await sleep(200);
+
   // ── track materials ──
   await js(`(() => { const q = document.getElementById('q'); q.value = 'Melted Iron Shard'; q.dispatchEvent(new Event('input')); })()`);
   await sleep(250);
@@ -149,7 +173,7 @@ app.whenReady().then(async () => {
   await sleep(150);
   const trkRows = await js(`document.querySelectorAll('#trk-list .trk-row').length`);
   ok('Tracked chip shows the tracker row', trkRows === 1, 'rows=' + trkRows);
-  ok('Tracked view hides the results list + search box', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chips')).display === 'flex' && document.getElementById('tracker').classList.contains('on')`));
+  ok('Tracked view hides the results list + search box (section menu closed, button reads 📦 Tracked)', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chipmenu')).display === 'block' && !document.getElementById('chipmenu').classList.contains('open') && /Tracked/.test(document.getElementById('cmlabel').textContent) && document.getElementById('tracker').classList.contains('on')`));
   ok('only the 🔍 Recipes tab remains (⛏ Grind tab hidden for now)', (await js(`[...document.querySelectorAll('.tabs .tab')].map(t => t.dataset.tab).join(',')`)) === 'recipes' && await js(`!document.querySelector('.tab[data-tab="tracker"]') && !document.querySelector('.tab[data-tab="grind"]')`));
   ok('Tracked chip carries the count badge', (await js(`document.querySelector('#chips .chip[data-cat="Tracked"] .count').textContent`)) === '1');
   ok('group header names the item', (await js(`document.querySelector('.trk-group .trk-gname').textContent`)) === 'Melted Iron Shard');
@@ -343,12 +367,12 @@ app.whenReady().then(async () => {
   await sleep(150);
   ok('amount 0 removes the material and its group', await js(`Object.keys(tracker.groups).length === 0`), 'groups=' + await js(`Object.keys(tracker.groups).join(',')`));
 
-  // ── settings gear: opacity slider ──
-  ok('settings gear exists in the header', await js(`!!document.querySelector('header #setbtn') && !!document.querySelector('#settings')`));
+  // ── settings: only from the radial wheel's ⚙ Config segment (no gear on the crafting page) ──
+  ok('no ⚙ gear on the crafting page any more — the radial wheel ⚙ Config segment is the only way in', await js(`!document.querySelector('header #setbtn') && !document.querySelector('#setbtn') && !!document.querySelector('#settings') && !!document.querySelector('#wheel .whl[data-act="settings"]') && /Config/.test(document.querySelector('#wheel .whl[data-act="settings"] b').textContent)`));
   ok('settings panel starts closed', await js(`!document.querySelector('#settings').classList.contains('on')`));
-  await js(`document.querySelector('#setbtn').click()`);
-  await sleep(80);
-  ok('gear opens the settings panel', await js(`document.querySelector('#settings').classList.contains('on') && document.querySelector('#setbtn').classList.contains('on')`));
+  await js(`wheelAction('settings')`);
+  await sleep(150);
+  ok('⚙ Config on the radial wheel opens the settings panel', await js(`document.querySelector('#settings').classList.contains('on')`));
   const st0 = await js(`({ v: document.querySelector('#set-opacity').value, lab: document.querySelector('#set-opacity-val').textContent })`);
   ok('slider reflects the current opacity', st0.v === '100' && st0.lab === '100%', JSON.stringify(st0));
   await js(`(() => { const s = document.querySelector('#set-opacity'); s.value = '60'; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); })()`);
@@ -359,7 +383,7 @@ app.whenReady().then(async () => {
   ok('slider fill tracks the value', bar === '60%', bar);
   await js(`document.dispatchEvent(new MouseEvent('mousedown', {bubbles:true}))`);
   await sleep(80);
-  ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on') && !document.querySelector('#setbtn').classList.contains('on')`));
+  ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on')`));
 
   // ── 📚 Knowledge → 📖 Wiki view: the radial wheel's 📖 Wiki segment opens a hub of square subject tiles ──
   const kb0 = await js(`(() => ({ inSettings: !!document.querySelector('#settings #kview'), kview: !!document.getElementById('kview'), wikiSeg: !!document.querySelector('#wheel .whl[data-act="knowledge"]'),
@@ -377,23 +401,12 @@ app.whenReady().then(async () => {
   const tiles = await js(`({ n: document.querySelectorAll('#wtiles .wtile').length, sq: [...document.querySelectorAll('#wtiles .wtile')].every(t => { const r = t.getBoundingClientRect(); return r.width > 60 && Math.abs(r.width - r.height) <= 2; }),
     icons: [...document.querySelectorAll('#wtiles .wtile .wtile-ico')].map(x => x.textContent).join(''), names: [...document.querySelectorAll('#wtiles .wtile b')].map(x => x.textContent).join('|'),
     title: document.getElementById('kview-title').textContent, back: getComputedStyle(document.getElementById('kback')).display })`);
-  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone Effects, ⚡ Amplified Lightstones and ⚔️ PvE Infinite combos',
-    tiles.n === 3 && tiles.sq && tiles.icons === '✨⚡⚔️' && /Lightstone Effects/.test(tiles.names) && /Amplified Lightstones/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
-  ok('the 🔮 Artifacts & Lightstones page is gone from the wiki (no page, no tile, no artifacts cards)',
-    await js(`!document.getElementById('kpage-artifacts') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && !document.querySelector('.kart-card') && document.querySelectorAll('#wtiles .wtile').length === 3 && WIKI_SUBJECTS.length === 3`));
-  // ⚡ amplified lightstones subject (wikiNo=250 table: base → amplified)
-  await js(`document.querySelector('#wtiles .wtile[data-subject="amp"]').click()`);
-  await sleep(220);
-  const amp = await js(`({ page: document.getElementById('kpage-amp').classList.contains('on'), title: document.getElementById('kview-title').textContent, rows: document.querySelectorAll('#kamp .amprow').length, groups: [...document.querySelectorAll('#kamp .ampgh')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), first: document.querySelector('#kamp .amprow b').textContent, firstEff: document.querySelector('#kamp .amprow em').textContent, firstBase: document.querySelector('#kamp .amprow span').textContent, note: !!document.querySelector('#kamp .ampnote'), backOn: document.getElementById('kback').classList.contains('on'), backTxt: document.getElementById('kback').textContent, hub: document.getElementById('kpage-wiki').classList.contains('on') })`);
-  ok('⚡ Amplified Lightstones lists all 31 stones grouped 🔥 Fire 16 / ⛰️ Earth 8 / 🌪️ Wind 7 with amplified effect + base effect',
-    amp.page && !amp.hub && amp.title === '⚡ Amplified Lightstones' && amp.rows === 31 && amp.groups.length === 3 && /Fire 16/.test(amp.groups[0]) && /Earth 8/.test(amp.groups[1]) && /Wind 7/.test(amp.groups[2]) && amp.first === 'Lightstone of Fire: Rage' && amp.firstEff === 'All AP +4' && amp.firstBase === 'base: All AP +2' && amp.note && amp.backOn && amp.backTxt === 'Back', JSON.stringify(amp));
-  lastExternal = null;
-  ok('the amplified page has a Wiki ↗ link (wikiNo=250) that opens the Artifacts & Lightstones page',
-    await js(`(() => { const b = document.getElementById('kwiki250'); if (!b) return false; b.click(); return b.classList.contains('klink'); })()`) && lastExternal === 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250', String(lastExternal));
-  await js(`document.getElementById('kback').click()`);
-  await sleep(150);
-  ok('Back from the ⚡ Amplified Lightstones page returns to the wiki hub', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kpage-amp').classList.contains('on') && !document.getElementById('kback').classList.contains('on')`));
-  ok('the amplified stone count matches the KB (31 = 16 Fire + 8 Earth + 7 Wind)', await js(`KB_AMPLIFIED.length === 31 && KB_AMPLIFIED.filter(x => x.n.indexOf('Fire:') === 0).length === 16 && KB_AMPLIFIED.filter(x => x.n.indexOf('Earth:') === 0).length === 8 && KB_AMPLIFIED.filter(x => x.n.indexOf('Wind:') === 0).length === 7 && KB_AMPLIFIED.every(x => x.e && x.b && x.e !== x.b)`));
+  ok('hub shows one SQUARE icon tile per subject — ✨ Lightstone Effects and ⚔️ PvE Infinite combos',
+    tiles.n === 2 && tiles.sq && tiles.icons === '✨⚔️' && /Lightstone Effects/.test(tiles.names) && /PvE Infinite combos/.test(tiles.names) && !/Amplified/.test(tiles.names) && tiles.title === '📖 Wiki' && tiles.back === 'none', JSON.stringify(tiles));
+  ok('⚡ Amplified Lightstones is merged into ✨ Lightstone Effects — no tile, no page, no renderAmp',
+    await js(`!document.getElementById('kpage-artifacts') && !document.getElementById('kpage-amp') && !document.querySelector('#wtiles .wtile[data-subject="amp"]') && !document.querySelector('#wtiles .wtile[data-subject="artifacts"]') && document.querySelectorAll('#wtiles .wtile').length === 2 && WIKI_SUBJECTS.length === 2 && typeof renderAmp === 'undefined' && KB_AMPLIFIED.length === 31`));
+  ok('the amplified table stays as the per-stone lookup (31 = 16 Fire + 8 Earth + 7 Wind · base + amplified effect, keyed by stone name)',
+    await js(`KB_AMPLIFIED.length === 31 && KB_AMPLIFIED.filter(x => x.n.indexOf('Fire:') === 0).length === 16 && KB_AMPLIFIED.filter(x => x.n.indexOf('Earth:') === 0).length === 8 && KB_AMPLIFIED.filter(x => x.n.indexOf('Wind:') === 0).length === 7 && KB_AMPLIFIED.every(x => x.e && x.b && x.e !== x.b && AMP_BY_KEY[x.n] === x)`));
   await js(`document.querySelector('#wtiles .wtile[data-subject="combos"]').click()`);
   await sleep(220);
   ok('clicking the Lightstone Effects tile opens that page (search focused, "Back" shown in the header)',
@@ -505,12 +518,15 @@ app.whenReady().then(async () => {
   await sleep(150);
   const kd = await js(`({ detailOn: document.getElementById('kdetail').classList.contains('on'), combosOn: document.getElementById('kpage-combos').classList.contains('on'),
     title: document.getElementById('kview-title').textContent, head: document.querySelector('#kdetail .kd-head b').textContent,
-    stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => ({ q: x.querySelector('.kq').textContent, name: x.querySelector('b').textContent, eff: x.querySelector('em').textContent, key: x.dataset.key })),
+    stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => ({ q: x.querySelector('.kq').textContent, name: x.querySelector('b').textContent, eff: x.querySelector('em').textContent, amp: (x.querySelector('.kamp') || {}).textContent || '', key: x.dataset.key })),
     sub: document.querySelector('#kdetail .kd-sub').textContent })`);
-  ok('clicking a combination opens its lightstones (The Wild → 3× Fire: Predation + Iridescent, each stone with its own effect)',
+  ok('a combination detail shows each stone\'s base effect and its ⚡ amplified lightstone effect (The Wild: 3× Predation base +3 / ⚡ +5, Iridescent has none)',
     kd.detailOn && !kd.combosOn && kd.head === 'The Wild' && kd.stones.length === 2 && kd.stones[0].q === '3×' && kd.stones[0].key === 'Fire: Predation'
-    && /Monster AP \+3 → \+5/.test(kd.stones[0].eff) && kd.stones[1].key === 'Iridescent' && /Wildcard — no stats/.test(kd.stones[1].eff)
-    && /Iridescent in the 4th slot/.test(kd.sub), JSON.stringify({ head: kd.head, sub: kd.sub, stones: kd.stones.map(x => x.q + ' ' + x.key) }));
+    && kd.stones[0].eff === 'Extra AP Against Monsters +3' && kd.stones[0].amp === '⚡ Extra AP Against Monsters +5'
+    && kd.stones[1].key === 'Iridescent' && /Wildcard — no stats/.test(kd.stones[1].eff) && kd.stones[1].amp === ''
+    && /Iridescent in the 4th slot/.test(kd.sub), JSON.stringify(kd.stones));
+  const ampAll = await js(`(() => { let withAmp = 0, plain = 0, bad = []; KB_COMBOS.forEach((c, i) => { showKDetail(i); document.querySelectorAll('#kdetail .kstone').forEach(row => { const k = row.dataset.key, has = !!row.querySelector('.kamp'); if (AMP_BY_KEY[k]) { if (!has) bad.push(c.n + ':' + k); withAmp++; } else { if (has) bad.push(c.n + ':' + k); plain++; } }); }); showKPage('combos'); return { withAmp, plain, bad: bad.slice(0, 6) }; })()`);
+  ok('every set gets the ⚡ amplified effect on its Fire / Earth / Wind stones — only those stones (all 164 sets checked; Flora / Iridescent stay plain)', ampAll.withAmp > 150 && ampAll.plain > 100 && ampAll.bad.length === 0, JSON.stringify(ampAll));
   await js(`document.getElementById('kback').click()`);
   await sleep(150);
   ok('the detail page Back button returns to the wiki main menu (tile hub)', await js(`document.getElementById('kpage-wiki').classList.contains('on') && !document.getElementById('kdetail').classList.contains('on') && !document.getElementById('kpage-combos').classList.contains('on')`));
@@ -535,9 +551,9 @@ app.whenReady().then(async () => {
   await sleep(220);
   await js(`document.querySelector('#kcombos .krow[data-i="' + KB_COMBOS.findIndex(c => c.n === "Crocodile's Tooth") + '"]').click()`);
   await sleep(150);
-  const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
+  const kd2 = await js(`({ stones: [...document.querySelectorAll('#kdetail .kstone')].map(x => x.dataset.key + '|' + x.querySelector('em').textContent + '|' + ((x.querySelector('.kamp') || {}).textContent || '')), sub: document.querySelector('#kdetail .kd-sub').textContent, qty: [...document.querySelectorAll('#kdetail .kq')].map(x => x.textContent) })`);
   ok('a 4-slot combo lists its 3 lightstones with qty (2× Predation + Ground + Strike) and says it needs all 4 matching stones',
-    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /all 4 slots match/.test(kd2.sub) && /Down attack dmg \+1% → \+1\.5%/.test(kd2.stones[1]) && /Crit damage \+1% → \+1\.5%/.test(kd2.stones[2]), JSON.stringify(kd2));
+    kd2.stones.length === 3 && kd2.qty.join(',') === '2×,1×,1×' && /all 4 slots match/.test(kd2.sub) && /^Fire: Ground\|Down Attack damage \+1%\|⚡ Down Attack damage \+1\.5%$/.test(kd2.stones[1]) && /^Fire: Strike\|Critical Hit Damage \+1%\|⚡ Critical Hit Damage \+1\.5%$/.test(kd2.stones[2]), JSON.stringify(kd2));
   await js(`document.getElementById('kback').click()`);
   await sleep(120);
   // ← combos → back to the tile hub, then the combos subject page again
@@ -705,8 +721,8 @@ app.whenReady().then(async () => {
   ok('cancel closes the editor without saving', !cancelled.open && !cancelled.names.includes('Nonsense') && cancelled.left === 0, JSON.stringify(cancelled.names));
 
   // ── ⬇ export / ⬆ import data ──
-  await js(`document.querySelector('#setbtn').click()`);
-  await sleep(120);
+  await js(`wheelAction('settings')`);
+  await sleep(150);
   ok('settings popover has export + import buttons', await js(`!!document.querySelector('#settings.on #expbtn') && !!document.querySelector('#settings.on #impbtn')`));
 
   importResult = { ok: true, path: 'C:\\tmp\\bdo-overlay-data.json', data: {

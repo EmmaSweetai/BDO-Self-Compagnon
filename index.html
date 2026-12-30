@@ -172,17 +172,29 @@
   input#q:not(:placeholder-shown) + .clearbtn{display:block}
   .clearbtn{position:absolute}
 
-  /* ── chips ──────────────────────────────────────────────── */
-  .chips{display:flex; gap:5px; padding:0 10px 6px; overflow-x:auto; scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
+  /* ── recipe section: one compact button → compact scrollable menu ── */
+  .chipmenu{position:relative; padding:0 10px 6px}
+  .cmbtn{display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:3px 9px; border-radius:7px; cursor:pointer;
+    font-size:10.4px; font-weight:700; letter-spacing:.2px; color:var(--txt); background:rgba(var(--fg-rgb),.05);
+    border:1px solid rgba(var(--fg-rgb),.1); transition:.14s}
+  .cmbtn:hover{color:var(--txt2); border-color:rgba(var(--accent-rgb),.5)}
+  .cmbtn .cmcaret{font-size:8px; opacity:.7; transition:transform .15s}
+  #chipmenu.open .cmbtn{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn)}
+  #chipmenu.open .cmbtn .cmcaret{transform:rotate(180deg)}
+  .chips{position:absolute; left:10px; top:calc(100% - 4px); z-index:60; display:none; flex-direction:column; gap:2px;
+    min-width:136px; max-height:148px; overflow-y:auto; overflow-x:hidden; padding:4px; scrollbar-width:thin;
+    scrollbar-color:rgba(var(--accent-rgb),.35) transparent;
+    background:var(--solid-bg); border:1px solid rgba(var(--accent-rgb),.3); border-radius:10px; box-shadow:0 10px 26px rgba(0,0,0,.45)}
+  #chipmenu.open .chips{display:flex}
+  .chips::-webkit-scrollbar{width:5px}
+  .chips::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.35); border-radius:3px}
   .chip{
-    flex:0 0 auto; padding:3.5px 9px; border-radius:999px; cursor:pointer; font-size:10.8px; font-weight:600;
-    letter-spacing:.2px; color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.08);
-    transition:.15s; white-space:nowrap;
+    flex:0 0 auto; padding:3.5px 8px; border-radius:6px; cursor:pointer; font-size:10.2px; font-weight:600; text-align:left;
+    letter-spacing:.2px; color:var(--txt2); background:transparent; border:1px solid transparent;
+    transition:.13s; white-space:nowrap;
   }
-  .chip:hover{color:var(--txt2); border-color:rgba(var(--accent-rgb),.45)}
-  .chip.active{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn);
-    box-shadow:0 2px 10px rgba(var(--accent-rgb),.3)}
+  .chip:hover{color:var(--txt); background:rgba(var(--fg-rgb),.06); border-color:rgba(var(--accent-rgb),.35)}
+  .chip.active{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn)}
   .chip .count{margin-left:2px; font-size:8.6px; font-weight:700; background:rgba(var(--accent-rgb),.16); color:var(--accent-hi); border-radius:7px; padding:0 4px}
   .chip .count:empty{display:none}
   .chip.active .count{background:rgba(var(--ink-rgb),.16); color:var(--accent-ink)}
@@ -614,12 +626,6 @@
   .ksort option{background:var(--solid-bg); color:var(--txt)}
   .kmain{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:3px}
   #kcombos{display:flex; flex-direction:column; gap:3px}
-  #kamp{display:flex; flex-direction:column; gap:3px; padding:2px 2px 8px}
-  .ampgh{font-size:8.8px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin:7px 2px 1px}
-  .ampgh span{opacity:.55; font-weight:700}
-  .amprow em{color:var(--txt); font-weight:700; font-size:9.6px}
-  .amprow span{color:var(--muted); font-size:8.8px}
-  .ampnote{font-size:9.1px; color:var(--muted); line-height:1.5; margin-top:9px; padding-top:7px; border-top:1px dashed rgba(var(--fg-rgb),.16)}
   /* 📖 wiki hub — square subject tiles */
   .wtiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; align-content:start; padding:2px 2px 8px}
   .wtile{aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 7px; overflow:hidden; font-family:inherit; color:var(--txt); background:rgba(var(--fg-rgb),.04); border:1px solid rgba(var(--fg-rgb),.1); border-radius:10px; cursor:pointer; text-align:center; transition:background .12s, border-color .12s, transform .12s}
@@ -686,6 +692,7 @@
     background:rgba(var(--accent-rgb),.18); color:var(--accent-hi); font-weight:800; font-size:11px}
   .kstone b{display:block; color:var(--txt); font-size:10.8px; font-weight:700}
   .kstone em{display:block; font-style:normal; color:var(--txt2); font-size:9.8px; line-height:1.4}
+  .kstone .kamp{display:block; font-style:normal; color:var(--accent-hi); font-size:9.3px; font-weight:700; line-height:1.35; margin-top:1px}
   .kd-note{font-size:9.2px; color:var(--muted); line-height:1.5; margin-top:8px}
   /* artifacts & lightstones page */
   .krow{background:rgba(var(--fg-rgb),.035); border-left:2px solid rgba(var(--accent-rgb),.55); border-radius:0 5px 5px 0; padding:3px 6px}
@@ -882,7 +889,6 @@
     <h1><span id="appname">BDO SELF COMPAGNON</span><small id="dbsize">loading…</small></h1>
     <span class="spacer"></span>
     <button class="iconbtn on" id="pinbtn" title="Pinned on top — click to unpin (Ctrl+Shift+P)">📌</button>
-    <button class="iconbtn" id="setbtn" title="Settings — opacity">⚙</button>
     <button class="iconbtn" id="lockbtn" title="Lock overlay (Ctrl+Shift+B)">🔒</button>
     <button class="iconbtn close" id="closebtn" title="Close to the tray — quit from the tray icon, or Esc twice">✕</button>
   </header>
@@ -899,16 +905,19 @@
       <button class="clearbtn" id="clearbtn" title="Clear">✕</button>
     </div>
   </div>
-  <div class="chips" id="chips">
-    <div class="chip active" data-cat="All">All</div>
-    <div class="chip" data-cat="Tracked">📦 Tracked <span class="count" id="trkcount"></span></div>
-    <div class="chip" data-cat="Favorites">★ Favorites</div>
-    <div class="chip" data-cat="Cooking">Cooking</div>
-    <div class="chip" data-cat="Alchemy">Alchemy</div>
-    <div class="chip" data-cat="Processing">Processing</div>
-    <div class="chip" data-cat="Manufacture">Manufacture</div>
-    <div class="chip" data-cat="Imperial">Imperial</div>
-    <div class="chip" data-cat="Events">🎉 Events</div>
+  <div class="chipmenu" id="chipmenu">
+    <button class="cmbtn" id="cmbtn" type="button" title="Recipe section — open the list"><span id="cmlabel">All</span><i class="cmcaret">▾</i></button>
+    <div class="chips" id="chips">
+      <div class="chip active" data-cat="All">All</div>
+      <div class="chip" data-cat="Tracked">📦 Tracked <span class="count" id="trkcount"></span></div>
+      <div class="chip" data-cat="Favorites">★ Favorites</div>
+      <div class="chip" data-cat="Cooking">Cooking</div>
+      <div class="chip" data-cat="Alchemy">Alchemy</div>
+      <div class="chip" data-cat="Processing">Processing</div>
+      <div class="chip" data-cat="Manufacture">Manufacture</div>
+      <div class="chip" data-cat="Imperial">Imperial</div>
+      <div class="chip" data-cat="Events">🎉 Events</div>
+    </div>
   </div>
   <div class="list" id="list"></div>
 
@@ -1060,15 +1069,6 @@
       </div>
     </div>
 
-    <!-- subject · ⚡ amplified lightstones (official wiki table: base → amplified) -->
-    <div id="kpage-amp" class="kpage">
-      <div id="kamp" class="kamp"></div>
-      <div class="kview-foot">
-        <span class="kfoot-hint">an amplified stone counts for the same combinations</span>
-        <button class="klink" id="kwiki250">Wiki ↗</button>
-      </div>
-    </div>
-
     <!-- subject · ⚔️ PvE infinite combos (class rotations, built from C:\Users\peter\sites) -->
     <div id="kpage-pve" class="kpage">
       <div id="pveMain" class="kmain">
@@ -1133,7 +1133,7 @@
    ════════════════════════════════════════════════════════════════════ */
 const $ = (s) => document.querySelector(s);
 const el = {
-  q: $('#q'), list: $('#list'), chips: $('#chips'), tabs: document.querySelectorAll('.tab'),
+  q: $('#q'), list: $('#list'), chips: $('#chips'), chipmenu: $('#chipmenu'), cmbtn: $('#cmbtn'), cmlabel: $('#cmlabel'), tabs: document.querySelectorAll('.tab'),
   tracker: $('#tracker'), trkList: $('#trk-list'), trkCount: $('#trkcount'),
   grind: $('#grind'),
   trkSummary: $('#trk-summary'), trkPct: $('#trk-pct'), trkBar: $('#trk-bar'),
@@ -1799,6 +1799,9 @@ async function boot(){
     const c = e.target.closest('.chip'); if (!c) return;
     setChip(c.dataset.cat);
   });
+  if (el.cmbtn) el.cmbtn.addEventListener('click', (e) => { e.stopPropagation(); el.chipmenu.classList.toggle('open'); });
+  document.addEventListener('click', (e) => { if (el.chipmenu && el.chipmenu.classList.contains('open') && !e.target.closest('#chipmenu')) closeChipMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChipMenu(); });
   el.tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
   el.list.addEventListener('click', onListClick);
   el.list.addEventListener('change', onCraftInputChange);
@@ -1811,7 +1814,7 @@ async function boot(){
     const wl = e.target.closest('.klink'); if (!wl) return;
     // ONLY the explicit "Wiki ↗" buttons open the Black Desert wiki — the header Back button must never navigate out
     const url = wl.id === 'kwiki246' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246'
-              : wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250' : null;
+              : null;
     if (url && window.overlay.openExternal) window.overlay.openExternal(url);
   });
   $('#settings').addEventListener('click', (e) => {
@@ -1822,7 +1825,7 @@ async function boot(){
     const wl = e.target.closest('.klink');
     if (wl){
       const url = wl.id === 'kwiki246' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=246'
-                : wl.id === 'kwiki250' ? 'https://www.naeu.playblackdesert.com/en-us/Wiki?wikiNo=250' : null;
+                : null;
       if (url && window.overlay.openExternal) window.overlay.openExternal(url);
       return;
     }
@@ -1871,15 +1874,7 @@ async function boot(){
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
   });
 
-  // settings (gear): opacity slider
-  $('#setbtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const p = $('#settings');
-    const open = !p.classList.contains('on');
-    p.classList.toggle('on', open);
-    $('#setbtn').classList.toggle('on', open);
-    if (open) syncOpacityUI();
-  });
+  // settings (opacity slider …) — opened from the radial wheel's ⚙ Config segment (no gear in the crafting header)
   $('#set-opacity').addEventListener('input', (e) => setOpacity(parseInt(e.target.value, 10) / 100, true));
   $('#set-opacity').addEventListener('change', () => showOpacity());
   $('#expbtn').addEventListener('click', exportData);
@@ -1891,9 +1886,8 @@ async function boot(){
   wireTwitch();
   document.addEventListener('mousedown', (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    if (!t || (!t.closest('#settings') && !t.closest('#setbtn'))){
+    if (!t || !t.closest('#settings')){
       $('#settings').classList.remove('on');
-      $('#setbtn').classList.remove('on');
       stopKeyRec();
     }
   });
@@ -2147,6 +2141,9 @@ const KB_AMPLIFIED = [
   {"n": "Wind: Feather", "e": "Weight Limit +30 LT", "b": "Weight Limit +20 LT"},
   {"n": "Wind: Fortune", "e": "Luck +2", "b": "Luck +1"}
 ];
+// merged into the combinations: key ('Fire: Predation' …) → { base, amplified }
+const AMP_BY_KEY = {};
+for (const a of KB_AMPLIFIED) AMP_BY_KEY[a.n] = a;
 
 const LS_FIRE = { Rage:'All AP +2 → +4', Marked:'All Accuracy +4 → +8', Predation:'Monster AP +3 → +5', Blight:'Human / Adventurer AP +4 → +6',
   Roar:'Demihuman AP +5 → +7', Fallen:'Kamasylvia AP +5 → +7', Twisted:'Edania AP +5 → +7', Frenzy:'Special attack dmg +0.5% → +1%',
@@ -2224,23 +2221,10 @@ function renderKCombos(){
 }
 // 📖 wiki hub subjects — one square tile each; add an entry (id matches a #kpage-<id> page) for a new subject
 const WIKI_SUBJECTS = [
-  { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: KB_COMBOS.length + ' combinations · combat + life skill' },
-  { id: 'amp', icon: '⚡', name: 'Amplified Lightstones', sub: KB_AMPLIFIED.length + ' stones · base → amplified' },
+  { id: 'combos', icon: '✨', name: 'Lightstone Effects', sub: KB_COMBOS.length + ' combinations · combat + life skill · ⚡ amplified values' },
   { id: 'pve', icon: '⚔️', name: 'PvE Infinite combos', sub: '6 classes · AI rotations · %/s' },
   // (the 🔮 Artifacts & Lightstones subject page was removed from the wiki on user request)
 ];
-function renderAmp(){
-  const box = document.getElementById('kamp'); if (!box) return;
-  const groups = [['Fire', '🔥 Fire'], ['Earth', '⛰️ Earth'], ['Wind', '🌪️ Wind']];
-  const row = (x) => `<div class="krow amprow"><b>Lightstone of ${kEsc(x.n)}</b><em>${kEsc(x.e)}</em><span>base: ${kEsc(x.b)}</span></div>`;
-  if (typeof KB_AMPLIFIED === 'undefined' || !KB_AMPLIFIED.length){ box.innerHTML = '<div class="kempty">No amplified lightstone data.</div>'; return; }
-  box.innerHTML = groups.map(([g, label]) => {
-    const list = KB_AMPLIFIED.filter(x => x.n.indexOf(g + ': ') === 0);
-    if (!list.length) return '';
-    return `<div class="ampgh">${label} <span>${list.length}</span></div>` + list.map(row).join('');
-  }).join('') +
-  `<div class="ampnote">An <b>Amplified</b> stone still counts as the same lightstone for every combination on the ✨ Lightstone Effects page — the combo effect applies normally, and the stone's own stat line is the higher (amplified) number.</div>`;
-}
 function renderWikiTiles(){
   const box = document.getElementById('wtiles'); if (!box) return;
   box.innerHTML = WIKI_SUBJECTS.map(s => `<button class="wtile" data-subject="${kEsc(s.id)}" title="${kEsc(s.name)} — ${kEsc(s.sub)}"><span class="wtile-ico">${s.icon}</span><b>${kEsc(s.name)}</b><em>${kEsc(s.sub)}</em></button>`).join('');
@@ -2250,11 +2234,11 @@ let kPage = 'wiki';        // current wiki page
 let kDetailFrom = 'combos'; // which subject opened the detail page ('combos' | 'pve') — used for the title only
 function showKPage(page){
   // wiki main menu (subject tiles) → subject pages (combos, pve) → detail page
-  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', amp: 'kpage-amp', pve: 'kpage-pve', detail: 'kdetail' };
+  const map = { wiki: 'kpage-wiki', combos: 'kpage-combos', pve: 'kpage-pve', detail: 'kdetail' };
   if (!map[page]) page = 'wiki';
   kPage = page;
   Object.keys(map).forEach(p => { const el = document.getElementById(map[p]); if (el) el.classList.toggle('on', p === page); });
-  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone Effects', amp: '⚡ Amplified Lightstones', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
+  const titles = { wiki: '📖 Wiki', combos: '✨ Lightstone Effects', pve: '⚔️ PvE Infinite combos', detail: kDetailFrom === 'pve' ? '⚔️ PvE Infinite combos' : '✨ Combination details' };
   const t = document.getElementById('kview-title'); if (t) t.textContent = titles[page];
   // ONE Back button on EVERY page → returns to the wiki main menu (the subject tiles)
   const back = document.getElementById('kback');
@@ -2264,7 +2248,6 @@ function showKPage(page){
     back.title = 'Back to the wiki main menu';
   }
   if (page === 'combos'){ const inp = document.getElementById('ksearch'); if (inp) setTimeout(() => inp.focus(), 60); }
-  if (page === 'amp') renderAmp();
 }
 function showKDetail(i){
   const c = KB_COMBOS[i]; if (!c) return;
@@ -2276,8 +2259,9 @@ function showKDetail(i){
   const sub = hasIrid ? (total >= 4 ? '3 stones + Iridescent in the 4th slot' : 'Iridescent in the 4th slot')
             : (total >= 4 ? 'all 4 slots match' : '3 slots used · 4th slot free');
   const rows = parts.map(p => {
-    const key = kStoneKey(p.n); const info = LS_INFO[key] || null;
-    return `<div class="kstone" data-key="${kEsc(key)}"><span class="kq">${p.q}×</span><div><b>${kEsc(kStoneLabel(key, p.n))}</b><em>${kEsc(info ? info.e : 'stat stone')}</em></div></div>`;
+    const key = kStoneKey(p.n); const info = LS_INFO[key] || null; const amp = AMP_BY_KEY[key] || null;
+    const base = amp ? amp.b : (info ? info.e : 'stat stone');
+    return `<div class="kstone" data-key="${kEsc(key)}"${amp ? ' data-amp="1"' : ''}><span class="kq">${p.q}×</span><div><b>${kEsc(kStoneLabel(key, p.n))}</b><em>${kEsc(base)}</em>${amp ? `<i class="kamp" title="Amplified lightstone">⚡ ${kEsc(amp.e)}</i>` : ''}</div></div>`;
   }).join('');
   const body = document.getElementById('kdetail-body');
   if (body){
@@ -2349,7 +2333,7 @@ function openKnowledge(){
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
-  renderWikiTiles(); renderKCombos(); renderAmp(); showKPage('wiki');
+  renderWikiTiles(); renderKCombos(); showKPage('wiki');
   const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
@@ -2374,7 +2358,7 @@ function wheelAction(act){
   if (act === 'grind'){ openPanel(() => switchTab('grind')); }
   else if (act === 'craft'){ openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
   else if (act === 'settings'){
-    openPanel(() => { const p = $('#settings'); p.classList.add('on'); $('#setbtn').classList.add('on'); syncOpacityUI(); });
+    openPanel(() => { const p = $('#settings'); p.classList.add('on'); syncOpacityUI(); });
   }
   else if (act === 'knowledge'){ openPanel(() => openKnowledge()); }
   else if (act === 'pin'){
@@ -2422,9 +2406,22 @@ function wireWheel(){
 })();
 
 // choosing a chip inside the Recipes tab: "Tracked" swaps the results list for the tracker view
+function closeChipMenu(){
+  if (el.chipmenu) el.chipmenu.classList.remove('open');
+}
+// the compact menu button shows the active section (the chip's own label, without the count badge)
+function syncChipMenu(){
+  closeChipMenu();
+  const lab = el.cmlabel; if (!lab) return;
+  const a = [...el.chips.children].find(x => x.dataset.cat === activeCat);
+  if (!a) return;
+  let t = ''; a.childNodes.forEach(n => { if (n.nodeType === 3) t += n.textContent; });
+  lab.textContent = t.trim() || activeCat;
+}
 function setChip(cat){
   activeCat = cat;
   [...el.chips.children].forEach(x => x.classList.toggle('active', x.dataset.cat === cat));
+  syncChipMenu();
   applyRecipesView();
 }
 
@@ -2442,7 +2439,8 @@ function switchTab(tab){
   activeTab = tab;
   el.tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   const isRecipes = tab === 'recipes';
-  el.chips.style.display = isRecipes ? 'flex' : 'none';
+  if (el.chipmenu) el.chipmenu.style.display = isRecipes ? 'block' : 'none';
+  if (isRecipes) syncChipMenu(); else closeChipMenu();
   if (isRecipes) applyRecipesView();
   else {
     el.searchwrap.style.display = 'none';
