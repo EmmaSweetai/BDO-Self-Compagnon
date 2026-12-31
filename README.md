@@ -248,17 +248,31 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   every row shows its value as a green `+N` badge, and **`only ⚡`** hides the buffs that lack it.
   Starts with **Max HP, Movement Speed, Max Stamina, All AP** (most common first).
 - **Exact-type filter row**: pick a section that holds several game types and a second row appears under
-- **⚔ PvE loadout — choose 1 buff per slot**: a picker per stack slot (Food / Meal · Elixir / Draught ·
-  Perfume · EXP scroll · Mercenary · Extra) whose options are sorted by the **PvE score**, best on top
-  (`Simple Cron Meal · ⚔ 128.3`, `Frenzy Draught of Corruption · ⚔ 126.7`, `…Perfume of Envy · ⚔ 77.5`,
-  `Combat & Skill EXP 555% Scroll (180 min) · ⚔ 127.7`, `Mercenary's Experience · ⚔ 97.2`,
-  `Breath of All Creations · ⚔ 84`); picking one replaces the buff of that slot, so the checklist always
-  holds **one per slot**. `⚔ auto-pick best` ticks the top scorer in every slot in one click (6 slots,
-  `all stack ✔`, total silver in the header). The score (`PVE_W`) weighs the parsed stats: Extra AP
-  Against Monsters ×3, Critical Hit ×4, Attack/Casting Speed ×2, All AP ×1.2, Monster Damage Reduction
-  Rate ×2, All Accuracy ×0.6, All Evasion ×0.4, Max HP ×0.05, Combat/Skill EXP ×0.15/0.08 …; region AP
-  (Kamasylvia/Edania) counts ×1 and PvP-only lines (Extra AP Against Adventurers/Humans) score 0.
-  The same `⚔ PvE score` is the first entry in the sort picker and shows as a gold `⚔ N` badge per row.
+- **⚔ PvE loadout — choose 1 buff per slot**: a picker per stack slot (Food · Elixir · Perfume · Scroll ·
+  Whale · Mercenary · Extra) whose options are sorted by the **PvE score**, best on top (`Simple Cron
+  Meal · ⚔ 128.3`, `Frenzy Draught of Corruption · ⚔ 129.4`, `Perfume of Envy · ⚔ 77.5`,
+  `Combat & Skill EXP 555% Scroll (180 min) · ⚔ 127.7`, `Sturdy Whale Tendon Potion · ⚔ 13.5`,
+  `Mercenary's Experience · ⚔ 97.2`, `Breath of All Creations · ⚔ 84`); picking one replaces the buff of
+  that slot, so the checklist always holds **one per slot**. `⚔ auto-pick best` ticks the top scorer in
+  every slot in one click (7 slots, `all stack ✔`, total silver in the header).
+- **Verifying the score**: click any gold `⚔ N` badge (or hover it) and the maths opens right under the
+  loadout pickers — every parsed stat of that buff with its weight and points, negatives included:
+  `Frenzy Draught of Corruption — ⚔ 129.4` → `Extra AP Against Monsters +35 × 3 = 105`,
+  `Critical Hit Extra Damage +10% × 1.5 = 15`, `All Accuracy +12 × 0.6 = 7.2`, `Max Stamina +200 × 0.03 = 6`,
+  `HP Recovery on Hits +9 × 0.3 = 2.7`, `Weight Limit +100LT × 0.01 = 1`, `All Damage Reduction -15 × 0.5 = -7.5`
+  — and a grey *not counted for PvE* line for the rest (`Knowledge Gain Chance +10%` …). The rows add up
+  **exactly** to the score for all 230 buffs (tested). Weights (`PVE_W`): Extra AP Against Monsters ×3,
+  Critical Hit ×4, Attack/Casting Speed ×2, Monster Damage Reduction Rate ×2, All AP ×1.2, Back / Down /
+  Air / Special Attack Extra Damage ×1–1.5, Critical Hit Extra Damage ×1.5, All Accuracy ×0.6,
+  All Evasion ×0.4, Max HP ×0.05, Max Stamina ×0.03, HP Recovery ×0.004 per HP, HP Recovery on Hits ×0.3,
+  HP Recovery on Critical Hits ×0.2, Fixed Damage on Crit/Back hits ×0.4, MP/WP/SP Recovery ×0.002,
+  Weight Limit ×0.01, Combat EXP ×0.15 / Skill EXP ×0.08; region AP (Kamasylvia/Edania) ×1; PvP-only lines
+  (Extra AP Against Adventurers/Humans) and life-skill lines score 0.
+- **Stats are read cleanly**: `build_buffs.py` parses **71** distinct stats out of the effect text, no
+  buff is left without one, and the flat lines the `+N` pattern cannot read are covered too — `Recover N
+  HP on Hits` → HP Recovery on Hits, `Recover N HP` → HP Recovery, `Deal N Fixed Damage on Critical Hits`
+  → Fixed Damage on Critical Hits, `Recover N MP/WP/SP`, `Mount HP/Stamina`, `Target's HP -N when struck`
+  — with units normalised to `%/LT/sec` (no junk like `%·`).
   the icons with the exact types and their recipe counts — **Processing → All 3 005 · Heating 2 169 ·
   Grinding 352 · Drying 247 · Shaking 130 · Chopping 54 · Guild Processing 42 · Filtering 11**;
   **Cooking → Cooking / Simple Cooking**; **Alchemy → Alchemy / Simple Alchemy**; **Imperial → Imperial

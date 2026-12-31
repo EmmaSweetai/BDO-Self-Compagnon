@@ -1250,23 +1250,48 @@ app.whenReady().then(async () => {
   const bpv0 = await js(`(() => ({ w: Object.keys(PVE_W).length, slots: PVE_SLOTS.length, scor: ['792', '9693', '734', '750572'].map(id => pveScore(BUFFS.find(x => x.id === id))), top: PVE_SLOTS.map(s => { const c = pveCands(s); return s + ':' + (c[0] ? c[0].n : '-'); }), sel: [...document.querySelectorAll('#bpve-grid .bpve-sel')].map(s => s.dataset.slot), foodOpts: document.querySelectorAll('#bpve-grid .bpve-sel[data-slot="food"] option').length }))()`);
   const bpvTop = bpv0.top.join(' | ');
   ok('the ⚔ PvE loadout puts one picker per slot (Food, Elixir/Draught, Perfume, EXP scroll, Mercenary, Extra) with the best PvE buff on top: Simple Cron Meal · Frenzy Draught of Corruption · …Perfume of Envy · Combat & Skill EXP 555% Scroll (180 min)',
-    bpv0.w > 25 && bpv0.scor.every(x => x > 0) && /^food:Simple Cron Meal \| elixir:Frenzy Draught of Corruption \| perfume:.*Perfume of Envy \| scroll:Combat & Skill EXP 555% Scroll \(180 min\) \| whale:- \| mercenary:Mercenary's Experience \(60 min\) \| misc:Breath of All Creations$/.test(bpvTop) && bpv0.sel.join(',') === 'food,elixir,perfume,scroll,mercenary,misc' && bpv0.foodOpts > 40, JSON.stringify(bpv0).slice(0, 420));
+    bpv0.w > 25 && bpv0.scor.every(x => x > 0) && /^food:Simple Cron Meal \| elixir:Frenzy Draught of Corruption \| perfume:.*Perfume of Envy \| scroll:Combat & Skill EXP 555% Scroll \(180 min\) \| whale:Sturdy Whale Tendon Potion \| mercenary:Mercenary's Experience \(60 min\) \| misc:Breath of All Creations$/.test(bpvTop) && bpv0.sel.join(',') === 'food,elixir,perfume,scroll,whale,mercenary,misc' && bpv0.foodOpts > 40, JSON.stringify(bpv0).slice(0, 420));
   await js(`document.getElementById('bpve-best').click()`);
   await sleep(250);
   const bpv1 = await js(`(() => { const st = bStack(); return { ticks: Object.keys(BCHK).length, perSlot: Object.keys(st).map(g => g + '=' + st[g].length).join(','), head: document.querySelector('#bprof .bphead').textContent, chosen: ['food', 'elixir', 'perfume', 'scroll'].map(g => (st[g] || [])[0].n), selOn: [...document.querySelectorAll('#bpve-grid .bpve-sel.on')].length }; })()`);
-  ok('⚔ auto-pick best ticks exactly one buff per slot — 6 slots, all stack ✔ (one Food, one Elixir/Draught, one Perfume, one scroll …)',
-    bpv1.ticks === 6 && bpv1.perSlot.split(',').every(x => /=1$/.test(x)) && /all stack/.test(bpv1.head) && /^Simple Cron Meal \| Frenzy Draught of Corruption \| .*Perfume of Envy \| Combat & Skill EXP 555% Scroll \(180 min\)$/.test(bpv1.chosen.join(' | ')) && bpv1.selOn === 6, JSON.stringify(bpv1).slice(0, 360));
+  ok('⚔ auto-pick best ticks exactly one buff per slot — 7 slots, all stack ✔ (one Food, one Elixir/Draught, one Perfume, one scroll, one whale potion …)',
+    bpv1.ticks === 7 && bpv1.perSlot.split(',').every(x => /=1$/.test(x)) && /all stack/.test(bpv1.head) && /^Simple Cron Meal \| Frenzy Draught of Corruption \| .*Perfume of Envy \| Combat & Skill EXP 555% Scroll \(180 min\)$/.test(bpv1.chosen.join(' | ')) && bpv1.selOn === 7, JSON.stringify(bpv1).slice(0, 360));
   // switch the food slot to another meal through its picker — one buff per slot stands
   await js(`(() => { const s = document.querySelector('#bpve-grid .bpve-sel[data-slot="food"]'); s.value = '9693'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(220);
   const bpv2 = await js(`(() => { const st = bStack(); return { food: (st.food || []).map(x => x.n), foodN: (st.food || []).length, total: Object.keys(BCHK).length, sel: document.querySelector('#bpve-grid .bpve-sel[data-slot="food"]').value, slotTxt: document.querySelector('#bprof .bslot .sb').textContent }; })()`);
   ok('choosing another meal in the Food picker swaps only that slot (Exquisite Cron Meal) and never leaves two food buffs ticked',
-    bpv2.food.join() === 'Exquisite Cron Meal' && bpv2.foodN === 1 && bpv2.total === 6 && bpv2.sel === '9693' && /Exquisite Cron Meal/.test(bpv2.slotTxt), JSON.stringify(bpv2));
+    bpv2.food.join() === 'Exquisite Cron Meal' && bpv2.foodN === 1 && bpv2.total === 7 && bpv2.sel === '9693' && /Exquisite Cron Meal/.test(bpv2.slotTxt), JSON.stringify(bpv2));
   // ⚔ PvE score as a sort of the whole list
   await js(`(() => { const s = document.getElementById('bstatsort'); s.value = '__pve'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(250);
   const bpv3 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; const sc = rows.map(r => pveScore(BUFFS.find(x => x.id === r.dataset.id))); return { sort: BSORT, first: rows[0].querySelector('.bname').textContent, badge: rows[0].querySelector('.bstv').textContent, pveCls: rows[0].querySelector('.bstv').classList.contains('pve'), sorted: sc.every((v, i, a) => i === 0 || a[i-1] >= v), sel: document.getElementById('bstatsort').value, only: getComputedStyle(document.getElementById('bstatonly')).display }; })()`);
-  ok('⚔ PvE score sorts the whole list by the same score (Simple Cron Meal 128.3 on top, gold ⚔ badge, only ⚡ hidden)', bpv3.sort === 'pve' && bpv3.first === 'Simple Cron Meal' && bpv3.badge === '⚔ 128.3' && bpv3.pveCls && bpv3.sorted && bpv3.sel === '__pve' && bpv3.only === 'none', JSON.stringify(bpv3));
+  ok('⚔ PvE score sorts the whole list by the same score (Frenzy Draught of Corruption 129.4 on top, gold ⚔ badge, only ⚡ hidden)', bpv3.sort === 'pve' && bpv3.first === 'Frenzy Draught of Corruption' && bpv3.badge === '⚔ 129.4' && bpv3.pveCls && bpv3.sorted && bpv3.sel === '__pve' && bpv3.only === 'none', JSON.stringify(bpv3));
+  // ── ⚔ verify the PvE score: the maths are open, every point is traceable to a parsed stat ──
+  const bv0 = await js(`(() => {
+    const corr = BUFFS.find(x => x.id === '1051'), meal = BUFFS.find(x => x.id === '9692');
+    const b1 = pveBreak(corr), b2 = pveBreak(meal);
+    const sum = b => Math.round(b.rows.reduce((a, r) => a + r.pts, 0) * 100) / 100;
+    let bad = 0, n = 0;
+    for (const it of BUFFS){ const b = pveBreak(it); n++; if (Math.abs(sum(b) - b.score) > 0.051) bad++; }
+    const data = BUFFS;
+    const units = [...new Set(data.flatMap(x => (x.st || []).map(s => s.u)))].filter(Boolean).sort();
+    return { csum: sum(b1), cscore: b1.score, crows: b1.rows.length, neg: b1.rows.find(r => r.pts < 0), cskip: b1.skip.length,
+             mskip: b2.skip.map(x => x.s), bad, n, units, zero: data.filter(x => !x.st.length).length, nstats: new Set(data.flatMap(x => x.st.map(s => s.s))).size,
+             whale: data.filter(x => x.g === 'whale').length };
+  })()`);
+  ok('⚔ the score is auditable: every row\'s points add back up to its score (all 230 buffs), negatives count (All Damage Reduction -15 ×0.5 = -7.5)',
+    bv0.bad === 0 && bv0.n === 230 && bv0.csum === bv0.cscore && bv0.cscore === 129.4 && bv0.crows === 7 && !!bv0.neg && bv0.neg.s === 'All Damage Reduction' && bv0.neg.pts === -7.5 && bv0.cskip === 0, JSON.stringify(bv0).slice(0, 420));
+  ok('stats parsing is clean: 71 stats, no junk units, every buff has at least one stat, Simple Cron Meal\'s non-PvE lines (Combat EXP, Knowledge Gain Chance) are listed as not counted',
+    bv0.nstats === 71 && bv0.units.join(',') === '%,LT,sec' && bv0.zero === 0 && bv0.whale === 3 && bv0.mskip.includes('Knowledge Gain Chance') && bv0.mskip.includes('Combat EXP') === false && bv0.mskip.includes('Weight Limit') === false, JSON.stringify(bv0).slice(0, 300));
+  const bv1 = await js(`(() => { const row = [...document.querySelectorAll('#blist .brow')].find(r => r.dataset.id === '9692'); const badge = row.querySelector('.bstv.pve'); const tip = badge.getAttribute('title'); badge.click(); return { tip }; })()`);
+  await sleep(250);
+  const bv2 = await js(`(() => { const w = document.getElementById('bpve-why'); const rows = [...w.querySelectorAll('.wrow')].map(x => [...x.querySelectorAll('.wn,.wp')].map(y => y.textContent).join(' ')); return { show: getComputedStyle(w).display, head: ((w.querySelector('.whead') || {}).textContent || ''), rows, skip: ((w.querySelector('.wskip') || {}).textContent || ''), x: !!w.querySelector('.wx') }; })()`);
+  ok('clicking a ⚔ badge opens the maths panel for that buff (Simple Cron Meal — ⚔ 128.3): each stat +value × weight, its points, and what is not counted',
+    /Extra AP Against Monsters \+30 ×3 = 90/.test(bv1.tip) && /Critical Hit \+2 ×4 = 8/.test(bv1.tip) && bv2.show === 'block' && /Simple Cron Meal — ⚔ 128\.3/.test(bv2.head) && bv2.rows.length === 10 && /Extra AP Against Monsters \+30 × 3 = 90/.test(bv2.rows[0]) && /Critical Hit \+2 × 4 = 8/.test(bv2.rows[1]) && /Combat EXP \+20% × 0.15 = 3/.test(bv2.rows[6]) && /not counted for PvE: Knowledge Gain Chance \+10%/.test(bv2.skip) && bv2.x, JSON.stringify(bv2).slice(0, 500));
+  await js(`document.querySelector('#bpve-why .wx').click()`);
+  await sleep(160);
+  ok('✕ closes the maths panel', await js(`getComputedStyle(document.getElementById('bpve-why')).display`) === 'none');
   await js(`(() => { const s = document.getElementById('bstatsort'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(180);
   await js(`document.querySelector('#bkinds [data-kind="All"]').click()`);

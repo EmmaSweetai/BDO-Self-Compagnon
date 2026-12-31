@@ -18,21 +18,50 @@ REC = os.path.join(HERE, 'data', 'recipes.json')
 DESC = os.path.join(HERE, 'data', 'descriptions.json')
 OUT = os.path.join(HERE, 'data', 'buffs.json')
 
-STAT = re.compile(r'^(?P<s>.+?)\s*(?P<v>[+-]\d+(?:\.\d+)?)\s*(?P<u>%?)(?P<rest>.*)$')
+STAT = re.compile(r'^(?P<s>[^\d]+?)\s*(?P<v>[+-]?\d+(?:\.\d+)?)\s*(?P<u>%|sec|LT|min|h)?\s*(?:\([^()]*\))?\s*[·.,)]*$')
+UNITS = ('%', 'sec', 'LT', 'min', 'h')
+# effect lines the "+N" pattern cannot read (flat recovery / fixed damage)
+STAT_RE = [
+    (re.compile(r'^Recover ([\d,]+) HP on Hits$'), 'HP Recovery on Hits'),
+    (re.compile(r'^Recover ([\d,]+) HP on Critical Hits$'), 'HP Recovery on Critical Hits'),
+    (re.compile(r'^Recover ([\d,]+) HP$'), 'HP Recovery'),
+    (re.compile(r'^Recover ([\d,]+) MP/WP/SP on Hits$'), 'MP/WP/SP Recovery on Hits'),
+    (re.compile(r'^Recover ([\d,]+) MP/WP/SP$'), 'MP/WP/SP Recovery'),
+    (re.compile(r'^Deal ([\d,]+) Fixed Damage on Critical Hits$'), 'Fixed Damage on Critical Hits'),
+    (re.compile(r'^Deal ([\d,]+) Fixed Damage on Back Attack Hits$'), 'Fixed Damage on Back Attack Hits'),
+    (re.compile(r'^Recover ([\d,]+) Mount HP$'), 'Mount HP Recovery'),
+    (re.compile(r'^Recover ([\d,]+) Mount Stamina$'), 'Mount Stamina Recovery'),
+    (re.compile(r'^Recover ([\d,]+) Energy$'), 'Energy Recovery'),
+    (re.compile(r"^Target's HP ([+-]?\d+) when struck"), "Target's HP on Hit"),
+]
+JUNK_NAMES = {'Recover', 'Deal', 'Gain'}
 
 
 def parse_stats(effects):
     """'All AP +20 · Max HP +200 · Combat EXP +20%' → [{s, v, u}] so the checklist can sort by any stat."""
     out = []
     for part in effects.split(' · '):
-        m = STAT.match(part.strip())
+        part = part.strip(' ·')
+        if not part:
+            continue
+        done = False
+        for rx, nm in STAT_RE:
+            mm = rx.match(part)
+            if mm:
+                out.append({'s': nm, 'v': int(mm.group(1).replace(',', '')), 'u': ''})
+                done = True
+                break
+        if done:
+            continue
+        m = STAT.match(part)
         if not m:
             continue
         name = m.group('s').strip()
+        if name in JUNK_NAMES:
+            continue
         raw = m.group('v')
         val = float(raw) if '.' in raw else int(raw)
-        unit = (m.group('u') or '') + (m.group('rest') or '').strip()
-        out.append({'s': name, 'v': val, 'u': unit[:6]})
+        out.append({'s': name, 'v': val, 'u': m.group('u') or ''})
     return out
 
 

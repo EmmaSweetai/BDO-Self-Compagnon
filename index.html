@@ -711,6 +711,17 @@
   .bpve-sel{flex:1; min-width:0; font-family:inherit; font-size:9.2px; padding:2px 3px; border-radius:6px; cursor:pointer;
             background:var(--card); color:var(--txt); border:1px solid var(--line)}
   .bpve-sel.on{border-color:var(--accent-btn); color:var(--accent-hi)}
+  .brow .bstv.pve{cursor:pointer}
+  .bpwhy{margin-top:4px; padding-top:3px; border-top:1px dashed rgba(var(--accent-rgb),.3); font-size:8.4px; line-height:1.4}
+  .bpwhy .whead{display:flex; align-items:center; gap:5px; font-weight:800; color:var(--accent-hi); margin-bottom:2px}
+  .bpwhy .whead .wnm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bpwhy .wx{flex:0 0 auto; cursor:pointer; color:var(--muted); padding:0 3px}
+  .bpwhy .wrow{display:flex; justify-content:space-between; gap:6px}
+  .bpwhy .wrow .wn{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted)}
+  .bpwhy .wrow .wp{flex:0 0 auto; color:#8ee6a8; font-weight:800; font-variant-numeric:tabular-nums}
+  html[data-skin="light"] .bpwhy .wrow .wp{color:#1c7a45}
+  html[data-skin="sweetina"] .bpwhy .wrow .wp{color:#ffc6e6}
+  .bpwhy .wskip{margin-top:2px; color:var(--muted); opacity:.72; font-style:italic}
   #kview{position:absolute; inset:0; z-index:46; display:none; flex-direction:column; padding:9px 11px 8px;
          background:var(--solid-bg); border-radius:14px; overflow:hidden}
   #kview.on{display:flex}
@@ -1257,10 +1268,11 @@
     </div>
     <div id="bpve" class="bpve">
       <div class="bpve-head">
-        <span class="t">⚔ PvE loadout — choose 1 buff per slot</span>
+        <span class="t" title="Each ⚔ score is the sum of the buff's PvE stats × weights (Extra AP vs Monsters ×3, Critical Hit ×4, Attack/Casting Speed ×2, All AP ×1.2 …). Click the ⚔ badge on any row to see the numbers.">⚔ PvE loadout — choose 1 buff per slot</span>
         <button id="bpve-best" class="bsortch" type="button" title="Pick the best PvE score in every slot">⚔ auto-pick best</button>
       </div>
       <div class="bpve-grid" id="bpve-grid"></div>
+      <div id="bpve-why" class="bpwhy"></div>
     </div>
     <div id="bprofs" class="bprofs"></div>
     <div id="bprof" class="bprof"></div>
@@ -2160,6 +2172,7 @@ let BKIND = 'All';
 let BSORT = 'cost';        // 'cost' | 'name' | 'stat'
 let BDIR = 1;              // 1 = cheap → expensive / A → Z / stat small → big, -1 = the other way
 let BSTAT = '';            // the stat the list is sorted by ('All AP', 'Extra AP Against Monsters', 'Combat EXP' …)
+let BPWHY = '';            // buff id whose ⚔ PvE score is expanded in #bpve-why (the maths breakdown)
 let BONLY = false;         // with a stat sort: hide the buffs that do not have that stat
 let BQ = '';
 let BPROF = [];            // saved stack profiles [{ n, ids:[…] }]
@@ -2178,16 +2191,38 @@ const PVE_W = {
   'Air Attack Extra Damage': 1, 'Critical Hit Extra Damage': 1.5, 'Critical Hit': 4, 'All Accuracy': 0.6,
   'Attack Speed': 2, 'Casting Speed': 2, 'Attack/Casting Speed': 2, 'Movement and Attack/Casting Speeds': 2,
   'Movement Speed': 0.5, 'Monster Damage Reduction Rate': 2, 'All Damage Reduction': 0.5, 'All DP': 0.5,
-  'All Evasion': 0.4, 'Max HP': 0.05, 'HP Recovery': 0.5, 'Max Stamina': 0.03, 'All Resistance': 0.3,
+  'All Evasion': 0.4, 'Max HP': 0.05, 'Max Stamina': 0.03, 'All Resistance': 0.3,
+  'HP Recovery': 0.004, 'HP Recovery on Hits': 0.3, 'HP Recovery on Critical Hits': 0.2,
+  'MP/WP/SP Recovery': 0.002, 'MP/WP/SP Recovery on Hits': 0.1,
+  'Fixed Damage on Critical Hits': 0.4, 'Fixed Damage on Back Attack Hits': 0.4,
   'Knockdown/Bound Resistance': 0.5, 'Knockback/Floating Resistance': 0.5, 'Stun/Stiffness/Freezing Resistance': 0.5,
   'Heatstroke/Hypothermia Resistance': 0.2, 'Combat EXP': 0.15, 'Skill EXP': 0.08, 'Weight Limit': 0.01,
   'Max MP': 0.05, 'Max MP/WP/SP': 0.05,
 };
 const PVE_SLOTS = ['food', 'elixir', 'perfume', 'scroll', 'whale', 'mercenary', 'misc'];
+const PVE_SHORT = { food: 'Food', elixir: 'Elixir', perfume: 'Perfume', scroll: 'Scroll', whale: 'Whale', mercenary: 'Mercenary', misc: 'Extra' };
 function pveScore(it){
   let s = 0;
   for (const st of (it && it.st) || []){ const w = PVE_W[st.s]; if (w) s += w * (+st.v || 0); }
   return Math.round(s * 10) / 10;
+}
+// ⚔ the maths behind a score — every parsed stat of the buff: counted ones with their weight and
+// points, plus the ones that do not count for PvE (so the score can be checked, not just trusted)
+function pveBreak(it){
+  const rows = [], skip = [];
+  for (const st of (it && it.st) || []){
+    const w = PVE_W[st.s], v = +st.v || 0;
+    if (w) rows.push({ s: st.s, v, u: st.u || '', w, pts: Math.round(w * v * 100) / 100 });
+    else skip.push(st);
+  }
+  rows.sort((a, b) => b.pts - a.pts);
+  return { score: pveScore(it), rows, skip };
+}
+function pveBreakText(it){
+  const b = pveBreak(it);
+  return '⚔ ' + b.score + ' PvE score = ' +
+    b.rows.map(r => r.s + ' ' + (r.v > 0 ? '+' : '') + r.v + r.u + ' ×' + r.w + ' = ' + r.pts).join('  +  ') +
+    (b.skip.length ? '   ·   not counted: ' + b.skip.map(x => x.s + ' ' + (x.v > 0 ? '+' : '') + x.v + (x.u || '')).join(', ') : '');
 }
 function pveCands(slot){
   return BUFFS.filter(it => (it.g || 'misc') === slot && pveScore(it) > 0)
@@ -2315,7 +2350,7 @@ function renderBuffs(){
       `<span class="bchk">${on ? '✔' : ''}</span>` +
       `<span class="bmain"><span class="bn"><span class="bname">${esc(it.n)}</span><i class="bkind">${esc(it.k)}</i><span class="bdur">${esc(it.dur)}</span></span>` +
       `<span class="beff">${esc(it.e)}</span></span>` +
-      ((statMode || pveMode) ? `<span class="bstv${pveMode ? ' pve' : ''}${stv ? '' : ' no'}">${stv ? esc(stv) : '—'}</span>` : '') +
+      ((statMode || pveMode) ? `<span class="bstv${pveMode ? ' pve' : ''}${stv ? '' : ' no'}"${pveMode ? ` data-pve="${esc(it.id)}" title="${esc(pveBreakText(it))} — click to see the maths"` : ''}>${stv ? esc(stv) : '—'}</span>` : '') +
       `<span class="bcost${p ? '' : ' none'}">${p ? fmtShort(p) : '—'}</span>` +
       `<span class="bcra" data-craft="1" title="Open its recipe in the crafting tab">🔨</span></div>`;
   }).join('') : `<div class="bempty">No buff matches “${esc(BQ)}”${BKIND !== 'All' ? ' in ' + esc(BKIND) : ''}${BSORT === 'stat' && BONLY && BSTAT ? ' with ' + esc(BSTAT) : ''}.</div>`;
@@ -2330,12 +2365,24 @@ function renderPve(){
     const c = pveCands(slot); if (!c.length) return '';
     const cur = BUFFS.find(it => (it.g || 'misc') === slot && BCHK[it.id]);
     return `<label class="bpve-slot" title="${esc(BSLOT[slot] || slot)} — choose one (best PvE score first)">` +
-      `<span class="bsl">${esc(BSLOT[slot] || slot)}</span>` +
-      `<select class="bpve-sel${cur ? ' on' : ''}" data-slot="${esc(slot)}">` +
+      `<span class="bsl">${esc(PVE_SHORT[slot] || slot)}</span>` +
+      `<select class="bpve-sel${cur ? ' on' : ''}" data-slot="${esc(slot)}"${cur ? ` title="${esc(pveBreakText(cur))}"` : ''}>` +
       `<option value="">— none —</option>` +
       c.map(it => `<option value="${esc(it.id)}"${cur && cur.id === it.id ? ' selected' : ''}>${esc(it.n)} · ⚔ ${pveScore(it)}</option>`).join('') +
       `</select></label>`;
   }).join('');
+  const why = document.getElementById('bpve-why');
+  if (why){
+    const it = BPWHY ? BUFFS.find(x => x.id === BPWHY) : null;
+    if (!it){ why.innerHTML = ''; why.style.display = 'none'; }
+    else {
+      const b = pveBreak(it);
+      why.style.display = '';
+      why.innerHTML = `<div class="whead"><span class="wnm">${esc(it.n)} — ⚔ ${b.score}</span><span class="wx" title="Close">✕</span></div>` +
+        b.rows.map(r => `<div class="wrow"><span class="wn">${esc(r.s)} ${r.v > 0 ? '+' : ''}${r.v}${esc(r.u)} × ${r.w}</span><span class="wp">= ${r.pts}</span></div>`).join('') +
+        (b.skip.length ? `<div class="wskip">not counted for PvE: ${b.skip.map(x => esc(x.s) + ' ' + (x.v > 0 ? '+' : '') + x.v + esc(x.u || '')).join(' · ')}</div>` : '');
+    }
+  }
 }
 
 // ── 🧬 stack profile: the buffs that actually stack together (one per slot) ──
@@ -2419,6 +2466,8 @@ async function bMarketRefresh(silent){
     else { BSORT = 'cost'; BSTAT = ''; BDIR = 1; BONLY = false; }
     bSaveSort(); renderBuffs();
   });
+  const whyBox = document.getElementById('bpve-why');
+  if (whyBox) whyBox.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.wx')){ BPWHY = ''; renderPve(); } });
   const pve = document.getElementById('bpve-grid');
   if (pve) pve.addEventListener('change', (e) => {
     const sel = e.target.closest ? e.target.closest('.bpve-sel') : null; if (!sel) return;
@@ -2440,6 +2489,14 @@ async function bMarketRefresh(silent){
   const box = document.getElementById('blist');
   if (box) box.addEventListener('click', (e) => {
     const row = e.target.closest ? e.target.closest('.brow') : null; if (!row) return;
+    const pbadge = e.target.closest('.bstv.pve');
+    if (pbadge){                                       // ⚔ badge → show the score maths for this buff
+      const id0 = row.dataset.id;
+      BPWHY = (BPWHY === id0) ? '' : id0;
+      renderBuffs();
+      const w = document.getElementById('bpve-why'); if (w) w.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     if (e.target.closest('.bcra')){                    // 🔨 → open that buff's recipe
       const it = BUFFS.find(x => x.id === row.dataset.id);
       closeBuffs();
