@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Path)
+param([Parameter(Mandatory=$true)][string]$Path, [switch]$Boxes)
 # Windows built-in OCR (Windows.Media.Ocr) -> prints a JSON array of text lines (UTF-8).
 $ErrorActionPreference = 'Stop'
 try {
@@ -31,7 +31,18 @@ try {
   $lines = @()
   foreach ($l in $res.Lines) {
     $txt = ($l.Words | ForEach-Object { $_.Text }) -join ' '
-    if ($txt) { $lines += $txt }
+    if (-not $txt) { continue }
+    if ($Boxes) {
+      # -Boxes: one object per line with its bounding box (pixels of the OCR'd image), so the
+      # storage scanner can pair an item name with the quantity printed in the next column
+      $minx = [int](($l.Words | ForEach-Object { $_.BoundingRect.X } | Measure-Object -Minimum).Minimum)
+      $miny = [int](($l.Words | ForEach-Object { $_.BoundingRect.Y } | Measure-Object -Minimum).Minimum)
+      $maxx = [int](($l.Words | ForEach-Object { $_.BoundingRect.X + $_.BoundingRect.Width } | Measure-Object -Maximum).Maximum)
+      $maxy = [int](($l.Words | ForEach-Object { $_.BoundingRect.Y + $_.BoundingRect.Height } | Measure-Object -Maximum).Maximum)
+      $lines += [pscustomobject]@{ t = $txt; x = $minx; y = $miny; w = [Math]::Max(1, $maxx - $minx); h = [Math]::Max(1, $maxy - $miny) }
+    } else {
+      $lines += $txt
+    }
   }
   Write-Output (ConvertTo-Json -InputObject @($lines) -Compress)
 } catch {

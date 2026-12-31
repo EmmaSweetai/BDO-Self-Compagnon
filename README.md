@@ -230,6 +230,14 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
     `[Event]` craftables — are left out of this list.
   - Click a result → it opens that recipe in the normal **All** view.
   - The list is kept in `localStorage` (`bdo.pantry`) and travels with ⬇ Export / ⬆ Import data.
+  - **📷 Scan storage**: instead of typing, OCR your in-game storage / inventory list — the modal grabs the
+    BDO window, you drag a box around the item list and the scanner reads **item name + amount** out of the
+    screenshot (Windows built-in OCR, `assets/ocr.ps1 -Boxes`). Names and quantities are paired by their
+    **bounding boxes** (the amount column often lands in separate OCR lines), known items are matched against
+    the recipe database (OCR typos tolerated, replacement families included), unknown lines are listed but
+    never added. `✓ Save area` remembers the window + box (`bdo.pcap`) so the next **📷 Scan storage** opens,
+    grabs and scans in one go; `＋ Add N to pantry` sets each quantity to the scanned amount and recomputes
+    the craft list.
 - **Short badges**: the recipe type and skill level badges are abbreviated so the title keeps the room —
   `Alchemy` → `Alch`, `Imperial Cuisine` → `Imp.Cuis`, `Heating` → `Heat`,
   `Manufacture` → `Manuf`, `Apprentice 1` → `Appr.1`, `Professional 10` → `Prof.10` (Guru stays `Guru 1`).

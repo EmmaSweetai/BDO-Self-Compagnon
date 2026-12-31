@@ -962,6 +962,7 @@
     <div class="p-sum" id="p-sum"></div>
     <div class="p-res" id="p-res"></div>
     <div class="p-foot">
+      <button id="p-scan" class="gr-btn" title="Grab the game window and OCR your storage / inventory list">📷 Scan storage</button>
       <button id="p-clear" class="danger" title="Remove every material from the list">🗑 Clear materials</button>
     </div>
   </div>
@@ -1123,7 +1124,7 @@
   <!-- 📷 CHAT CAPTURE MODAL -->
   <div id="capmodal">
     <div class="capbox">
-      <div class="caphead">📷 Chat capture <span id="cap-state"></span><button id="cap-close" title="Close">✕</button></div>
+      <div class="caphead"><span id="cap-title">📷 Chat capture</span> <span id="cap-state"></span><button id="cap-close" title="Close">✕</button></div>
       <div class="caprow">
         <select id="cap-src"></select>
         <button id="cap-grab" class="gr-btn">📸 Grab</button>
@@ -1137,6 +1138,7 @@
         <button id="cap-test">🔍 Test OCR</button>
         <button id="cap-use" class="gr-btn">✓ Save area</button>
         <button id="cap-live">▶ Read chat</button>
+        <button id="cap-add" class="gr-btn" style="display:none" title="Add every recognised item to the pantry">＋ Add to pantry</button>
       </div>
       <div class="caplog" id="cap-log"></div>
     </div>
@@ -1800,6 +1802,7 @@ function toast(msg){
 async function boot(){
   loadTracker();
   loadPantry();
+  pcapLoad();
   loadFavs();
   loadEdits();
   loadCraftN();
@@ -2818,33 +2821,53 @@ function capDrawSel(){
   box.style.height = Math.max(0, ir.height * r.h) + 'px';
 }
 
-async function capOpen(){
+async function capOpen(mode){
+  CAPMODE = (mode === 'pantry') ? 'pantry' : 'chat';
+  const pantry = CAPMODE === 'pantry';
+  const saved = pantry ? PCAP : (GR.cap || {});
   $('#capmodal').classList.add('on');
+  $('#capmodal').classList.toggle('pantry', pantry);
+  $('#cap-title').textContent = pantry ? '📷 Scan storage' : '📷 Chat capture';
+  $('#cap-hint').innerHTML = pantry
+    ? 'Pick the game window, press <b>Grab</b>, then drag a box around your <b>storage item list</b>.'
+    : 'Pick the game window, press <b>Grab</b>, then drag a box around the chat.';
+  $('#cap-test').textContent = pantry ? '🔍 Scan storage' : '🔍 Test OCR';
+  $('#cap-live').style.display = pantry ? 'none' : '';
+  const add = $('#cap-add'); if (add) add.style.display = 'none';
+  P_FOUND = [];
   const sel = $('#cap-src');
   sel.innerHTML = '<option value="">Loading windows…</option>';
   let srcs = [];
   try { srcs = (await window.overlay.capSources()) || []; } catch { srcs = []; }
   sel.innerHTML = srcs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') || '<option value="">(no windows found)</option>';
-  const want = (GR.cap && GR.cap.src) || '';
+  const want = saved.src || '';
   let idx = srcs.findIndex(s => s.id === want);
   if (idx < 0) idx = srcs.findIndex(s => /black desert|bdo/i.test(s.name));
   if (idx >= 0) sel.selectedIndex = idx;
-  CAP.frame = null; CAP.rect = (GR.cap && GR.cap.rect) || null;
+  CAP.frame = null; CAP.rect = (saved.rect) || null;
   const img = $('#cap-img'); img.removeAttribute('src');
   $('#cap-sel').style.display = 'none';
   $('#cap-hint').style.display = '';
   $('#cap-log').textContent = '';
-  $('#cap-state').textContent = GR.cap && GR.cap.rect ? 'saved area · ' + (GR.cap.name || '') : '';
+  $('#cap-state').textContent = saved.rect ? 'saved area · ' + (saved.name || '') : '';
+  // a saved storage area → grab + scan straight away, the user only confirms
+  if (pantry && saved.rect && sel.value === saved.src){
+    capGrab(() => capScanStorage());
+  }
 }
 
-function capGrab(){
+function capGrab(done){
   const sel = $('#cap-src'); const id = sel.value;
   if (!id){ toast('📷 Pick a window first'); return; }
   window.overlay.capFrame(id).then((fr) => {
     if (!fr || !fr.dataURL){ toast('📷 Could not capture that window'); return; }
     CAP.frame = fr;
     const img = $('#cap-img');
-    img.onload = () => { CAP.rect = CAP.rect || { x: 0.02, y: 0.60, w: 0.42, h: 0.36 }; capDrawSel(); };
+    img.onload = () => {
+      CAP.rect = CAP.rect || (CAPMODE === 'pantry' ? { x: 0.25, y: 0.18, w: 0.36, h: 0.52 } : { x: 0.02, y: 0.60, w: 0.42, h: 0.36 });
+      capDrawSel();
+      if (typeof done === 'function') done();
+    };
     img.src = fr.dataURL;
     $('#cap-hint').style.display = 'none';
   });
@@ -2852,9 +2875,9 @@ function capGrab(){
 
 function wireCapture(){
   if (!$('#capmodal')) return;
-  $('#gr-cap').addEventListener('click', capOpen);
+  $('#gr-cap').addEventListener('click', () => capOpen('chat'));
   $('#cap-close').addEventListener('click', () => $('#capmodal').classList.remove('on'));
-  $('#cap-grab').addEventListener('click', capGrab);
+  $('#cap-grab').addEventListener('click', () => capGrab());
   const stage = $('#cap-stage');
   const frac = (e) => {
     const ir = $('#cap-img').getBoundingClientRect();
@@ -2883,6 +2906,7 @@ function wireCapture(){
   });
   window.addEventListener('resize', () => { if ($('#capmodal').classList.contains('on')) capDrawSel(); });
   $('#cap-test').addEventListener('click', async () => {
+    if (CAPMODE === 'pantry'){ await capScanStorage(); return; }
     if (!CAP.frame || !CAP.rect){ toast('📷 Grab a frame and drag a box around the chat first'); return; }
     $('#cap-log').textContent = 'OCR…';
     const r = await window.overlay.capOcr(CAP.frame.dataURL, CAP.rect);
@@ -2892,7 +2916,15 @@ function wireCapture(){
     $capLog(lines, { fresh: parsed });
   });
   $('#cap-use').addEventListener('click', () => {
-    if (!CAP.frame || !CAP.rect){ toast('📷 Grab a frame and drag a box around the chat first'); return; }
+    if (!CAP.frame || !CAP.rect){ toast('📷 Grab a frame and drag a box around the ' + (CAPMODE === 'pantry' ? 'item list' : 'chat') + ' first'); return; }
+    if (CAPMODE === 'pantry'){
+      const sel = $('#cap-src');
+      PCAP = { src: sel.value, name: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '', rect: CAP.rect };
+      pcapSave();
+      $('#cap-state').textContent = 'saved area · ' + PCAP.name;
+      toast('📷 Storage area saved — next time 🎒 Scan storage goes straight to the scan');
+      return;
+    }
     const sel = $('#cap-src');
     GR.cap = { src: sel.value, name: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '', rect: CAP.rect };
     grSave(); CAP.prev = [];
@@ -2900,6 +2932,7 @@ function wireCapture(){
     toast('📷 Chat area saved — press ▶ Read chat');
   });
   $('#cap-live').addEventListener('click', () => grChatLive(!CAP.timer));
+  $('#cap-add').addEventListener('click', pAddFound);
   if (GR.capOn && GR.cap && GR.cap.rect) grChatLive(true);
 }
 
@@ -3653,6 +3686,141 @@ function pantryCraft(){
   almost.sort((a, b) => a.r.n.localeCompare(b.r.n));
   return { can, almost };
 }
+/* ── 📷 storage scan: OCR the storage window → items + quantities ── */
+let PCAP = { src: '', name: '', rect: null };   // saved storage capture area (localStorage bdo.pcap)
+let P_FOUND = [];                               // last scan result: [{ n, q }]
+let CAPMODE = 'chat';                           // 'chat' (grind loot) | 'pantry' (storage)
+let PCOMP = null;                               // compact-name index for OCR matching
+
+function pcapLoad(){
+  try {
+    const o = JSON.parse(localStorage.getItem('bdo.pcap') || 'null');
+    PCAP = (o && o.rect) ? { src: String(o.src || ''), name: String(o.name || ''), rect: o.rect } : { src: '', name: '', rect: null };
+  } catch { PCAP = { src: '', name: '', rect: null }; }
+}
+function pcapSave(){ try { localStorage.setItem('bdo.pcap', JSON.stringify(PCAP)); } catch {} }
+function pCompact(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+function pCompactIndex(){
+  if (PCOMP) return PCOMP;
+  PCOMP = [];
+  for (const v of pantryIndex().values()){
+    const c = pCompact(v.n);
+    if (c.length >= 3) PCOMP.push([c, v.n]);       // 3-letter items (Egg, Tea…) match only a whole line
+  }
+  PCOMP.sort((a, b) => b[0].length - a[0].length);   // longest name first → best match wins
+  return PCOMP;
+}
+// pull a quantity out of an OCR line: "Iron Ore 1,250" · "Iron Ore 1 250" · "Iron Ore x20"
+const P_QTY_TAIL = /(?:^|[\s(])(?:x\s*)?(\d{1,3}(?:[,\s.]\d{3})+|\d{1,7})\s*\)?$/;
+function pSplitQty(txt){
+  const m = P_QTY_TAIL.exec(txt);
+  if (!m) return { name: txt, qty: null };
+  const v = parseInt(m[1].replace(/[^\d]/g, ''), 10);
+  if (!(v > 0)) return { name: txt, qty: null };
+  return { name: txt.slice(0, m.index).trim(), qty: v };
+}
+function pMatchName(txt){
+  const key = pCompact(txt);
+  if (!key) return null;
+  let loose = null;
+  for (const [k, n] of pCompactIndex()){          // longest names first
+    if (k === key) return n;                      // the line is exactly this item (Egg, Milk…)
+    if (loose) continue;
+    if (k.length < 4) continue;                   // 3-letter names only match a whole line
+    if (k.length > key.length + 2) continue;
+    if (key.includes(k)) loose = n;               // name inside the line (OCR junk around it)
+  }
+  return loose;                                   // null → nothing in the recipe DB looks like this
+}
+// lines = [{ t, x, y, w, h }] from the OCR. Names and quantities can arrive as separate lines when the
+// number column is far to the right — boxes let us pair them by vertical overlap.
+function pParseScan(lines){
+  const L = (lines || []).map(l => (typeof l === 'string') ? { t: l, x: 0, y: 0, w: 0, h: 0 }
+    : { t: String(l.t || l.text || ''), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0 })
+    .filter(l => l.t.trim());
+  const found = [], unknown = [], noQty = [];
+  const nums = [], names = [];
+  for (const l of L){
+    const raw = l.t.trim();
+    if (/^[x×]?\s*\d[\d,\s.]*$/.test(raw)){            // a lone number → the amount column
+      const v = parseInt(raw.replace(/[^\d]/g, ''), 10);
+      if (v > 0) nums.push({ v, line: l });
+      continue;
+    }
+    const sp = pSplitQty(raw);
+    const nm = pMatchName(sp.name);
+    if (nm) names.push({ n: nm, qty: sp.qty, line: l });
+    else unknown.push(l.t.trim());
+  }
+  // pair names without an inline quantity to the nearest number line on the same row (to the right)
+  const cy = (l) => l.y + l.h / 2;
+  const used = new Set();
+  for (const it of names){
+    let q = it.qty, how = q == null ? '' : 'inline';
+    if (q == null){
+      let best = -1, bestD = 1e9;
+      for (let i = 0; i < nums.length; i++){
+        if (used.has(i)) continue;
+        const nl = nums[i].line;
+        const d = Math.abs(cy(nl) - cy(it.line));
+        const tol = Math.max(6, Math.max(nl.h, it.line.h) * 0.75);
+        if (d > tol) continue;
+        if (it.line.w && nl.x < it.line.x) continue;         // number must sit right of the name
+        if (d < bestD){ bestD = d; best = i; }
+      }
+      if (best >= 0){ used.add(best); q = nums[best].v; how = 'row'; }
+    }
+    if (q == null){ noQty.push(it.n); q = 1; how = 'none'; }
+    found.push({ n: it.n, q, how });
+  }
+  // same item on several rows (split stacks) → add the amounts up; keep scan order
+  const merged = new Map();
+  for (const f of found){
+    const k = f.n.toLowerCase();
+    const e = merged.get(k);
+    if (e) e.q += f.q; else merged.set(k, { ...f });
+  }
+  return { found: [...merged.values()], unknown, noQty };
+}
+function pScanLog(res, rawLines){
+  const box = $('#cap-log'); if (!box) return;
+  const head = res.found.length
+    ? res.found.map(f => `✔ ${f.n} ×${f.q}${f.how === 'none' ? '  (no number read)' : ''}`).join('\n') + '\n'
+    : 'No item recognised — drag the box tighter around the item list.\n';
+  box.textContent = head + (res.unknown.length ? '\n? ' + res.unknown.slice(0, 12).join('\n? ') : '');
+}
+async function capScanStorage(){
+  if (!CAP.frame || !CAP.rect){ toast('📷 Grab the game window and drag a box around the storage list first'); return; }
+  const log = $('#cap-log'); if (log) log.textContent = 'OCR…';
+  let r = null;
+  try { r = await window.overlay.capOcr(CAP.frame.dataURL, CAP.rect, { boxes: true }); } catch { r = null; }
+  const raw = (r && r.lines) || [];
+  const res = pParseScan(raw);
+  P_FOUND = res.found;
+  pScanLog(res, raw);
+  const add = $('#cap-add');
+  if (add){
+    add.style.display = P_FOUND.length ? '' : 'none';
+    add.textContent = `＋ Add ${P_FOUND.length} to pantry`;
+  }
+  if (!P_FOUND.length) toast('📷 Nothing recognised — tighten the box around the item list');
+  return res;
+}
+function pAddFound(){
+  if (!P_FOUND.length){ toast('Nothing to add — run the scan first'); return; }
+  for (const f of P_FOUND){
+    const ex = PANT.find(x => x.n.toLowerCase() === f.n.toLowerCase());
+    if (ex) ex.q = f.q;                            // storage scan = the truth about what you own
+    else PANT.push({ n: f.n, q: f.q, id: (pantryIndex().get(f.n.toLowerCase()) || {}).id || '' });
+  }
+  savePantry(); renderPantry();
+  const n = P_FOUND.length;
+  P_FOUND = [];
+  const add = $('#cap-add'); if (add) add.style.display = 'none';
+  $('#capmodal').classList.remove('on');
+  toast('🎒 ' + n + ' item' + (n === 1 ? '' : 's') + ' added from storage');
+}
+
 function pTypeBadge(r){
   const col = TYPE_COLORS[r.t] || '#e8b02e';
   return `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>`;
@@ -3713,6 +3881,8 @@ function wirePantry(){
     el.q.value = name; runSearch(); el.q.focus();
   });
   if (clr) clr.addEventListener('click', () => { PANT = []; savePantry(); renderPantry(); toast('Materials cleared'); });
+  const scan = $('#p-scan');
+  if (scan) scan.addEventListener('click', () => capOpen('pantry'));
 }
 
 /* ── lock / mode ──────────────────────────────────────────────── */

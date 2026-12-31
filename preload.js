@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('overlay', {
   getMarketPrices: (ids) => ipcRenderer.invoke('market:prices', ids),
   capSources: () => ipcRenderer.invoke('cap:sources'),
   capFrame: (id) => ipcRenderer.invoke('cap:frame', id),
-  capOcr: (dataURL, rect) => ipcRenderer.invoke('cap:ocr', dataURL, rect),
+  capOcr: (dataURL, rect, opts) => ipcRenderer.invoke('cap:ocr', dataURL, rect, opts),
   getState: () => ipcRenderer.invoke('overlay:getState'),
   setLocked: (v) => ipcRenderer.send('overlay:setLocked', v),
   setOpacity: (v) => ipcRenderer.send('overlay:setOpacity', v),

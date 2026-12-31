@@ -1250,13 +1250,15 @@ function ocrScriptPath() {
   } catch { return bundled; }
 }
 
-function runOcrPng(file) {
+function runOcrPng(file, boxes) {
   return new Promise((resolve) => {
     const script = ocrScriptPath();
     let out = '';
     let p;
+    const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Path', file];
+    if (boxes) args.push('-Boxes');                    // one {t,x,y,w,h} object per line
     try {
-      p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Path', file], { windowsHide: true });
+      p = spawn('powershell.exe', args, { windowsHide: true });
     } catch { resolve([]); return; }
     p.stdout.on('data', (d) => { out += d.toString('utf8'); });
     p.on('close', () => {
@@ -1267,7 +1269,8 @@ function runOcrPng(file) {
 }
 
 // OCR the given frame, optionally cropped to rect (fractions of the frame: { x, y, w, h })
-ipcMain.handle('cap:ocr', async (_e, dataURL, rect) => {
+// opts.boxes → each line comes back with its bounding box (used by the storage scanner)
+ipcMain.handle('cap:ocr', async (_e, dataURL, rect, opts) => {
   try {
     let img = nativeImage.createFromDataURL(String(dataURL || ''));
     if (img.isEmpty()) return { ok: false, lines: [] };
@@ -1283,7 +1286,7 @@ ipcMain.handle('cap:ocr', async (_e, dataURL, rect) => {
     }
     const file = path.join(app.getPath('userData'), 'cap-ocr.png');
     fs.writeFileSync(file, img.toPNG());
-    const lines = await runOcrPng(file);
+    const lines = await runOcrPng(file, !!(opts && opts.boxes));
     return { ok: true, lines };
   } catch (e) { return { ok: false, lines: [], error: String((e && e.message) || e) }; }
 });

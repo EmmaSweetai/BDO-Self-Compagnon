@@ -48,9 +48,15 @@ app.whenReady().then(async () => {
   });
   const PNG1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const ocrNext = ['You got Caphras Stone x2.'];
+  // what Windows OCR returns for a storage screenshot: names in one column, amounts in another
+  const ocrBoxesNext = [
+    { t: 'Iron Ore', x: 20, y: 23, w: 71, h: 14 }, { t: 'Ash Sap', x: 19, y: 74, w: 69, h: 20 },
+    { t: 'Corn Flour', x: 20, y: 126, w: 91, h: 15 }, { t: 'Flibbertigibbet', x: 20, y: 179, w: 90, h: 15 },
+    { t: '1,250', x: 405, y: 23, w: 45, h: 17 }, { t: '20', x: 404, y: 75, w: 20, h: 14 }, { t: '12', x: 405, y: 127, w: 19, h: 14 },
+  ];
   ipcMain.handle('cap:sources', () => [{ id: 'window:1:0', name: 'Black Desert Online', thumb: PNG1 }, { id: 'screen:1:0', name: 'Screen 1', thumb: PNG1 }]);
   ipcMain.handle('cap:frame', () => ({ dataURL: PNG1, w: 1, h: 1 }));
-  ipcMain.handle('cap:ocr', () => ({ ok: true, lines: ocrNext }));
+  ipcMain.handle('cap:ocr', (_e, dataURL, rect, opts) => ({ ok: true, lines: (opts && opts.boxes) ? ocrBoxesNext : ocrNext }));
   ipcMain.handle('keys:get', () => ({ keys: { ...keysState }, defaults: { ...keysDefault } }));
   ipcMain.handle('keys:set', (_e, act, accel) => {
     if (!keysDefault[act]) return { ok: false, error: 'unknown-action' };
@@ -249,6 +255,54 @@ app.whenReady().then(async () => {
   await sleep(200);
   ok('🗑 Clear materials empties the pantry and restores the empty state', await js(`document.querySelectorAll('#p-owned .p-chip').length === 0 && JSON.parse(localStorage.getItem('bdo.pantry') || '[]').length === 0 && /What's in your bags/.test(document.getElementById('p-res').textContent)`));
   await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
+  await sleep(200);
+
+  // ── 📷 storage scan → pantry ──────────────────────────────────
+  await js(`document.querySelector('#chips .chip[data-cat="Pantry"]').click()`);
+  await sleep(150);
+  const ps0 = await js(`(() => { PANT = []; savePantry(); renderPantry(); PCAP = { src: '', name: '', rect: null }; pcapSave(); return 1; })()`);
+  await js(`document.querySelector('#p-scan').click()`);
+  await sleep(350);
+  const scanModal = await js(`({ on: document.getElementById('capmodal').classList.contains('on'), title: document.getElementById('cap-title').textContent, test: document.getElementById('cap-test').textContent, live: document.getElementById('cap-live').style.display, add: document.getElementById('cap-add').style.display, mode: CAPMODE })`);
+  ok('🎒 Scan storage opens the capture modal in storage mode (title, button label, no chat controls)',
+    scanModal.on && /Scan storage/.test(scanModal.title) && scanModal.test === '🔍 Scan storage' && scanModal.live === 'none' && scanModal.add === 'none' && scanModal.mode === 'pantry', JSON.stringify(scanModal));
+  await js(`document.querySelector('#cap-grab').click()`);
+  await sleep(350);
+  const scanRect = await js(`({ frame: !!CAP.frame, rect: CAP.rect })`);
+  ok('Grab in storage mode pre-selects a tall storage box', scanRect.frame && scanRect.rect && scanRect.rect.h > 0.3, JSON.stringify(scanRect));
+
+  await js(`document.querySelector('#cap-test').click()`);
+  await sleep(400);
+  const scan1 = await js(`({ found: P_FOUND, log: document.getElementById('cap-log').textContent, add: document.getElementById('cap-add').style.display, addTxt: document.getElementById('cap-add').textContent })`);
+  ok('storage scan pairs each item name with the number printed on the same row (boxes, not text order)',
+    scan1.found.length === 3 && scan1.found.some(f => f.n === 'Iron Ore' && f.q === 1250) && scan1.found.some(f => f.n === 'Ash Sap' && f.q === 20) && scan1.found.some(f => f.n === 'Corn Flour' && f.q === 12), JSON.stringify(scan1.found));
+  ok('unknown OCR lines are reported, not added; the add button names the count', /Flibbertigibbet/.test(scan1.log) && scan1.add !== 'none' && scan1.addTxt === '＋ Add 3 to pantry', scan1.addTxt);
+  await js(`document.querySelector('#cap-add').click()`);
+  await sleep(300);
+  const scan2 = await js(`({ pant: PANT.map(x => x.n + ':' + x.q), modal: document.getElementById('capmodal').classList.contains('on'), stored: JSON.parse(localStorage.getItem('bdo.pantry') || '[]') })`);
+  ok('＋ Add to pantry writes the scanned items + amounts into the pantry and closes the modal',
+    scan2.pant.join(',') === 'Iron Ore:1250,Ash Sap:20,Corn Flour:12' && !scan2.modal && scan2.stored.length === 3, JSON.stringify(scan2).slice(0, 260));
+  ok('the pantry summary recomputes from the scanned stock', await js(`/craftable now/.test(document.getElementById('p-sum').textContent)`));
+
+  // inline quantity ("Iron Ore 120") + no number at all → 1
+  const parse = await js(`(() => { const a = pParseScan([{ t: 'Iron Ore 120', x: 0, y: 0, w: 80, h: 12 }]); const b = pParseScan(['Ash Sap']); const c = pParseScan([{ t: 'x5 Corn Flour' }, { t: 'Ash Sap 2 000' }]); return { a: a.found, b: b.found, c: c.found }; })()`);
+  ok('parser handles an inline quantity, a lone name (→ ×1, flagged) and thousands with spaces',
+    parse.a[0].n === 'Iron Ore' && parse.a[0].q === 120 && parse.b[0].n === 'Ash Sap' && parse.b[0].q === 1 && parse.b[0].how === 'none' && parse.c.some(f => f.n === 'Ash Sap' && f.q === 2000), JSON.stringify(parse));
+
+  // save the storage area and reopen: the next open grabs + scans by itself
+  await js(`document.querySelector('#p-scan').click()`); await sleep(300);
+  await js(`document.querySelector('#cap-grab').click()`); await sleep(300);
+  await js(`document.querySelector('#cap-use').click()`); await sleep(200);
+  const savedArea = await js(`JSON.parse(localStorage.getItem('bdo.pcap') || 'null')`);
+  ok('✓ Save area remembers the storage window + box for next time', !!savedArea && savedArea.src === 'window:1:0' && savedArea.rect && savedArea.rect.w > 0, JSON.stringify(savedArea));
+  await js(`document.querySelector('#cap-close').click()`); await sleep(150);
+  await js(`P_FOUND = []; CAP.frame = null; CAP.rect = null;`);
+  await js(`document.querySelector('#p-scan').click()`);
+  await sleep(900);
+  const auto = await js(`({ frame: !!CAP.frame, found: P_FOUND.length, add: document.getElementById('cap-add').style.display, log: document.getElementById('cap-log').textContent.slice(0, 40) })`);
+  ok('reopening Scan storage auto-grabs the saved window and scans it immediately', auto.frame && auto.found === 3 && auto.add !== 'none', JSON.stringify(auto));
+  await js(`document.querySelector('#cap-close').click()`);
+  await js(`(() => { PANT = []; savePantry(); renderPantry(); PCAP = { src: '', name: '', rect: null }; pcapSave(); P_FOUND = []; document.querySelector('#chips .chip[data-cat="All"]').click(); })()`);
   await sleep(200);
 
   // ── track materials ──
