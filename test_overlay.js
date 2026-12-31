@@ -141,9 +141,9 @@ app.whenReady().then(async () => {
       dir: st.flexDirection, disp: st.display, pos: st.position, wrap: st.flexWrap, h: Math.round(r[0].height), wmax: Math.max(...r.map(x=>Math.round(x.width))),
       gly: cs.map(c=>c.textContent.trim()), labels: cs.map(c=>c.title), act: a.dataset.cat, bg: getComputedStyle(a).backgroundImage,
       btns: cs.every(c=>c.tagName === 'BUTTON'), tf: Math.round(Math.max(...r.map(x=>x.top)) - Math.min(...r.map(x=>x.top))) }; })()`);
-  ok('recipe section = a row of 9 small but real buttons (tooltips, no dropdown trigger, no popup, never overlaps)', row.n === 9 && row.btns && !row.btn && !row.menu && row.disp === 'flex' && row.dir === 'row' && row.pos === 'static' && row.wrap === 'wrap' && row.h >= 16 && row.h <= 28 && row.wmax <= 30, JSON.stringify(row));
-  ok('every chip icon carries a readable tooltip name', ['All recipes','Tracked items','Favorites','Cooking','Alchemy','Processing','Manufacture','Imperial','Events'].every((x,i)=>row.labels[i]===x), JSON.stringify(row.labels));
-  ok('icons are the expected glyphs (All ▦ · Tracked 📦 · ★ · 🍳 · ⚗ · ⚒ · 🛠 · 👑 · 🎉)', row.gly.join('|') === ['▦','📦','★','🍳','⚗','⚒','🛠','👑','🎉'].join('|'), JSON.stringify(row.gly));
+  ok('recipe section = a row of 10 small but real buttons (tooltips, no dropdown trigger, no popup, never overlaps)', row.n === 10 && row.btns && !row.btn && !row.menu && row.disp === 'flex' && row.dir === 'row' && row.pos === 'static' && row.wrap === 'wrap' && row.h >= 16 && row.h <= 28 && row.wmax <= 30, JSON.stringify(row));
+  ok('every chip icon carries a readable tooltip name', ['All recipes (every section)','Tracked items (gathering list)','Favorites (★ starred recipes)','My materials — what can I craft from what I own','Cooking (incl. Simple Cooking)','Alchemy (incl. Simple Alchemy)','Processing — Heating · Grinding · Chopping · Drying · Shaking · Filtering','Manufacture (workshop crafting)','Imperial — Cuisine & Alchemy boxes','Events — [Event] craftables'].every((x,i)=>row.labels[i]===x), JSON.stringify(row.labels));
+  ok('icons are the expected glyphs (📜 All · 📦 Tracked · ⭐ Favorites · 🎒 My materials · 🍲 Cooking · 🧪 Alchemy · ⚒️ Processing · 🏭 Manufacture · 👑 Imperial · 🎉 Events)', row.gly.join('|') === ['📜','📦','⭐','🎒','🍲','🧪','⚒️','🏭','👑','🎉'].join('|'), JSON.stringify(row.gly));
   ok('the active icon is lit with the accent fill', /gradient/.test(row.bg || ''), String(row.bg));
   await js(`document.querySelector('#chips .chip[data-cat="Cooking"]').click()`);
   await sleep(220);
@@ -154,10 +154,10 @@ app.whenReady().then(async () => {
   ok('the All icon brings the whole list back', await js(`filtered.length > 1000 && (document.querySelector('#chips .chip.active')||{}).dataset.cat === 'All'`));
 
   // ── short badges: recipe type + skill level are abbreviated, full name stays in the tooltip ──
-  const abbrFn = await js(`({ t1: shortType('Alchemy'), t2: shortType('Simple Alchemy'), t3: shortType('Imperial Cuisine'), t4: shortType('Heating'),
+  const abbrFn = await js(`({ t1: shortType('Alchemy'), t2: shortType('Simple Alchemy'), t3: shortType('Imperial Cuisine'), t4: shortType('Heating'), t6: shortType('Simple Cooking'),
     t5: shortType('Unknown thing'), l1: shortLv('Apprentice 1'), l2: shortLv('Beginner '), l3: shortLv('Guru 1'), l4: shortLv('Professional 10'), l5: shortLv('Skilled 6') })`);
-  ok('shortType / shortLv shorten the recipe tags (Alchemy→Alch, Apprentice 1→Appr.1)',
-    abbrFn.t1 === 'Alch' && abbrFn.t2 === 'S.Alch' && abbrFn.t3 === 'Imp.Cuis' && abbrFn.t4 === 'Heat' && abbrFn.t5 === 'Unknown thing' &&
+  ok('shortType / shortLv shorten the recipe tags (Alchemy→Alch, Apprentice 1→Appr.1) but keep Simple Alchemy / Simple Cooking spelled out',
+    abbrFn.t1 === 'Alch' && abbrFn.t2 === 'Simple Alchemy' && abbrFn.t3 === 'Imp.Cuis' && abbrFn.t4 === 'Heat' && abbrFn.t6 === 'Simple Cooking' && abbrFn.t5 === 'Unknown thing' &&
     abbrFn.l1 === 'Appr.1' && abbrFn.l2 === 'Beg.' && abbrFn.l3 === 'Guru 1' && abbrFn.l4 === 'Prof.10' && abbrFn.l5 === 'Skld.6', JSON.stringify(abbrFn));
   await js(`(() => { const q = document.getElementById('q'); q.value = 'Elixir of Amity'; q.dispatchEvent(new Event('input')); })()`);
   await sleep(260);
@@ -167,8 +167,88 @@ app.whenReady().then(async () => {
     return { bs, lvTxt: lv ? lv.textContent : '', lvTitle: lv ? lv.title : '', nameW: Math.round(c.querySelector('.name').getBoundingClientRect().width) }; })()`);
   ok('Elixir of Amity shows the short Alch badge (title = Alchemy) and Appr.1 (title = Required level: Apprentice 1)',
     !badgeProbe.none && badgeProbe.bs.some(b => b.txt === 'Alch' && b.title === 'Alchemy') && badgeProbe.lvTxt === 'Appr.1' && /Apprentice 1/.test(badgeProbe.lvTitle), JSON.stringify(badgeProbe));
-  ok('no badge on the card still shows a full Alchemy / Apprentice string', !badgeProbe.bs.some(b => /^(Simple )?Alchemy$|^Imperial /.test(b.txt) || /^Apprentice \d/.test(b.txt)), JSON.stringify(badgeProbe.bs));
+  ok('no badge on the card still shows a full Alchemy / Apprentice / Imperial string (Simple Alchemy is the only allowed long one)', !badgeProbe.bs.some(b => /^(Alchemy|Simple Cooking|Imperial .*)$/.test(b.txt) || /^Apprentice \d/.test(b.txt)), JSON.stringify(badgeProbe.bs));
+  const saName = await js(`(() => { const it = INDEX.find(x => x.r.t === 'Simple Alchemy' && !(x.r.n || '').includes('[') ); return it ? it.r.n : null; })()`);
+  await js(`(() => { const q = document.getElementById('q'); q.value = ${JSON.stringify('__X__')}; q.dispatchEvent(new Event('input')); })()`.replace('__X__', String(saName || '').replace(/'/g, "\\'")));
+  await sleep(260);
+  const saBadge = await js(`(() => { const c = document.querySelector('#list .card'); if (!c) return { none: true }; const b = c.querySelector('.badge'); return { txt: b ? b.textContent : '', title: b ? b.title : '' }; })()`);
+  ok('a Simple Alchemy recipe keeps the full "Simple Alchemy" badge (not S.Alch)', saName && saBadge.txt === 'Simple Alchemy' && saBadge.title === 'Simple Alchemy', JSON.stringify({ saName, saBadge }));
   await js(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(200);
+
+  // ── 🎒 pantry: recipes from the materials you own ──
+  await js(`document.querySelector('#chips .chip[data-cat="Pantry"]').click()`);
+  await sleep(200);
+  const pEmpty = await js(`({ on: document.getElementById('pantry').classList.contains('on'), list: document.getElementById('list').style.display, sw: document.getElementById('searchwrap').style.display, sum: document.getElementById('p-sum').textContent, res: document.getElementById('p-res').textContent.slice(0, 40), active: (document.querySelector('#chips .chip.active')||{}).dataset.cat })`);
+  ok('the 🎒 Pantry icon opens its own view (list + search box hidden, empty-state text shown)', pEmpty.on && pEmpty.list === 'none' && pEmpty.sw === 'none' && pEmpty.active === 'Pantry' && /What's in your bags/.test(pEmpty.res), JSON.stringify(pEmpty));
+
+  // type "Iron O" → suggestions appear → click the first one (Iron Ore)
+  await js(`(() => { const i = document.getElementById('p-q'); i.value = 'Iron O'; i.dispatchEvent(new Event('input')); })()`);
+  await sleep(220);
+  const pSug = await js(`[...document.querySelectorAll('#p-sug .gr-sugb')].map(b => b.dataset.n).slice(0, 5)`);
+  ok('typing in the pantry box suggests matching items', pSug.includes('Iron Ore') && pSug.length > 0, JSON.stringify(pSug));
+  await js(`document.getElementById('p-sug').querySelector('.gr-sugb[data-n="Iron Ore"]').click()`);
+  await sleep(250);
+  const pOne = await js(`(() => { const r = document.querySelector('#p-res .p-item[data-open="Melted Iron Shard"]'); return { chips: [...document.querySelectorAll('#p-owned .p-chip .p-nm')].map(x => x.textContent), qty: (document.querySelector('#p-owned .p-qty')||{}).value, row: r ? r.textContent : null, sum: document.getElementById('p-sum').textContent, stored: JSON.parse(localStorage.getItem('bdo.pantry') || '[]') }; })()`);
+  ok('adding Iron Ore (×1) stores it and lists what it unlocks', pOne.chips.join(',') === 'Iron Ore' && pOne.stored.length === 1 && pOne.stored[0].q === 1 && /recipe/.test(pOne.sum), JSON.stringify(pOne).slice(0, 300));
+
+  // bump the qty to 5 → Melted Iron Shard (5 Iron Ore) becomes craftable ×1
+  await js(`(() => { const i = document.querySelector('#p-owned .p-qty'); i.value = '5'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(250);
+  const pFive = await js(`(() => { const r = document.querySelector('#p-res .p-item[data-open="Melted Iron Shard"]'); const secs = [...document.querySelectorAll('#p-res .p-sec')].map(x => x.textContent); return { found: !!r, row: r ? r.textContent : '', times: r ? (r.querySelector('.p-times')||{}).textContent : '', sum: document.getElementById('p-sum').textContent, secs }; })()`);
+  ok('×5 Iron Ore → Melted Iron Shard is listed as craftable now (×1)', pFive.found && pFive.times === '×1' && /You can craft now/.test(pFive.secs.join('|')), JSON.stringify(pFive).slice(0, 300));
+
+  // ×10 → 2 crafts
+  await js(`(() => { const i = document.querySelector('#p-owned .p-qty'); i.value = '10'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(250);
+  const pTen = await js(`(document.querySelector('#p-res .p-item[data-open="Melted Iron Shard"] .p-times')||{}).textContent`);
+  ok('×10 Iron Ore → the same recipe shows ×2 crafts', pTen === '×2', JSON.stringify(pTen));
+
+  // the "missing only 1 material" column: only when you hold every other mat AND some of the short one
+  const almostProbe = await js(`(() => {
+    const r = RECIPES.find(x => x.m && x.m.length === 2 && !isEventRecipe(x) && (Number(x.m[0].q) || 0) >= 2);
+    if (!r) return { none: true };
+    const a = r.m[0], b2 = r.m[1];
+    PANT = [{ n: a.n, q: Number(a.q) * 2, id: a.id || '' }, { n: b2.n, q: 1, id: b2.id || '' }];
+    savePantry(); renderPantry();
+    const row = document.querySelector('#p-res .p-item[data-open="' + CSS.escape(r.n) + '"]');
+    const sec = [...document.querySelectorAll('#p-res .p-sec')].find(x => /Missing only 1/.test(x.textContent));
+    return { name: r.n, miss: b2.n, need: Number(b2.q), sec: sec ? sec.textContent : '', row: row ? row.textContent : '', missTxt: row ? (row.querySelector('.p-miss') || {}).textContent : '', inCan: [...document.querySelectorAll('#p-res .p-sec')].findIndex(x => /craft now/.test(x.textContent)) };
+  })()`);
+  ok('⚠ shows a recipe as "one material short" only if you hold the other mats and part of the short one (mentions the missing name + amount)',
+    !almostProbe.none && /Missing only 1/.test(almostProbe.sec) && almostProbe.row.includes(almostProbe.name) && /×\d+/.test(almostProbe.missTxt || '') && (almostProbe.missTxt || '').includes(almostProbe.miss), JSON.stringify(almostProbe).slice(0, 400));
+  // and recipes where a whole material is missing (you own none of it) must NOT be listed as almost
+  await js(`(() => { PANT = [{ n: 'Iron Ore', q: 10, id: '' }]; savePantry(); renderPantry(); })()`);
+  await sleep(150);
+  const zeroOk = await js(`(() => { const rows = [...document.querySelectorAll('#p-res .p-item')].map(x => x.textContent); return { n: rows.length, hasZeroMiss: rows.some(x => /×0$/.test(x)) }; })()`);
+  ok('recipes where you own none of a material are not listed as "almost"', !zeroOk.hasZeroMiss, JSON.stringify(zeroOk));
+  await js(`(() => { const i = document.querySelector('#p-owned .p-qty'); i.value = '10'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(150);
+
+  // favour helpers: it is saved across reloads
+  ok('pantry persists in localStorage (bdo.pantry) with the edited qty', await js(`(() => { const a = JSON.parse(localStorage.getItem('bdo.pantry') || '[]'); return a.length === 1 && a[0].n === 'Iron Ore' && a[0].q === 10; })()`));
+
+  // clicking a result jumps back to the recipe card in All
+  await js(`document.querySelector('#p-res .p-item[data-open="Melted Iron Shard"]').click()`);
+  await sleep(320);
+  const pOpen = await js(`({ cat: (document.querySelector('#chips .chip.active')||{}).dataset.cat, q: document.getElementById('q').value, name: (document.querySelector('#list .card .name')||{}).textContent, on: document.getElementById('pantry').classList.contains('on') })`);
+  ok('clicking a pantry result shows that recipe in the normal All view', pOpen.cat === 'All' && pOpen.q === 'Melted Iron Shard' && pOpen.name === 'Melted Iron Shard' && !pOpen.on, JSON.stringify(pOpen));
+  await js(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(200);
+
+  // clear + back to Pantry: empty again
+  await js(`document.querySelector('#chips .chip[data-cat="Pantry"]').click()`);
+  await sleep(200);
+  const pSub = await js(`(() => { const i = document.getElementById('p-q'); i.value = 'Ash Sap'; i.dispatchEvent(new Event('input')); return 1; })()`);
+  await sleep(250);
+  await js(`(() => { const b = document.querySelector('#p-sug .gr-sugb'); if (b) b.click(); })()`);
+  await sleep(200);
+  const pTwo = await js(`[...document.querySelectorAll('#p-owned .p-chip .p-nm')].map(x => x.textContent)`);
+  ok('a second material can be added to the pantry list', pTwo.length === 2 && pTwo.includes('Ash Sap'), JSON.stringify(pTwo));
+  await js(`document.querySelector('#p-clear').click()`);
+  await sleep(200);
+  ok('🗑 Clear materials empties the pantry and restores the empty state', await js(`document.querySelectorAll('#p-owned .p-chip').length === 0 && JSON.parse(localStorage.getItem('bdo.pantry') || '[]').length === 0 && /What's in your bags/.test(document.getElementById('p-res').textContent)`));
+  await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
   await sleep(200);
 
   // ── track materials ──

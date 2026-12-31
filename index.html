@@ -175,8 +175,8 @@
   /* ── recipe section: a row of small icon buttons ── */
   .chipmenu{padding:0 10px 6px}
   .chips{display:flex; flex-wrap:wrap; gap:4px}
-  .chip{position:relative; width:26px; height:24px; display:inline-flex; align-items:center; justify-content:center;
-    padding:0; border-radius:6px; cursor:pointer; font-family:inherit; font-size:12.5px; line-height:1;
+  .chip{position:relative; width:28px; height:25px; display:inline-flex; align-items:center; justify-content:center;
+    padding:0; border-radius:6px; cursor:pointer; font-family:inherit; font-size:14px; line-height:1;
     color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.1); transition:.13s}
   .chip:hover{color:var(--txt); background:rgba(var(--fg-rgb),.1); border-color:rgba(var(--accent-rgb),.4)}
   .chip.active{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn)}
@@ -375,6 +375,32 @@
   /* ── tracker ────────────────────────────────────────────── */
   #tracker{flex:1; display:none; flex-direction:column; overflow:hidden}
   #tracker.on{display:flex}
+  #pantry{flex:1; display:none; flex-direction:column; overflow:hidden}
+  #pantry.on{display:flex}
+  .p-head{position:relative; padding:0 10px 6px}
+  .p-addbox{width:100%}
+  .p-owned{display:flex; flex-wrap:wrap; gap:4px; padding:0 10px 6px; max-height:112px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(var(--accent-rgb),.35) transparent}
+  .p-chip{display:inline-flex; align-items:center; gap:4px; padding:2px 4px 2px 8px; border-radius:7px; font-size:10.4px; color:var(--txt); background:rgba(var(--accent-rgb),.09); border:1px solid rgba(var(--accent-rgb),.28)}
+  .p-chip .p-nm{max-width:148px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .p-chip input{width:44px; font-family:inherit; font-size:10.2px; text-align:center; padding:1px 2px; border-radius:5px; color:var(--txt); background:rgba(var(--fg-rgb),.07); border:1px solid rgba(var(--fg-rgb),.12)}
+  .p-chip button{font-family:inherit; font-size:10px; line-height:1; padding:1px 4px; border-radius:5px; cursor:pointer; color:var(--txt2); background:transparent; border:none}
+  .p-chip button:hover{color:var(--err); background:rgba(var(--err-rgb),.12)}
+  .p-empty{font-size:10.4px; color:var(--txt2); padding:2px 2px}
+  .p-sum{padding:2px 12px 6px; font-size:10.4px; color:var(--txt2)}
+  .p-sum b{color:var(--accent-hi)}
+  .p-res{flex:1; overflow-y:auto; padding:0 10px 8px; scrollbar-width:thin; scrollbar-color:rgba(var(--accent-rgb),.35) transparent}
+  .p-res::-webkit-scrollbar{width:7px}
+  .p-res::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.35); border-radius:4px}
+  .p-sec{margin:8px 2px 4px; font-size:9.6px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--txt2)}
+  .p-sec.no{color:#e8b02e}
+  .p-item{display:flex; align-items:center; gap:7px; padding:5px 8px; margin-bottom:3px; border-radius:8px; cursor:pointer; background:rgba(var(--fg-rgb),.04); border:1px solid rgba(var(--fg-rgb),.08)}
+  .p-item:hover{border-color:rgba(var(--accent-rgb),.4); background:rgba(var(--accent-rgb),.08)}
+  .p-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.2px}
+  .p-times{font-size:9.8px; font-weight:800; color:var(--accent-hi); background:rgba(var(--accent-rgb),.12); border-radius:6px; padding:1px 6px}
+  .p-miss{font-size:9.4px; color:#e8b02e; max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .p-foot{display:flex; gap:8px; padding:8px 10px; border-top:1px solid var(--line)}
+  .p-foot button{flex:1; font-family:inherit; font-size:10.4px; font-weight:700; padding:6px 8px; border-radius:7px; cursor:pointer; color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.12)}
+  .p-foot button.danger:hover{border-color:rgba(var(--err-rgb),.55); color:var(--err); background:rgba(var(--err-rgb),.1)}
   .trk-head{padding:3px 10px 6px}
   .trk-progress{height:6px; border-radius:4px; background:rgba(var(--fg-rgb),.07); overflow:hidden; margin-top:6px}
   .trk-progress i{display:block; height:100%; width:0%; border-radius:4px;
@@ -893,15 +919,16 @@
   </div>
   <div class="chipmenu" id="chipmenu">
     <div class="chips" id="chips" role="group" aria-label="Recipe section">
-      <button class="chip active" data-cat="All" type="button" title="All recipes" aria-label="All recipes">▦</button>
-      <button class="chip" data-cat="Tracked" type="button" title="Tracked items" aria-label="Tracked items">📦<span class="count" id="trkcount"></span></button>
-      <button class="chip" data-cat="Favorites" type="button" title="Favorites" aria-label="Favorites">★</button>
-      <button class="chip" data-cat="Cooking" type="button" title="Cooking" aria-label="Cooking">🍳</button>
-      <button class="chip" data-cat="Alchemy" type="button" title="Alchemy" aria-label="Alchemy">⚗</button>
-      <button class="chip" data-cat="Processing" type="button" title="Processing" aria-label="Processing">⚒</button>
-      <button class="chip" data-cat="Manufacture" type="button" title="Manufacture" aria-label="Manufacture">🛠</button>
-      <button class="chip" data-cat="Imperial" type="button" title="Imperial" aria-label="Imperial">👑</button>
-      <button class="chip" data-cat="Events" type="button" title="Events" aria-label="Events">🎉</button>
+      <button class="chip active" data-cat="All" type="button" title="All recipes (every section)" aria-label="All recipes">📜</button>
+      <button class="chip" data-cat="Tracked" type="button" title="Tracked items (gathering list)" aria-label="Tracked items">📦<span class="count" id="trkcount"></span></button>
+      <button class="chip" data-cat="Favorites" type="button" title="Favorites (★ starred recipes)" aria-label="Favorites">⭐</button>
+      <button class="chip" data-cat="Pantry" type="button" title="My materials — what can I craft from what I own" aria-label="My materials">🎒</button>
+      <button class="chip" data-cat="Cooking" type="button" title="Cooking (incl. Simple Cooking)" aria-label="Cooking">🍲</button>
+      <button class="chip" data-cat="Alchemy" type="button" title="Alchemy (incl. Simple Alchemy)" aria-label="Alchemy">🧪</button>
+      <button class="chip" data-cat="Processing" type="button" title="Processing — Heating · Grinding · Chopping · Drying · Shaking · Filtering" aria-label="Processing">⚒️</button>
+      <button class="chip" data-cat="Manufacture" type="button" title="Manufacture (workshop crafting)" aria-label="Manufacture">🏭</button>
+      <button class="chip" data-cat="Imperial" type="button" title="Imperial — Cuisine &amp; Alchemy boxes" aria-label="Imperial">👑</button>
+      <button class="chip" data-cat="Events" type="button" title="Events — [Event] craftables" aria-label="Events">🎉</button>
     </div>
   </div>
   <div class="list" id="list"></div>
@@ -919,6 +946,23 @@
     <div class="trk-foot">
       <button id="trk-uncheck">↺ Uncheck all</button>
       <button id="trk-clear" class="danger">🗑 Clear tracker</button>
+    </div>
+  </div>
+
+  <!-- PANTRY: recipes from the materials you own -->
+  <div id="pantry">
+    <div class="p-head">
+      <div class="searchbox p-addbox">
+        <span class="glass">＋</span>
+        <input id="p-q" type="text" placeholder="Add a material you own…" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="p-sug" class="gr-sug"></div>
+    </div>
+    <div class="p-owned" id="p-owned"></div>
+    <div class="p-sum" id="p-sum"></div>
+    <div class="p-res" id="p-res"></div>
+    <div class="p-foot">
+      <button id="p-clear" class="danger" title="Remove every material from the list">🗑 Clear materials</button>
     </div>
   </div>
 
@@ -1119,7 +1163,7 @@
 const $ = (s) => document.querySelector(s);
 const el = {
   q: $('#q'), list: $('#list'), chips: $('#chips'), chipmenu: $('#chipmenu'), tabs: document.querySelectorAll('.tab'),
-  tracker: $('#tracker'), trkList: $('#trk-list'), trkCount: $('#trkcount'),
+  tracker: $('#tracker'), trkList: $('#trk-list'), trkCount: $('#trkcount'), pantry: $('#pantry'),
   grind: $('#grind'),
   trkSummary: $('#trk-summary'), trkPct: $('#trk-pct'), trkBar: $('#trk-bar'),
   searchwrap: $('#searchwrap'), toast: $('#toast'), tip: $('#tip'), lockbtn: $('#lockbtn'), pinbtn: $('#pinbtn'),
@@ -1176,8 +1220,9 @@ const PAGE = 40;
 // badges stay short so the recipe title gets the room: "Alchemy" → Alch, "Apprentice 1" → Appr.1
 // (the full name is kept in the badge tooltip)
 const TYPE_SHORT = {
-  'Simple Alchemy': 'S.Alch', 'Alchemy': 'Alch', 'Imperial Alchemy': 'Imp.Alch', 'Imperial Cuisine': 'Imp.Cuis',
-  'Simple Cooking': 'S.Cook', 'Cooking': 'Cook', 'Manufacture': 'Manuf', 'Manufacturing': 'Manuf',
+  // Simple Alchemy / Simple Cooking stay spelled out (Peter's call) — the rest is shortened
+  'Alchemy': 'Alch', 'Imperial Alchemy': 'Imp.Alch', 'Imperial Cuisine': 'Imp.Cuis',
+  'Cooking': 'Cook', 'Manufacture': 'Manuf', 'Manufacturing': 'Manuf',
   'Guild Processing': 'G.Proc', 'Processing': 'Proc', 'Heating': 'Heat', 'Grinding': 'Grind',
   'Drying': 'Dry', 'Shaking': 'Shake', 'Chopping': 'Chop', 'Filtering': 'Filt',
 };
@@ -1642,7 +1687,7 @@ function exportBundle(){
   return {
     app: 'bdo-crafting-overlay', v: 1,
     exportedAt: new Date().toISOString(),
-    tracker, favs: [...favs], edits,
+    tracker, favs: [...favs], edits, pantry: PANT,
   };
 }
 async function exportData(){
@@ -1659,7 +1704,8 @@ async function importData(){
   if (d.tracker && d.tracker.v === 2 && d.tracker.groups && typeof d.tracker.groups === 'object') tracker = d.tracker;
   if (Array.isArray(d.favs)) favs = new Set(d.favs.map(String));
   if (d.edits && typeof d.edits === 'object' && !Array.isArray(d.edits)) edits = d.edits;
-  saveTracker(); saveFavs(); saveEdits();
+  if (Array.isArray(d.pantry)) PANT = d.pantry.filter(x => x && x.n).map(x => ({ n: String(x.n), q: Math.max(0, +x.q || 0), id: x.id ? String(x.id) : '' }));
+  saveTracker(); saveFavs(); saveEdits(); savePantry();
   for (const it of INDEX) it.hay = hayOf(it.r);
   buildUsedIn();
   renderTracker(); runSearch();
@@ -1753,6 +1799,7 @@ function toast(msg){
 /* ── boot ─────────────────────────────────────────────────────── */
 async function boot(){
   loadTracker();
+  loadPantry();
   loadFavs();
   loadEdits();
   loadCraftN();
@@ -1792,10 +1839,10 @@ async function boot(){
   document.addEventListener('keydown', (e) => {
     const ae = document.activeElement;
     const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
-    if (e.key === '/' && ae !== el.q && !typing) { e.preventDefault(); if (activeCat === 'Tracked') setChip('All'); el.q.focus(); el.q.select(); }
+    if (e.key === '/' && ae !== el.q && !typing) { e.preventDefault(); if (activeCat === 'Tracked' || activeCat === 'Pantry') setChip('All'); el.q.focus(); el.q.select(); }
     if (e.key === 'Escape') escPress();
   });
-  el.q.addEventListener('input', debounce(() => { if (activeCat === 'Tracked') setChip('All'); runSearch(); }, 90));
+  el.q.addEventListener('input', debounce(() => { if (activeCat === 'Tracked' || activeCat === 'Pantry') setChip('All'); runSearch(); }, 90));
   $('#clearbtn').addEventListener('click', () => { el.q.value = ''; runSearch(); el.q.focus(); });
   el.chips.addEventListener('click', (e) => {
     const c = e.target.closest('.chip'); if (!c) return;
@@ -1852,6 +1899,7 @@ async function boot(){
     tracker = { v: 2, groups: {} }; saveTracker(); renderTracker(); toast('Tracker cleared');
   });
   el.trkList.addEventListener('change', onTrackerQtyChange);
+  wirePantry();
   el.lockbtn.addEventListener('click', () => toggleLock(!locked));
   $('#closebtn').addEventListener('click', () => hideToTray());
 
@@ -2416,11 +2464,12 @@ function setChip(cat){
 
 function applyRecipesView(){
   if (activeTab !== 'recipes') return;
-  const trk = activeCat === 'Tracked';
-  el.searchwrap.style.display = trk ? 'none' : 'flex';
-  el.list.style.display = trk ? 'none' : 'block';
+  const trk = activeCat === 'Tracked', pty = activeCat === 'Pantry';
+  el.searchwrap.style.display = (trk || pty) ? 'none' : 'flex';
+  el.list.style.display = (trk || pty) ? 'none' : 'block';
   el.tracker.classList.toggle('on', trk);
-  if (trk) renderTracker(); else runSearch();
+  if (el.pantry) el.pantry.classList.toggle('on', pty);
+  if (trk) renderTracker(); else if (pty) renderPantry(); else runSearch();
 }
 
 function switchTab(tab){
@@ -2435,6 +2484,7 @@ function switchTab(tab){
     el.searchwrap.style.display = 'none';
     el.list.style.display = 'none';
     el.tracker.classList.remove('on');
+    if (el.pantry) el.pantry.classList.remove('on');
   }
   el.grind.classList.toggle('on', tab === 'grind');
   if (tab === 'grind') { renderGrind(); startGrTimer(); }
@@ -3506,6 +3556,163 @@ function renderTracker(){
       </div>`; }).join('')}
     </div>`;
   }).join('');
+}
+
+/* ── 🎒 pantry: recipes from the materials you own ─────────────── */
+let PANT = [];            // [{ n: display name, q: qty you own, id: item id or '' }]
+let PANT_IDX = null;      // lower-name → { n, id } every material / product name in the DB
+function loadPantry(){
+  try {
+    const a = JSON.parse(localStorage.getItem('bdo.pantry') || '[]');
+    PANT = Array.isArray(a) ? a.filter(x => x && x.n).map(x => ({ n: String(x.n), q: Math.max(0, +x.q || 0), id: x.id ? String(x.id) : '' })) : [];
+  } catch { PANT = []; }
+}
+function savePantry(){ try { localStorage.setItem('bdo.pantry', JSON.stringify(PANT)); } catch {} }
+function pantryIndex(){
+  if (PANT_IDX) return PANT_IDX;
+  PANT_IDX = new Map();
+  const add = (n, id) => {
+    const k = String(n || '').trim().toLowerCase(); if (!k) return;
+    const cur = PANT_IDX.get(k);
+    if (!cur) PANT_IDX.set(k, { n: String(n), id: id ? String(id) : '' });
+    else if (!cur.id && id) cur.id = String(id);
+  };
+  for (const r of RECIPES){
+    add(r.n, (r.o && r.o[0] && r.o[0].id) || '');
+    for (const m of (r.m || [])) add(m.n, m.id);
+  }
+  return PANT_IDX;
+}
+function pSuggest(){
+  const box = $('#p-sug'), inp = $('#p-q'); if (!box || !inp) return;
+  const q = (inp.value || '').trim().toLowerCase();
+  if (!q){ box.classList.remove('on'); box.innerHTML = ''; return; }
+  const starts = [], has = [];
+  for (const [k, v] of pantryIndex()){
+    if (k === q) starts.unshift(v);
+    else if (k.startsWith(q)) starts.push(v);
+    else if (k.includes(q)) has.push(v);
+    if (starts.length >= 40) break;
+  }
+  const top = starts.concat(has).slice(0, 8);
+  box.innerHTML = top.map(v => `<button class="gr-sugb" data-n="${esc(v.n)}"><span class="gr-sugname">${esc(v.n)}</span></button>`).join('')
+    || '<div class="gr-empty">no item matches</div>';
+  box.classList.add('on');
+}
+function pAdd(name, id){
+  const nm = String(name || '').trim(); if (!nm) return;
+  const k = nm.toLowerCase();
+  const ex = PANT.find(x => x.n.toLowerCase() === k);
+  if (ex) ex.q = (+ex.q || 0) + 1;
+  else {
+    const hit = pantryIndex().get(k);
+    PANT.push({ n: hit ? hit.n : nm, q: 1, id: (id || (hit && hit.id) || '') });
+  }
+  savePantry(); renderPantry();
+  const inp = $('#p-q'); if (inp){ inp.value = ''; inp.focus(); }
+  const box = $('#p-sug'); if (box){ box.classList.remove('on'); box.innerHTML = ''; }
+}
+function pRemove(i){ PANT.splice(i, 1); savePantry(); renderPantry(); }
+function pSetQty(i, v){ const q = Math.max(0, Math.round(+v || 0)); if (!PANT[i]) return; PANT[i].q = q; savePantry(); renderPantry(); }
+
+// how many of a needed material the pantry covers: exact name, or a replacement from matsubs
+function pHaveFor(mat, avail){
+  let have = avail.get(String(mat.n || '').toLowerCase()) || 0;
+  const subs = mat.id ? subsOf(String(mat.id)) : null;
+  if (subs) for (const sn of subs) have += avail.get(String(sn).toLowerCase()) || 0;
+  return have;
+}
+// every recipe: how many crafts the pantry allows, or what is missing
+function pantryCraft(){
+  const avail = new Map();
+  for (const it of PANT){ const k = it.n.toLowerCase(); avail.set(k, (avail.get(k) || 0) + (+it.q || 0)); }
+  const can = [], almost = [];
+  for (const r of RECIPES){
+    if (isEventRecipe(r)) continue;              // [Event] craftables need event items — never "almost"
+    const need = new Map();
+    for (const m of matsOf(r)){
+      const q = Number(m.q) || 0; if (q <= 0) continue;
+      const k = String(m.n || '').toLowerCase();
+      const e = need.get(k);
+      if (e) e.q += q; else need.set(k, { n: m.n, id: m.id, q });
+    }
+    if (!need.size) continue;
+    let crafts = Infinity, missing = [];
+    for (const m of need.values()){
+      const have = pHaveFor(m, avail);
+      const c = Math.floor(have / m.q);
+      if (c < crafts) crafts = c;
+      if (have < m.q) missing.push({ n: m.n, def: m.q - have, have });
+    }
+    if (!isFinite(crafts)) continue;
+    if (crafts >= 1) can.push({ r, crafts });
+    // "almost" only when you already hold every other material AND some of the short one
+    else if (missing.length === 1 && missing[0].have > 0) almost.push({ r, missing: `${missing[0].n} ×${missing[0].def}` });
+  }
+  can.sort((a, b) => b.crafts - a.crafts || a.r.n.localeCompare(b.r.n));
+  almost.sort((a, b) => a.r.n.localeCompare(b.r.n));
+  return { can, almost };
+}
+function pTypeBadge(r){
+  const col = TYPE_COLORS[r.t] || '#e8b02e';
+  return `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>`;
+}
+function renderPantry(){
+  const own = $('#p-owned'), sum = $('#p-sum'), res = $('#p-res');
+  if (!own || !sum || !res) return;
+  const CAP = 80;
+  own.innerHTML = PANT.length
+    ? PANT.map((it, i) => `<span class="p-chip" data-i="${i}"><span class="p-nm" title="${esc(it.n)}">${esc(it.n)}</span>` +
+        `<input class="p-qty" type="number" min="0" step="1" value="${+it.q || 0}" title="How many you own — edit and press Enter">` +
+        `<button class="p-del" title="Remove ${esc(it.n)}">✕</button></span>`).join('')
+    : '<span class="p-empty">Nothing yet — type a material above, then set how many you have.</span>';
+  if (!PANT.length){
+    sum.innerHTML = '';
+    res.innerHTML = `<div class="empty"><b>What's in your bags?</b>Add the materials you own above — the overlay lists every recipe you can craft right now, and the ones that are only one material short.</div>`;
+    return;
+  }
+  const { can, almost } = pantryCraft();
+  sum.innerHTML = `<b>${can.length}</b> recipe${can.length === 1 ? '' : 's'} craftable now` +
+    (almost.length ? ` · <b>${almost.length}</b> only 1 material short` : '');
+  const rowCan = ({ r, crafts }) => `<div class="p-item" data-open="${esc(r.n)}" title="Show this recipe">` +
+    `<span class="p-name">${esc(r.n)}</span>${pTypeBadge(r)}` +
+    `<span class="p-times" title="How many times you can craft it with what you own">×${crafts}</span></div>`;
+  const rowAlmost = ({ r, missing }) => `<div class="p-item" data-open="${esc(r.n)}" title="Show this recipe">` +
+    `<span class="p-name">${esc(r.n)}</span>${pTypeBadge(r)}` +
+    `<span class="p-miss" title="Still missing">${esc(missing)}</span></div>`;
+  res.innerHTML =
+    `<div class="p-sec">✅ You can craft now (${can.length})</div>` +
+    (can.length
+      ? can.slice(0, CAP).map(rowCan).join('') + (can.length > CAP ? `<div class="subnote">…and ${can.length - CAP} more</div>` : '')
+      : '<div class="p-empty">No complete recipe yet — the ⚠ list below is the closest.</div>') +
+    (almost.length
+      ? `<div class="p-sec no">⚠ Missing only 1 material (${almost.length})</div>` + almost.slice(0, CAP).map(rowAlmost).join('') +
+        (almost.length > CAP ? `<div class="subnote">…and ${almost.length - CAP} more</div>` : '')
+      : '');
+}
+function wirePantry(){
+  const q = $('#p-q'), sug = $('#p-sug'), own = $('#p-owned'), res = $('#p-res'), clr = $('#p-clear');
+  if (!q) return;
+  q.addEventListener('input', debounce(pSuggest, 90));
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape'){ sug.classList.remove('on'); return; }
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      const first = sug.querySelector('.gr-sugb');
+      if (first) pAdd(first.dataset.n);
+      else if (q.value.trim()) pAdd(q.value.trim());
+    }
+  });
+  sug.addEventListener('click', (e) => { const b = e.target.closest('.gr-sugb'); if (b) pAdd(b.dataset.n); });
+  own.addEventListener('click', (e) => { const b = e.target.closest('.p-del'); if (b) pRemove(+b.closest('.p-chip').dataset.i); });
+  own.addEventListener('change', (e) => { const inp = e.target.closest('.p-qty'); if (inp) pSetQty(+inp.closest('.p-chip').dataset.i, inp.value); });
+  res.addEventListener('click', (e) => {
+    const it = e.target.closest('.p-item'); if (!it) return;
+    const name = it.dataset.open || '';
+    setChip('All');
+    el.q.value = name; runSearch(); el.q.focus();
+  });
+  if (clr) clr.addEventListener('click', () => { PANT = []; savePantry(); renderPantry(); toast('Materials cleared'); });
 }
 
 /* ── lock / mode ──────────────────────────────────────────────── */

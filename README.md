@@ -214,12 +214,26 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   (click-through everywhere) if you want to click the game through the panel.
 - **Search** matches recipe names *and* ingredient names
   (`beer`, `fire flake`, `iron ingot`, `steel` …). Ranked: exact name → prefix → contains → ingredient.
-- **Section icons**: one row of nine small 26×24 buttons under the search box — `▦` All · `📦` Tracked · `★` Favorites · `🍳` Cooking · `⚗` Alchemy · `⚒` Processing · `🛠` Manufacture · `👑` Imperial · `🎉` Events. Each one carries its name as a tooltip, the active one is filled with the accent colour, and the Tracked icon gets a small count bubble.
+- **Section icons**: one row of ten small 28×25 buttons under the search box — `📜` All · `📦` Tracked ·
+  `⭐` Favorites · `🎒` My materials · `🍲` Cooking · `🧪` Alchemy · `⚒️` Processing · `🏭` Manufacture ·
+  `👑` Imperial · `🎉` Events. Each one carries its name (and what it holds) as a tooltip, the active one is
+  filled with the accent colour, and the Tracked icon gets a small count bubble.
   **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
   type chips and live only there (still found by the search box and in **All**).
+- **🎒 My materials → what can I craft?**: add the materials you own (name search with suggestions + how many),
+  and the overlay scans every recipe:
+  - **✅ You can craft now (N)** — each row shows the recipe, its short type badge and **×N crafts** you can run
+    with what you hold (min over the materials, same-name mats summed up, replacement families from
+    `data/matsubs.json` counted — owning Wheat Flour also covers Corn Flour).
+  - **⚠ Missing only 1 material** — recipes where you already hold every other material *and* part of the
+    short one; the row names what is missing (`Corn Flour ×3`). Recipes where you own none of a material — and
+    `[Event]` craftables — are left out of this list.
+  - Click a result → it opens that recipe in the normal **All** view.
+  - The list is kept in `localStorage` (`bdo.pantry`) and travels with ⬇ Export / ⬆ Import data.
 - **Short badges**: the recipe type and skill level badges are abbreviated so the title keeps the room —
-  `Alchemy` → `Alch`, `Simple Alchemy` → `S.Alch`, `Imperial Cuisine` → `Imp.Cuis`, `Heating` → `Heat`,
+  `Alchemy` → `Alch`, `Imperial Cuisine` → `Imp.Cuis`, `Heating` → `Heat`,
   `Manufacture` → `Manuf`, `Apprentice 1` → `Appr.1`, `Professional 10` → `Prof.10` (Guru stays `Guru 1`).
+  **`Simple Alchemy` and `Simple Cooking` are kept spelled out.**
   Hovering a badge shows the full name (`Alchemy`, `Required level: Apprentice 1`). The data itself is untouched — filters and search still use the full type names.
 - **⇢ Used in** (reverse lookup): every card has a small **arrow icon** next to the item name (count badge in its corner) that lists the recipes
   consuming that product (type badge · recipe · ×qty, click a row to search it). Every ingredient row
