@@ -172,32 +172,18 @@
   input#q:not(:placeholder-shown) + .clearbtn{display:block}
   .clearbtn{position:absolute}
 
-  /* ── recipe section: one compact button → compact scrollable menu ── */
-  .chipmenu{position:relative; padding:0 10px 6px}
-  .cmbtn{display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:3px 9px; border-radius:7px; cursor:pointer;
-    font-size:10.4px; font-weight:700; letter-spacing:.2px; color:var(--txt); background:rgba(var(--fg-rgb),.05);
-    border:1px solid rgba(var(--fg-rgb),.1); transition:.14s}
-  .cmbtn:hover{color:var(--txt2); border-color:rgba(var(--accent-rgb),.5)}
-  .cmbtn .cmcaret{font-size:8px; opacity:.7; transition:transform .15s}
-  #chipmenu.open .cmbtn{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn)}
-  #chipmenu.open .cmbtn .cmcaret{transform:rotate(180deg)}
-  .chips{position:absolute; left:10px; top:calc(100% - 4px); z-index:60; display:none; flex-direction:column; gap:2px;
-    min-width:136px; max-height:148px; overflow-y:auto; overflow-x:hidden; padding:4px; scrollbar-width:thin;
-    scrollbar-color:rgba(var(--accent-rgb),.35) transparent;
-    background:var(--solid-bg); border:1px solid rgba(var(--accent-rgb),.3); border-radius:10px; box-shadow:0 10px 26px rgba(0,0,0,.45)}
-  #chipmenu.open .chips{display:flex}
-  .chips::-webkit-scrollbar{width:5px}
-  .chips::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.35); border-radius:3px}
-  .chip{
-    flex:0 0 auto; padding:3.5px 8px; border-radius:6px; cursor:pointer; font-size:10.2px; font-weight:600; text-align:left;
-    letter-spacing:.2px; color:var(--txt2); background:transparent; border:1px solid transparent;
-    transition:.13s; white-space:nowrap;
-  }
-  .chip:hover{color:var(--txt); background:rgba(var(--fg-rgb),.06); border-color:rgba(var(--accent-rgb),.35)}
+  /* ── recipe section: a row of small icon buttons ── */
+  .chipmenu{padding:0 10px 6px}
+  .chips{display:flex; flex-wrap:wrap; gap:4px}
+  .chip{position:relative; width:26px; height:24px; display:inline-flex; align-items:center; justify-content:center;
+    padding:0; border-radius:6px; cursor:pointer; font-family:inherit; font-size:12.5px; line-height:1;
+    color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.1); transition:.13s}
+  .chip:hover{color:var(--txt); background:rgba(var(--fg-rgb),.1); border-color:rgba(var(--accent-rgb),.4)}
   .chip.active{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); color:var(--accent-ink); border-color:var(--accent-btn)}
-  .chip .count{margin-left:2px; font-size:8.6px; font-weight:700; background:rgba(var(--accent-rgb),.16); color:var(--accent-hi); border-radius:7px; padding:0 4px}
+  .chip .count{position:absolute; top:-4px; right:-4px; min-width:11px; padding:0 3px; text-align:center;
+    font-size:7.6px; font-weight:700; line-height:11px; border-radius:7px;
+    background:var(--accent-btn); color:var(--accent-ink); box-shadow:0 0 0 1px rgba(0,0,0,.35)}
   .chip .count:empty{display:none}
-  .chip.active .count{background:rgba(var(--ink-rgb),.16); color:var(--accent-ink)}
 
   /* ── list ───────────────────────────────────────────────── */
   .list{flex:1; overflow-y:auto; padding:2px 10px 10px; scrollbar-width:thin;
@@ -906,17 +892,16 @@
     </div>
   </div>
   <div class="chipmenu" id="chipmenu">
-    <button class="cmbtn" id="cmbtn" type="button" title="Recipe section — open the list"><span id="cmlabel">All</span><i class="cmcaret">▾</i></button>
-    <div class="chips" id="chips">
-      <div class="chip active" data-cat="All">All</div>
-      <div class="chip" data-cat="Tracked">📦 Tracked <span class="count" id="trkcount"></span></div>
-      <div class="chip" data-cat="Favorites">★ Favorites</div>
-      <div class="chip" data-cat="Cooking">Cooking</div>
-      <div class="chip" data-cat="Alchemy">Alchemy</div>
-      <div class="chip" data-cat="Processing">Processing</div>
-      <div class="chip" data-cat="Manufacture">Manufacture</div>
-      <div class="chip" data-cat="Imperial">Imperial</div>
-      <div class="chip" data-cat="Events">🎉 Events</div>
+    <div class="chips" id="chips" role="group" aria-label="Recipe section">
+      <button class="chip active" data-cat="All" type="button" title="All recipes" aria-label="All recipes">▦</button>
+      <button class="chip" data-cat="Tracked" type="button" title="Tracked items" aria-label="Tracked items">📦<span class="count" id="trkcount"></span></button>
+      <button class="chip" data-cat="Favorites" type="button" title="Favorites" aria-label="Favorites">★</button>
+      <button class="chip" data-cat="Cooking" type="button" title="Cooking" aria-label="Cooking">🍳</button>
+      <button class="chip" data-cat="Alchemy" type="button" title="Alchemy" aria-label="Alchemy">⚗</button>
+      <button class="chip" data-cat="Processing" type="button" title="Processing" aria-label="Processing">⚒</button>
+      <button class="chip" data-cat="Manufacture" type="button" title="Manufacture" aria-label="Manufacture">🛠</button>
+      <button class="chip" data-cat="Imperial" type="button" title="Imperial" aria-label="Imperial">👑</button>
+      <button class="chip" data-cat="Events" type="button" title="Events" aria-label="Events">🎉</button>
     </div>
   </div>
   <div class="list" id="list"></div>
@@ -1133,7 +1118,7 @@
    ════════════════════════════════════════════════════════════════════ */
 const $ = (s) => document.querySelector(s);
 const el = {
-  q: $('#q'), list: $('#list'), chips: $('#chips'), chipmenu: $('#chipmenu'), cmbtn: $('#cmbtn'), cmlabel: $('#cmlabel'), tabs: document.querySelectorAll('.tab'),
+  q: $('#q'), list: $('#list'), chips: $('#chips'), chipmenu: $('#chipmenu'), tabs: document.querySelectorAll('.tab'),
   tracker: $('#tracker'), trkList: $('#trk-list'), trkCount: $('#trkcount'),
   grind: $('#grind'),
   trkSummary: $('#trk-summary'), trkPct: $('#trk-pct'), trkBar: $('#trk-bar'),
@@ -1188,6 +1173,23 @@ function syncOpacityUI(){
 const PAGE = 40;
 
 /* ── category colours ─────────────────────────────────────────── */
+// badges stay short so the recipe title gets the room: "Alchemy" → Alch, "Apprentice 1" → Appr.1
+// (the full name is kept in the badge tooltip)
+const TYPE_SHORT = {
+  'Simple Alchemy': 'S.Alch', 'Alchemy': 'Alch', 'Imperial Alchemy': 'Imp.Alch', 'Imperial Cuisine': 'Imp.Cuis',
+  'Simple Cooking': 'S.Cook', 'Cooking': 'Cook', 'Manufacture': 'Manuf', 'Manufacturing': 'Manuf',
+  'Guild Processing': 'G.Proc', 'Processing': 'Proc', 'Heating': 'Heat', 'Grinding': 'Grind',
+  'Drying': 'Dry', 'Shaking': 'Shake', 'Chopping': 'Chop', 'Filtering': 'Filt',
+};
+const LV_SHORT = { Beginner: 'Beg.', Apprentice: 'Appr.', Skilled: 'Skld.', Professional: 'Prof.', Artisan: 'Arti.', Master: 'Mstr.', Guru: 'Guru' };
+function shortType(t){ const k = String(t || ''); return TYPE_SHORT[k] || k; }
+function shortLv(lv){
+  const m = String(lv || '').trim().match(/^([A-Za-z]+)\s*(\d*)$/);
+  if (!m) return String(lv || '').trim();
+  const w = LV_SHORT[m[1]] || m[1];
+  if (!m[2]) return w;
+  return w.endsWith('.') ? w + m[2] : w + ' ' + m[2];
+}
 const TYPE_COLORS = {
   'Cooking':'#e8b02e','Simple Cooking':'#e8b02e',
   'Alchemy':'#7cc4ff','Simple Alchemy':'#7cc4ff',
@@ -1268,7 +1270,7 @@ function usedRowsHTML(entries){
   const rows = entries.slice(0, cap).map(({ r, q }) => {
     const col = TYPE_COLORS[r.t] || '#e8b02e';
     return `<div class="usedrow" data-q="${esc(r.n)}" title="Show this recipe">
-      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>
       <span class="uname">${esc(r.n)}</span>
       ${q ? `<span class="uqty">×${esc(q)}</span>` : ''}
     </div>`;
@@ -1799,9 +1801,7 @@ async function boot(){
     const c = e.target.closest('.chip'); if (!c) return;
     setChip(c.dataset.cat);
   });
-  if (el.cmbtn) el.cmbtn.addEventListener('click', (e) => { e.stopPropagation(); el.chipmenu.classList.toggle('open'); });
-  document.addEventListener('click', (e) => { if (el.chipmenu && el.chipmenu.classList.contains('open') && !e.target.closest('#chipmenu')) closeChipMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChipMenu(); });
+
   el.tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
   el.list.addEventListener('click', onListClick);
   el.list.addEventListener('change', onCraftInputChange);
@@ -2406,22 +2406,11 @@ function wireWheel(){
 })();
 
 // choosing a chip inside the Recipes tab: "Tracked" swaps the results list for the tracker view
-function closeChipMenu(){
-  if (el.chipmenu) el.chipmenu.classList.remove('open');
-}
-// the compact menu button shows the active section (the chip's own label, without the count badge)
-function syncChipMenu(){
-  closeChipMenu();
-  const lab = el.cmlabel; if (!lab) return;
-  const a = [...el.chips.children].find(x => x.dataset.cat === activeCat);
-  if (!a) return;
-  let t = ''; a.childNodes.forEach(n => { if (n.nodeType === 3) t += n.textContent; });
-  lab.textContent = t.trim() || activeCat;
-}
+function closeChipMenu(){ /* icon row — there is no popup to close any more */ }
+function syncChipMenu(){  /* the icon buttons light up themselves */ }
 function setChip(cat){
   activeCat = cat;
   [...el.chips.children].forEach(x => x.classList.toggle('active', x.dataset.cat === cat));
-  syncChipMenu();
   applyRecipesView();
 }
 
@@ -2981,8 +2970,8 @@ function cardHTML(g){
         ${usedBy.length ? `<button class="usebtn" data-count="${usedBy.length}" title="Used in ${usedBy.length} recipe${usedBy.length > 1 ? 's' : ''} — click to list">${USE_ICON}<span class="n">${usedBy.length > 99 ? '99+' : usedBy.length}</span></button>` : ''}
       </div>
       <a class="extlink title" href="${rurl}" data-ext title="Recipe details on BDOCodex">↗</a>
-      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
-      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv" title="Required level: ${esc(r.lv)}">${esc(shortLv(r.lv))}</span>` : ''}
       ${r.xp ? `<span class="badge xp">${r.xp} EXP</span>` : ''}
       ${others.length && types.length > 1 ? `<span class="badge xp">${g.recipes.length} ways</span>` : ''}
       ${hasEdit(r) ? '<span class="editedtag" title="Materials changed by hand">✎ EDITED</span>' : ''}
@@ -3021,8 +3010,8 @@ function wayHTML(r){
   const mats = matsOf(r).map(m => matRowHTML(m, 0, [], cn)).join('');
   return `<div class="way">
     <div class="subhead">
-      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
-      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv" title="Required level: ${esc(r.lv)}">${esc(shortLv(r.lv))}</span>` : ''}
       ${r.xp ? `<span class="badge xp">${r.xp} EXP</span>` : ''}
       ${r.w ? `<span class="submake">${esc(r.w)} wt</span>` : ''}
       ${hasEdit(r) ? '<span class="editedtag" title="Materials changed by hand">✎ EDITED</span>' : ''}
@@ -3073,8 +3062,8 @@ function subRecipeHTML(r, depth, path, crafts, need){
     : '';
   return `<div class="subrec">
     <div class="subhead">
-      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(r.t)}</span>
-      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv">${esc(r.lv)}</span>` : ''}
+      <span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>
+      ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv" title="Required level: ${esc(r.lv)}">${esc(shortLv(r.lv))}</span>` : ''}
       ${out ? `<span class="submake">${out}</span>` : ''}
       ${needTag}
     </div>
@@ -3502,7 +3491,7 @@ function renderTracker(){
     return `<div class="trk-group" data-gid="${esc(gid)}">
       <div class="trk-ghead">
         <span class="trk-gname">${esc(g.name)}</span>
-        ${g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44">${esc(g.t)}</span>` : ''}
+        ${g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(g.t)}">${esc(shortType(g.t))}</span>` : ''}
         <span class="trk-gcount">${done}/${mats.length}</span>
         <button class="trk-gdel" title="Remove ${esc(g.name)}">✕</button>
       </div>

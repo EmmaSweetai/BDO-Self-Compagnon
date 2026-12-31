@@ -134,28 +134,41 @@ app.whenReady().then(async () => {
   ok('Alchemy chip filters to alchemy types', alch > 0 && alchTypes.every(t => ['Alchemy', 'Simple Alchemy'].includes(t)), 'n=' + alch + ' types=' + JSON.stringify(alchTypes));
   await js(`document.querySelector('.chip[data-cat="All"]').click()`);
 
-  // ── the recipe section selector is a compact scroll menu (one small button → scrollable list) ──
-  const cmClosed = await js(`({ label: document.getElementById('cmlabel').textContent, caret: document.querySelector('#cmbtn .cmcaret').textContent, menu: getComputedStyle(document.getElementById('chips')).display, chips: document.querySelectorAll('#chips .chip').length, pos: getComputedStyle(document.getElementById('chips')).position, maxh: parseFloat(getComputedStyle(document.getElementById('chips')).maxHeight), ov: getComputedStyle(document.getElementById('chips')).overflowY, btnH: Math.round(document.getElementById('cmbtn').getBoundingClientRect().height) })`);
-  ok('recipe section = ONE compact button (active section + ▾) and a closed menu — the old full chip row is gone', cmClosed.label === 'All' && cmClosed.caret === '▾' && cmClosed.menu === 'none' && cmClosed.chips === 9 && cmClosed.pos === 'absolute' && cmClosed.maxh > 60 && cmClosed.maxh <= 170 && cmClosed.ov === 'auto' && cmClosed.btnH <= 26 && cmClosed.btnH >= 14, JSON.stringify(cmClosed));
-  await js(`document.getElementById('cmbtn').click()`);
-  await sleep(150);
-  const cmOpen = await js(`({ open: document.getElementById('chipmenu').classList.contains('open'), menu: getComputedStyle(document.getElementById('chips')).display, dir: getComputedStyle(document.getElementById('chips')).flexDirection, h: Math.round(document.getElementById('chips').getBoundingClientRect().height), sh: document.getElementById('chips').scrollHeight, ch: document.getElementById('chips').clientHeight, btnBg: getComputedStyle(document.getElementById('cmbtn')).backgroundImage, first: document.querySelector('#chips .chip').textContent, has: ['All','Tracked','Favorites','Cooking','Alchemy','Processing','Manufacture','Imperial','Events'].every(c => !!document.querySelector('#chips .chip[data-cat="' + c + '"]')) })`);
-  ok('clicking it opens the compact scroll menu (a column that scrolls when it does not fit, button highlighted, all 9 sections inside)',
-    cmOpen.open && cmOpen.menu === 'flex' && cmOpen.dir === 'column' && cmOpen.h <= 156 && cmOpen.sh > cmOpen.ch && cmOpen.btnBg !== 'none' && cmOpen.first === 'All' && cmOpen.has, JSON.stringify(cmOpen));
+  // ── the recipe section selector is a row of small icon buttons ──
+  const row = await js(`(() => { const cs=[...document.querySelectorAll('#chips .chip')]; const r=cs.map(c=>c.getBoundingClientRect());
+    const st=getComputedStyle(document.getElementById('chips')), a=document.querySelector('#chips .chip.active');
+    return { n: cs.length, btn: !!document.getElementById('cmbtn'), menu: !!document.querySelector('#chipmenu.open'),
+      dir: st.flexDirection, disp: st.display, pos: st.position, wrap: st.flexWrap, h: Math.round(r[0].height), wmax: Math.max(...r.map(x=>Math.round(x.width))),
+      gly: cs.map(c=>c.textContent.trim()), labels: cs.map(c=>c.title), act: a.dataset.cat, bg: getComputedStyle(a).backgroundImage,
+      btns: cs.every(c=>c.tagName === 'BUTTON'), tf: Math.round(Math.max(...r.map(x=>x.top)) - Math.min(...r.map(x=>x.top))) }; })()`);
+  ok('recipe section = a row of 9 small but real buttons (tooltips, no dropdown trigger, no popup, never overlaps)', row.n === 9 && row.btns && !row.btn && !row.menu && row.disp === 'flex' && row.dir === 'row' && row.pos === 'static' && row.wrap === 'wrap' && row.h >= 16 && row.h <= 28 && row.wmax <= 30, JSON.stringify(row));
+  ok('every chip icon carries a readable tooltip name', ['All recipes','Tracked items','Favorites','Cooking','Alchemy','Processing','Manufacture','Imperial','Events'].every((x,i)=>row.labels[i]===x), JSON.stringify(row.labels));
+  ok('icons are the expected glyphs (All ▦ · Tracked 📦 · ★ · 🍳 · ⚗ · ⚒ · 🛠 · 👑 · 🎉)', row.gly.join('|') === ['▦','📦','★','🍳','⚗','⚒','🛠','👑','🎉'].join('|'), JSON.stringify(row.gly));
+  ok('the active icon is lit with the accent fill', /gradient/.test(row.bg || ''), String(row.bg));
   await js(`document.querySelector('#chips .chip[data-cat="Cooking"]').click()`);
   await sleep(220);
-  const cmPick = await js(`({ label: document.getElementById('cmlabel').textContent, open: document.getElementById('chipmenu').classList.contains('open'), active: (document.querySelector('#chips .chip.active') || {}).dataset.cat, filtered: filtered.length })`);
-  ok('picking a section from the menu sets the filter, closes the menu and shows the section on the button', cmPick.label === 'Cooking' && cmPick.active === 'Cooking' && !cmPick.open && cmPick.filtered > 0, JSON.stringify(cmPick));
-  await js(`document.getElementById('cmbtn').click()`);
-  await sleep(100);
-  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
-  const cmEsc = await js(`!document.getElementById('chipmenu').classList.contains('open')`);
-  await js(`document.getElementById('cmbtn').click()`);
-  await sleep(100);
-  await js(`document.getElementById('list').click()`);
-  const cmOut = await js(`!document.getElementById('chipmenu').classList.contains('open')`);
-  ok('the section menu closes on Escape and on a click outside it', cmEsc && cmOut);
-  await js(`document.querySelector('.chip[data-cat="All"]').click()`);
+  const iconPick = await js(`({ act: (document.querySelector('#chips .chip.active')||{}).dataset.cat, actN: document.querySelectorAll('#chips .chip.active').length, filtered: filtered.length, types: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))] })`);
+  ok('clicking a section icon filters the list and lights only that icon', iconPick.act === 'Cooking' && iconPick.actN === 1 && iconPick.filtered > 0 && iconPick.types.every(x => /Cooking/.test(x)), JSON.stringify(iconPick));
+  await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
+  await sleep(200);
+  ok('the All icon brings the whole list back', await js(`filtered.length > 1000 && (document.querySelector('#chips .chip.active')||{}).dataset.cat === 'All'`));
+
+  // ── short badges: recipe type + skill level are abbreviated, full name stays in the tooltip ──
+  const abbrFn = await js(`({ t1: shortType('Alchemy'), t2: shortType('Simple Alchemy'), t3: shortType('Imperial Cuisine'), t4: shortType('Heating'),
+    t5: shortType('Unknown thing'), l1: shortLv('Apprentice 1'), l2: shortLv('Beginner '), l3: shortLv('Guru 1'), l4: shortLv('Professional 10'), l5: shortLv('Skilled 6') })`);
+  ok('shortType / shortLv shorten the recipe tags (Alchemy→Alch, Apprentice 1→Appr.1)',
+    abbrFn.t1 === 'Alch' && abbrFn.t2 === 'S.Alch' && abbrFn.t3 === 'Imp.Cuis' && abbrFn.t4 === 'Heat' && abbrFn.t5 === 'Unknown thing' &&
+    abbrFn.l1 === 'Appr.1' && abbrFn.l2 === 'Beg.' && abbrFn.l3 === 'Guru 1' && abbrFn.l4 === 'Prof.10' && abbrFn.l5 === 'Skld.6', JSON.stringify(abbrFn));
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Elixir of Amity'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(260);
+  const badgeProbe = await js(`(() => { const c = document.querySelector('#list .card'); if (!c) return { none: true };
+    const bs = [...c.querySelectorAll('.badge')].map(b => ({ txt: b.textContent.trim(), title: b.title }));
+    const lv = c.querySelector('.badge.lv');
+    return { bs, lvTxt: lv ? lv.textContent : '', lvTitle: lv ? lv.title : '', nameW: Math.round(c.querySelector('.name').getBoundingClientRect().width) }; })()`);
+  ok('Elixir of Amity shows the short Alch badge (title = Alchemy) and Appr.1 (title = Required level: Apprentice 1)',
+    !badgeProbe.none && badgeProbe.bs.some(b => b.txt === 'Alch' && b.title === 'Alchemy') && badgeProbe.lvTxt === 'Appr.1' && /Apprentice 1/.test(badgeProbe.lvTitle), JSON.stringify(badgeProbe));
+  ok('no badge on the card still shows a full Alchemy / Apprentice string', !badgeProbe.bs.some(b => /^(Simple )?Alchemy$|^Imperial /.test(b.txt) || /^Apprentice \d/.test(b.txt)), JSON.stringify(badgeProbe.bs));
+  await js(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
   await sleep(200);
 
   // ── track materials ──
@@ -176,11 +189,11 @@ app.whenReady().then(async () => {
   await sleep(150);
   const trkRows = await js(`document.querySelectorAll('#trk-list .trk-row').length`);
   ok('Tracked chip shows the tracker row', trkRows === 1, 'rows=' + trkRows);
-  ok('Tracked view hides the results list + search box (section menu closed, button reads 📦 Tracked)', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chipmenu')).display === 'block' && !document.getElementById('chipmenu').classList.contains('open') && /Tracked/.test(document.getElementById('cmlabel').textContent) && document.getElementById('tracker').classList.contains('on')`));
+  ok('Tracked view hides the results list + search box (the 📦 icon is lit, no popup)', await js(`document.getElementById('list').style.display === 'none' && document.getElementById('searchwrap').style.display === 'none' && getComputedStyle(document.getElementById('chipmenu')).display === 'block' && !document.querySelector('#chipmenu.open') && (document.querySelector('#chips .chip.active')||{}).dataset.cat === 'Tracked' && document.getElementById('tracker').classList.contains('on')`));
   ok('only the 🔍 Recipes tab remains (⛏ Grind tab hidden for now)', (await js(`[...document.querySelectorAll('.tabs .tab')].map(t => t.dataset.tab).join(',')`)) === 'recipes' && await js(`!document.querySelector('.tab[data-tab="tracker"]') && !document.querySelector('.tab[data-tab="grind"]')`));
   ok('Tracked chip carries the count badge', (await js(`document.querySelector('#chips .chip[data-cat="Tracked"] .count').textContent`)) === '1');
   ok('group header names the item', (await js(`document.querySelector('.trk-group .trk-gname').textContent`)) === 'Melted Iron Shard');
-  ok('group header shows its type badge', (await js(`document.querySelector('.trk-group .trk-ghead .badge').textContent`)) === 'Heating');
+  ok('group header shows its (short) type badge — Heat, full name in the tooltip', await js(`(() => { const b = document.querySelector('.trk-group .trk-ghead .badge'); return b.textContent === 'Heat' && b.title === 'Heating'; })()`));
   ok('tracker summary text', (await js(`document.getElementById('trk-summary').textContent`)).includes('0/1'), await js(`document.getElementById('trk-summary').textContent`));
 
   // check off + persistence

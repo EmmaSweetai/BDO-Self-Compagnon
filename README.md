@@ -141,7 +141,7 @@ rule). The helper exits with the app and also when its parent dies (PID check ev
 | ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
-(Tracked is the 📦 chip inside the Recipes tab; Favorites is the ★ chip; hide is `Ctrl+Shift+H` or the tray menu.)
+(Tracked is the 📦 icon inside the Recipes tab; Favorites is the ★ icon; hide is `Ctrl+Shift+H` or the tray menu.)
 
 Recipe cards flag **replaceable materials** inside the item description: open a material's ⓘ and the popup ends with `🔁 Can be replaced by: …` (from the recipe's BDOCodex substitute list, attributed per material — e.g. **Corn Flour → Barley Flour, Potato Flour, Sweet Potato Flour, Wheat Flour**; Meat / Fish / Fruit / Vegetable / Grain / Seafood family swaps). No extra icon is added next to the material. Data: `data/matsubs.json` (built by `build_matsubs.py`, 227 items / 180 material families).
 
@@ -214,9 +214,13 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   (click-through everywhere) if you want to click the game through the panel.
 - **Search** matches recipe names *and* ingredient names
   (`beer`, `fire flake`, `iron ingot`, `steel` …). Ranked: exact name → prefix → contains → ingredient.
-- **Section menu** (compact scroll menu): one small button showing the active section (e.g. `All ▾`) → scrollable list: All · 📦 Tracked · ★ Favorites · Cooking · Alchemy · Processing · Manufacture · Imperial · 🎉 Events (closes on pick / Esc / outside click).
+- **Section icons**: one row of nine small 26×24 buttons under the search box — `▦` All · `📦` Tracked · `★` Favorites · `🍳` Cooking · `⚗` Alchemy · `⚒` Processing · `🛠` Manufacture · `👑` Imperial · `🎉` Events. Each one carries its name as a tooltip, the active one is filled with the accent colour, and the Tracked icon gets a small count bubble.
   **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
   type chips and live only there (still found by the search box and in **All**).
+- **Short badges**: the recipe type and skill level badges are abbreviated so the title keeps the room —
+  `Alchemy` → `Alch`, `Simple Alchemy` → `S.Alch`, `Imperial Cuisine` → `Imp.Cuis`, `Heating` → `Heat`,
+  `Manufacture` → `Manuf`, `Apprentice 1` → `Appr.1`, `Professional 10` → `Prof.10` (Guru stays `Guru 1`).
+  Hovering a badge shows the full name (`Alchemy`, `Required level: Apprentice 1`). The data itself is untouched — filters and search still use the full type names.
 - **⇢ Used in** (reverse lookup): every card has a small **arrow icon** next to the item name (count badge in its corner) that lists the recipes
   consuming that product (type badge · recipe · ×qty, click a row to search it). Every ingredient row
   gets the same small **arrow icon + count** (next to the gold `+N`) that opens the same list for that material.
@@ -224,7 +228,7 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   its BDOCodex description (dotted underline = description available). Texts live in
   `data/descriptions.json` (5,200 items, built by `build_descriptions.py`).
 - **Favorites**: the ☆ on each card toggles to ★ and is saved (`localStorage`); the
-  **★ Favorites** chip shows only your starred items.
+  **★ Favorites** icon shows only your starred items.
 - **BDOCodex links**: `↗` beside a recipe name opens its recipe page; `↗` at the end of every
   ingredient row opens that item's page (drops / nodes / vendors — *where to find*). Opens in
   your default browser, never inside the overlay.
@@ -253,13 +257,13 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   (edited material names are searchable), and in the tracker when you track it. Edited recipes
   carry a small `✎ EDITED` tag and offer **↺ Reset to default** in the editor. Saved in
   `localStorage` (`bdo.edits`).
-- **📦 Tracked** (inside the **🔍 Recipes** tab — the `📦 Tracked` chip next to *All*, with a count
+- **📦 Tracked** (inside the **🔍 Recipes** tab — the `📦` Tracked icon next to *All*, with a count
   badge) lists every tracked item (recipe) as its own group with a type badge and its
   materials underneath: tick items off while gathering, **edit the amount** inline (press Enter;
   `0` removes the material), or delete a whole item group. Everything persists between sessions
   (localStorage). Typing in the search box (or pressing `/`) jumps back to the normal recipe results.
 
-The panel has one tab for now: **🔍 Recipes** (chips: All · 📦 Tracked · ★ Favorites · Cooking · … · 🎉 Events).
+The panel has one tab for now: **🔍 Recipes** (section icons: ▦ All · 📦 Tracked · ★ Favorites · 🍳 Cooking · … · 🎉 Events).
 The **⛏ Grind** tab (loot tracker) is hidden for now — see the Grind tracker section.
 - Window position, size and opacity persist in
   `%APPDATA%\bdo-crafting-overlay\overlay-settings.json`.
