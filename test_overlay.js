@@ -1226,8 +1226,8 @@ app.whenReady().then(async () => {
   ok('the ✕ on a profile chip deletes the profile', await js(`JSON.parse(localStorage.getItem('bdo.bprofiles') || '[]').length === 0 && document.querySelectorAll('#bprofs .bprofchip').length === 0`));
 
   // ── sort by a stat: All AP, Extra AP Against Monsters, Combat EXP … ──
-  const bst0 = await js(`(() => { const o = [...document.querySelectorAll('#bstatsort option')]; return { opts: o.length, first: o.slice(1, 5).map(x => x.value), ap: o.some(x => x.value === 'All AP'), mons: o.some(x => x.value === 'Extra AP Against Monsters') }; })()`);
-  ok('the stat picker lists the parsed stats (63 of them — top: Max HP, Movement Speed, Max Stamina, All AP; incl. Extra AP Against Monsters)', bst0.opts > 40 && bst0.first[0] === 'Max HP' && bst0.first[3] === 'All AP' && bst0.ap && bst0.mons, JSON.stringify(bst0));
+  const bst0 = await js(`(() => { const o = [...document.querySelectorAll('#bstatsort option')]; return { opts: o.length, first: o.slice(2, 6).map(x => x.value), pve: o.some(x => x.value === '__pve'), ap: o.some(x => x.value === 'All AP'), mons: o.some(x => x.value === 'Extra AP Against Monsters') }; })()`);
+  ok('the sort picker lists ⚔ PvE score first, then the parsed stats (63 of them — top: Max HP, Movement Speed, Max Stamina, All AP)', bst0.opts > 40 && bst0.pve && bst0.first[0] === 'Max HP' && bst0.first[3] === 'All AP' && bst0.ap && bst0.mons, JSON.stringify(bst0));
   await js(`(() => { const s = document.getElementById('bstatsort'); s.value = 'All AP'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await sleep(220);
   const bst1 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; const vals = rows.map(r => bStatVal(BUFFS.find(x => x.id === r.dataset.id), 'All AP')); return { sort: BSORT, stat: BSTAT, dir: BDIR, first: vals[0], nonNull: vals.filter(v => v !== null).length, sorted: vals.filter(v => v !== null).every((v, i, a) => i === 0 || a[i-1] >= v), nullsTail: vals.slice(vals.filter(v => v !== null).length).every(v => v === null), badge: (rows[0].querySelector('.bstv') || {}).textContent, badges: document.querySelectorAll('#blist .bstv').length, rows: rows.length, on: document.getElementById('bstatsort').classList.contains('on') }; })()`);
@@ -1245,6 +1245,30 @@ app.whenReady().then(async () => {
   await sleep(200);
   const bst4 = await js(`({ sort: BSORT, stat: BSTAT, badges: document.querySelectorAll('#blist .bstv').length, only: getComputedStyle(document.getElementById('bstatonly')).display, costBtn: document.getElementById('bsortcost').classList.contains('on') })`);
   ok('clearing the stat picker goes back to the cost sort (no stat badges, only ⚡ hidden, Cost button lit)', bst4.sort === 'cost' && bst4.stat === '' && bst4.badges === 0 && bst4.only === 'none' && bst4.costBtn, JSON.stringify(bst4));
+
+  // ── ⚔ PvE loadout: choose 1 buff per slot, best PvE score first ──
+  const bpv0 = await js(`(() => ({ w: Object.keys(PVE_W).length, slots: PVE_SLOTS.length, scor: ['792', '9693', '734', '750572'].map(id => pveScore(BUFFS.find(x => x.id === id))), top: PVE_SLOTS.map(s => { const c = pveCands(s); return s + ':' + (c[0] ? c[0].n : '-'); }), sel: [...document.querySelectorAll('#bpve-grid .bpve-sel')].map(s => s.dataset.slot), foodOpts: document.querySelectorAll('#bpve-grid .bpve-sel[data-slot="food"] option').length }))()`);
+  const bpvTop = bpv0.top.join(' | ');
+  ok('the ⚔ PvE loadout puts one picker per slot (Food, Elixir/Draught, Perfume, EXP scroll, Mercenary, Extra) with the best PvE buff on top: Simple Cron Meal · Frenzy Draught of Corruption · …Perfume of Envy · Combat & Skill EXP 555% Scroll (180 min)',
+    bpv0.w > 25 && bpv0.scor.every(x => x > 0) && /^food:Simple Cron Meal \| elixir:Frenzy Draught of Corruption \| perfume:.*Perfume of Envy \| scroll:Combat & Skill EXP 555% Scroll \(180 min\) \| whale:- \| mercenary:Mercenary's Experience \(60 min\) \| misc:Breath of All Creations$/.test(bpvTop) && bpv0.sel.join(',') === 'food,elixir,perfume,scroll,mercenary,misc' && bpv0.foodOpts > 40, JSON.stringify(bpv0).slice(0, 420));
+  await js(`document.getElementById('bpve-best').click()`);
+  await sleep(250);
+  const bpv1 = await js(`(() => { const st = bStack(); return { ticks: Object.keys(BCHK).length, perSlot: Object.keys(st).map(g => g + '=' + st[g].length).join(','), head: document.querySelector('#bprof .bphead').textContent, chosen: ['food', 'elixir', 'perfume', 'scroll'].map(g => (st[g] || [])[0].n), selOn: [...document.querySelectorAll('#bpve-grid .bpve-sel.on')].length }; })()`);
+  ok('⚔ auto-pick best ticks exactly one buff per slot — 6 slots, all stack ✔ (one Food, one Elixir/Draught, one Perfume, one scroll …)',
+    bpv1.ticks === 6 && bpv1.perSlot.split(',').every(x => /=1$/.test(x)) && /all stack/.test(bpv1.head) && /^Simple Cron Meal \| Frenzy Draught of Corruption \| .*Perfume of Envy \| Combat & Skill EXP 555% Scroll \(180 min\)$/.test(bpv1.chosen.join(' | ')) && bpv1.selOn === 6, JSON.stringify(bpv1).slice(0, 360));
+  // switch the food slot to another meal through its picker — one buff per slot stands
+  await js(`(() => { const s = document.querySelector('#bpve-grid .bpve-sel[data-slot="food"]'); s.value = '9693'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(220);
+  const bpv2 = await js(`(() => { const st = bStack(); return { food: (st.food || []).map(x => x.n), foodN: (st.food || []).length, total: Object.keys(BCHK).length, sel: document.querySelector('#bpve-grid .bpve-sel[data-slot="food"]').value, slotTxt: document.querySelector('#bprof .bslot .sb').textContent }; })()`);
+  ok('choosing another meal in the Food picker swaps only that slot (Exquisite Cron Meal) and never leaves two food buffs ticked',
+    bpv2.food.join() === 'Exquisite Cron Meal' && bpv2.foodN === 1 && bpv2.total === 6 && bpv2.sel === '9693' && /Exquisite Cron Meal/.test(bpv2.slotTxt), JSON.stringify(bpv2));
+  // ⚔ PvE score as a sort of the whole list
+  await js(`(() => { const s = document.getElementById('bstatsort'); s.value = '__pve'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(250);
+  const bpv3 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; const sc = rows.map(r => pveScore(BUFFS.find(x => x.id === r.dataset.id))); return { sort: BSORT, first: rows[0].querySelector('.bname').textContent, badge: rows[0].querySelector('.bstv').textContent, pveCls: rows[0].querySelector('.bstv').classList.contains('pve'), sorted: sc.every((v, i, a) => i === 0 || a[i-1] >= v), sel: document.getElementById('bstatsort').value, only: getComputedStyle(document.getElementById('bstatonly')).display }; })()`);
+  ok('⚔ PvE score sorts the whole list by the same score (Simple Cron Meal 128.3 on top, gold ⚔ badge, only ⚡ hidden)', bpv3.sort === 'pve' && bpv3.first === 'Simple Cron Meal' && bpv3.badge === '⚔ 128.3' && bpv3.pveCls && bpv3.sorted && bpv3.sel === '__pve' && bpv3.only === 'none', JSON.stringify(bpv3));
+  await js(`(() => { const s = document.getElementById('bstatsort'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(180);
   await js(`document.querySelector('#bkinds [data-kind="All"]').click()`);
   await sleep(150);
   await js(`(() => { const r = [...document.querySelectorAll('#blist .brow')].find(x => x.querySelector('.bname').textContent === "Beast's Draught"); r.querySelector('.bcra').click(); })()`);
@@ -1262,8 +1286,8 @@ app.whenReady().then(async () => {
   await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await sleep(150);
   ok('Esc closes the buff checklist too', await js(`!document.getElementById('bview').classList.contains('on') && escTimer === null`));
-  const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, n: Object.keys(b.buffs || {}).length, has734: !!(b.buffs && b.buffs['734']) }; })()`);
-  ok('the buff ticks are part of the ⬇ Export data bundle', bexp.n === 3 && bexp.has734 === true, JSON.stringify(bexp));
+  const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, n: Object.keys(b.buffs || {}).length, ticks: Object.keys(BCHK).length }; })()`);
+  ok('the buff ticks are part of the ⬇ Export data bundle', bexp.n > 0 && bexp.n === bexp.ticks, JSON.stringify(bexp));
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
   await sleep(300);

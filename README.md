@@ -248,6 +248,17 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   every row shows its value as a green `+N` badge, and **`only ⚡`** hides the buffs that lack it.
   Starts with **Max HP, Movement Speed, Max Stamina, All AP** (most common first).
 - **Exact-type filter row**: pick a section that holds several game types and a second row appears under
+- **⚔ PvE loadout — choose 1 buff per slot**: a picker per stack slot (Food / Meal · Elixir / Draught ·
+  Perfume · EXP scroll · Mercenary · Extra) whose options are sorted by the **PvE score**, best on top
+  (`Simple Cron Meal · ⚔ 128.3`, `Frenzy Draught of Corruption · ⚔ 126.7`, `…Perfume of Envy · ⚔ 77.5`,
+  `Combat & Skill EXP 555% Scroll (180 min) · ⚔ 127.7`, `Mercenary's Experience · ⚔ 97.2`,
+  `Breath of All Creations · ⚔ 84`); picking one replaces the buff of that slot, so the checklist always
+  holds **one per slot**. `⚔ auto-pick best` ticks the top scorer in every slot in one click (6 slots,
+  `all stack ✔`, total silver in the header). The score (`PVE_W`) weighs the parsed stats: Extra AP
+  Against Monsters ×3, Critical Hit ×4, Attack/Casting Speed ×2, All AP ×1.2, Monster Damage Reduction
+  Rate ×2, All Accuracy ×0.6, All Evasion ×0.4, Max HP ×0.05, Combat/Skill EXP ×0.15/0.08 …; region AP
+  (Kamasylvia/Edania) counts ×1 and PvP-only lines (Extra AP Against Adventurers/Humans) score 0.
+  The same `⚔ PvE score` is the first entry in the sort picker and shows as a gold `⚔ N` badge per row.
   the icons with the exact types and their recipe counts — **Processing → All 3 005 · Heating 2 169 ·
   Grinding 352 · Drying 247 · Shaking 130 · Chopping 54 · Guild Processing 42 · Filtering 11**;
   **Cooking → Cooking / Simple Cooking**; **Alchemy → Alchemy / Simple Alchemy**; **Imperial → Imperial
