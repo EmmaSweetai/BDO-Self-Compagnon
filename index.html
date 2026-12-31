@@ -632,6 +632,39 @@
   }
   .keyreset:hover{color:var(--accent-hi); border-color:rgba(var(--accent-rgb),.5)}
   /* ── 📚 knowledge view (opened from the radial wheel → 📚 Learn) ── */
+  /* ── 💪 buff checklist page (own page like the wiki) ───────────────────────────── */
+  #bview{position:absolute; inset:0; z-index:47; display:none; flex-direction:column; padding:9px 11px 8px;
+         background:var(--solid-bg); border-radius:14px; overflow:hidden}
+  #bview.on{display:flex}
+  .bview-head{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+  #bview-title{flex:1; min-width:0; font-size:11.8px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px;
+               white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:5px}
+  .bsortch{font-family:inherit; font-size:9.6px; font-weight:800; padding:3px 8px; border-radius:7px; cursor:pointer;
+           color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.1); transition:.13s; white-space:nowrap}
+  .bsortch:hover{color:var(--txt); border-color:rgba(var(--accent-rgb),.45)}
+  .bsortch.on{color:var(--accent-ink); background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); border-color:var(--accent-btn)}
+  .bsum{font-size:9.4px; color:var(--muted); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .blist{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:3px; padding-right:2px}
+  .brow{display:flex; align-items:center; gap:6px; padding:5px 7px; border-radius:8px; cursor:pointer;
+        background:rgba(var(--fg-rgb),.035); border:1px solid rgba(var(--fg-rgb),.07); transition:.12s}
+  .brow:hover{background:rgba(var(--accent-rgb),.1); border-color:rgba(var(--accent-rgb),.35)}
+  .brow.on{background:rgba(var(--accent-rgb),.14); border-color:rgba(var(--accent-rgb),.5)}
+  .brow .bchk{flex:0 0 auto; width:14px; height:14px; border-radius:4px; border:1px solid rgba(var(--fg-rgb),.3);
+              display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--accent-ink); line-height:1}
+  .brow.on .bchk{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); border-color:var(--accent-btn)}
+  .brow .bmain{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+  .brow .bn{display:flex; align-items:baseline; gap:5px; min-width:0}
+  .brow .bname{font-size:11px; font-weight:700; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brow .bkind{flex:0 0 auto; font-style:normal; font-size:7.8px; font-weight:800; letter-spacing:.4px; text-transform:uppercase;
+               padding:1px 4px; border-radius:4px; color:var(--accent-hi); border:1px solid rgba(var(--accent-rgb),.4)}
+  .brow .bdur{flex:0 0 auto; font-size:8.6px; color:var(--muted); font-weight:700}
+  .brow .beff{font-size:9.2px; color:var(--txt2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brow .bcost{flex:0 0 auto; text-align:right; font-size:10.6px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums; min-width:52px}
+  .brow .bcost.none{color:var(--muted); font-weight:700; font-size:9.2px}
+  .brow .bcra{flex:0 0 auto; font-size:11px; opacity:.55; padding:0 1px}
+  .brow .bcra:hover{opacity:1}
+  .bempty{padding:14px 10px; font-size:10.4px; color:var(--muted); text-align:center}
   #kview{position:absolute; inset:0; z-index:46; display:none; flex-direction:column; padding:9px 11px 8px;
          background:var(--solid-bg); border-radius:14px; overflow:hidden}
   #kview.on{display:flex}
@@ -1147,6 +1180,29 @@
       </div>
     </div>
   </div>
+
+  <!-- 💪 BUFF CHECKLIST — opened from the radial wheel's 💪 Buffs segment: every buff in the
+       recipe library, tick what you keep up, sorted by Central Market cost. -->
+  <div id="bview" class="bview">
+    <div class="bview-head">
+      <span id="bview-title">💪 Buffs — checklist</span>
+      <button id="bview-refresh" class="set-mini" title="Refresh the Central Market prices">⟳ prices</button>
+      <button id="bview-close" class="set-mini" title="Close the buff checklist">✕ close</button>
+    </div>
+    <div class="ksearchwrap">
+      <span class="ksearchico">🔍</span>
+      <input id="bsearch" class="ksearch" type="text" placeholder="Search a buff or an effect — e.g. AP, EXP, Draught, Perfume" spellcheck="false" autocomplete="off">
+      <button id="bclear" class="kclear" title="Clear the search">✕</button>
+    </div>
+    <div class="bbar" id="bkinds"></div>
+    <div class="bbar">
+      <button id="bsortcost" class="bsortch on" type="button" title="Sort by the Central Market price">Cost ↑</button>
+      <button id="bsortname" class="bsortch" type="button" title="Sort by name">A → Z</button>
+      <span id="bcount" class="kcount"></span>
+    </div>
+    <div class="bsum" id="bsum"></div>
+    <div id="blist" class="blist"></div>
+  </div>
   <div id="toast"></div>
   <div id="tip"></div>
 
@@ -1180,9 +1236,10 @@
 <div id="wheel">
   <div class="whl-halo"></div>
   <button class="whl" data-act="craft" style="--a:270deg;--i:0" title="Crafting — recipe search"><span>🔨</span><b>Craft</b></button>
-  <button class="whl" data-act="knowledge" style="--a:0deg;--i:1" title="Wiki — Lightstone Effects &amp; PvE Infinite combos"><span>📖</span><b>Wiki</b></button>
-  <button class="whl" data-act="settings" style="--a:90deg;--i:2" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
-  <button class="whl" data-act="pin" style="--a:180deg;--i:3" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
+  <button class="whl" data-act="buffs" style="--a:342deg;--i:1" title="Buffs — checklist sorted by cost"><span>💪</span><b>Buffs</b></button>
+  <button class="whl" data-act="knowledge" style="--a:54deg;--i:2" title="Wiki — Lightstone Effects &amp; PvE Infinite combos"><span>📖</span><b>Wiki</b></button>
+  <button class="whl" data-act="settings" style="--a:126deg;--i:3" title="Config — opacity, keybinds, updates, Twitch"><span>⚙</span><b>Config</b></button>
+  <button class="whl" data-act="pin" style="--a:198deg;--i:4" title="Pin on top (Ctrl+Shift+P)"><span>📌</span><b>Pin</b></button>
   <button id="whl-hub" title="Click: menu · Drag: move">⚒</button>
 </div>
 
@@ -1721,7 +1778,7 @@ function exportBundle(){
   return {
     app: 'bdo-crafting-overlay', v: 1,
     exportedAt: new Date().toISOString(),
-    tracker, favs: [...favs], edits, pantry: PANT,
+    tracker, favs: [...favs], edits, pantry: PANT, buffs: BCHK,
   };
 }
 async function exportData(){
@@ -1739,6 +1796,7 @@ async function importData(){
   if (Array.isArray(d.favs)) favs = new Set(d.favs.map(String));
   if (d.edits && typeof d.edits === 'object' && !Array.isArray(d.edits)) edits = d.edits;
   if (Array.isArray(d.pantry)) PANT = d.pantry.filter(x => x && x.n).map(x => ({ n: String(x.n), q: Math.max(0, +x.q || 0), id: x.id ? String(x.id) : '' }));
+  if (d.buffs && typeof d.buffs === 'object' && !Array.isArray(d.buffs)){ BCHK = {}; for (const k of Object.keys(d.buffs)) if (d.buffs[k]) BCHK[String(k)] = 1; bSaveChk(); renderBuffs(); }
   saveTracker(); saveFavs(); saveEdits(); savePantry();
   for (const it of INDEX) it.hay = hayOf(it.r);
   buildUsedIn();
@@ -1842,6 +1900,7 @@ async function boot(){
   await loadDescriptions();
   await loadMatSubs();
   await loadPveCombos();
+  await loadBuffs();
   try {
     const data = await window.overlay.loadRecipes();
     RECIPES = data.recipes || [];
@@ -2015,6 +2074,8 @@ function hideToTray(){
 function escPress(){
   const cf = $('#settings');
   if (cf && cf.classList.contains('on')){ closeConfig(); return; }   // Config page: Esc = back to crafting
+  const bvp = document.getElementById('bview');
+  if (bvp && bvp.classList.contains('on')){ closeBuffs(); return; }   // Buff checklist: Esc = back to crafting
   if (escTimer){
     clearTimeout(escTimer); escTimer = null;
     if (window.overlay.quit) window.overlay.quit();
@@ -2025,6 +2086,133 @@ function escPress(){
   if (ae === el.q){ if (el.q.value){ el.q.value = ''; runSearch(); } el.q.blur(); }
   toast('Press Esc again to quit the app');
 }
+
+/* ── 💪 buff checklist page: every buff in the recipe library, ticked what you keep up, sorted by cost ──
+   Data: data/buffs.json (build_buffs.py — real effects + duration from the BDOCodex item text).
+   Cost = live Central Market price (market:prices → arsha.io), cached 12 h in localStorage 'bdo.buffmk'. */
+let BUFFS = [];            // [{id, n, k, dur, e}]
+let BCHK = {};             // buff id → 1 (ticked = you keep it up)
+let BMK = {};              // buff id → { price, last, min, max, base, stock, ts }
+let BKIND = 'All';
+let BSORT = 'cost';        // 'cost' | 'name'
+let BDIR = 1;              // 1 = cheap → expensive / A → Z, -1 = the other way
+let BQ = '';
+const BKINDS = ['All', 'Elixir', 'Draught', 'Perfume', 'Meal', 'Food', 'Misc'];
+
+function bSaveChk(){ try { localStorage.setItem('bdo.buffs', JSON.stringify(BCHK)); } catch {} }
+function bSaveSort(){ try { localStorage.setItem('bdo.bsort', JSON.stringify({ s: BSORT, d: BDIR })); } catch {} }
+function bSaveMk(){ try { localStorage.setItem('bdo.buffmk', JSON.stringify({ ts: Date.now(), m: BMK })); } catch {} }
+function bLoad(){
+  try { const o = JSON.parse(localStorage.getItem('bdo.buffs') || '{}'); BCHK = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch { BCHK = {}; }
+  try { const v = JSON.parse(localStorage.getItem('bdo.bsort') || 'null'); if (v && (v.s === 'cost' || v.s === 'name')){ BSORT = v.s; BDIR = v.d === -1 ? -1 : 1; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem('bdo.buffmk') || 'null'); if (c && c.m && Date.now() - (c.ts || 0) < 12 * 3600e3) BMK = c.m; } catch {}
+}
+async function loadBuffs(){
+  bLoad();
+  try { const d = (window.overlay && window.overlay.loadBuffs) ? await window.overlay.loadBuffs() : null; BUFFS = (d && Array.isArray(d.items)) ? d.items : []; }
+  catch { BUFFS = []; }
+  renderBuffs();
+}
+function bPrice(it){ const m = BMK[it.id]; return m && m.price ? +m.price : 0; }
+function bShown(){
+  const toks = BQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = BUFFS.filter(it => {
+    if (BKIND !== 'All' && it.k !== BKIND) return false;
+    if (!toks.length) return true;
+    const hay = (it.n + ' ' + it.k + ' ' + it.e + ' ' + it.dur).toLowerCase();
+    return toks.every(t => hay.includes(t));
+  });
+  list.sort((a, b) => {
+    if (BSORT === 'name'){ const c = a.n.localeCompare(b.n); return BDIR === 1 ? c : -c; }
+    const pa = bPrice(a), pb = bPrice(b);
+    if (!pa && !pb) return a.n.localeCompare(b.n);
+    if (!pa) return 1;                          // unknown price always sinks to the bottom
+    if (!pb) return -1;
+    return BDIR === 1 ? pa - pb : pb - pa;
+  });
+  return list;
+}
+function renderBuffs(){
+  const box = document.getElementById('blist'); if (!box) return;
+  const kinds = document.getElementById('bkinds');
+  if (kinds){
+    const cnt = {}; for (const it of BUFFS) cnt[it.k] = (cnt[it.k] || 0) + 1;
+    kinds.innerHTML = BKINDS.map(k =>
+      `<button class="bsortch${BKIND === k ? ' on' : ''}" data-kind="${k}" type="button">${k} <i>${k === 'All' ? BUFFS.length : (cnt[k] || 0)}</i></button>`).join('');
+  }
+  const sc = document.getElementById('bsortcost'), sn = document.getElementById('bsortname');
+  if (sc){ sc.classList.toggle('on', BSORT === 'cost'); sc.textContent = 'Cost ' + (BDIR === 1 ? '↑' : '↓'); }
+  if (sn){ sn.classList.toggle('on', BSORT === 'name'); }
+  const list = bShown();
+  const cc = document.getElementById('bcount'); if (cc) cc.textContent = list.length.toLocaleString() + ' buff' + (list.length === 1 ? '' : 's');
+  let sum = 0, n = 0;
+  for (const it of BUFFS) if (BCHK[it.id]){ n++; sum += bPrice(it); }
+  const sm = document.getElementById('bsum');
+  if (sm) sm.textContent = '✔ ' + n + ' checked' + (sum ? ' · ' + fmtFull(sum) + ' silver' : '') + ' · Central Market price (last sale)';
+  box.innerHTML = list.length ? list.map(it => {
+    const p = bPrice(it), on = !!BCHK[it.id];
+    const tip = p ? `${it.n} — ${fmtFull(p)} silver on the Central Market · click to tick / untick`
+                  : `${it.n} — no Central Market price yet (press ⟳ prices) · click to tick / untick`;
+    return `<div class="brow${on ? ' on' : ''}" data-id="${esc(it.id)}" title="${esc(tip)}">` +
+      `<span class="bchk">${on ? '✔' : ''}</span>` +
+      `<span class="bmain"><span class="bn"><span class="bname">${esc(it.n)}</span><i class="bkind">${esc(it.k)}</i><span class="bdur">${esc(it.dur)}</span></span>` +
+      `<span class="beff">${esc(it.e)}</span></span>` +
+      `<span class="bcost${p ? '' : ' none'}">${p ? fmtShort(p) : '—'}</span>` +
+      `<span class="bcra" data-craft="1" title="Open its recipe in the crafting tab">🔨</span></div>`;
+  }).join('') : `<div class="bempty">No buff matches “${esc(BQ)}”${BKIND !== 'All' ? ' in ' + esc(BKIND) : ''}.</div>`;
+}
+function openBuffs(){
+  closeKnowledge(); closeConfig();
+  const cm = document.getElementById('capmodal'); if (cm) cm.classList.remove('on');
+  const v = document.getElementById('bview'); if (!v) return;
+  v.classList.add('on');
+  renderBuffs();
+  let stale = true;
+  try { const c = JSON.parse(localStorage.getItem('bdo.buffmk') || 'null'); stale = !c || Date.now() - (c.ts || 0) > 12 * 3600e3; } catch { stale = true; }
+  if (stale) bMarketRefresh(true);
+}
+function closeBuffs(){ const v = document.getElementById('bview'); if (v) v.classList.remove('on'); }
+async function bMarketRefresh(silent){
+  const ids = [...new Set(BUFFS.map(x => x.id).filter(Boolean))];
+  if (!ids.length){ if (!silent) toast('💪 No buffs to price yet'); return 0; }
+  if (!silent) toast('⟳ Checking the Central Market…');
+  const got = {};
+  for (let i = 0; i < ids.length; i += 80){
+    try { Object.assign(got, (await window.overlay.getMarketPrices(ids.slice(i, i + 80))) || {}); } catch { /* offline */ }
+  }
+  let n = 0;
+  for (const id of Object.keys(got)){ const m = got[id]; if (m && m.price){ BMK[id] = m; n++; } }
+  if (n){ bSaveMk(); renderBuffs(); }
+  if (!silent) toast(n ? '⟳ ' + n + ' prices updated' : '⟳ Market unreachable — prices left as they were');
+  return n;
+}
+(function wireBuffs(){
+  const v = document.getElementById('bview'); if (!v) return;
+  const close = document.getElementById('bview-close'); if (close) close.addEventListener('click', closeBuffs);
+  const rf = document.getElementById('bview-refresh'); if (rf) rf.addEventListener('click', () => bMarketRefresh(false));
+  const inp = document.getElementById('bsearch');
+  if (inp) inp.addEventListener('input', () => { BQ = inp.value; renderBuffs(); });
+  const clr = document.getElementById('bclear'); if (clr) clr.addEventListener('click', () => { BQ = ''; if (inp){ inp.value = ''; inp.focus(); } renderBuffs(); });
+  const kinds = document.getElementById('bkinds');
+  if (kinds) kinds.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('[data-kind]') : null; if (!b) return; BKIND = b.dataset.kind; renderBuffs(); });
+  const sc = document.getElementById('bsortcost');
+  if (sc) sc.addEventListener('click', () => { if (BSORT === 'cost') BDIR = -BDIR; else { BSORT = 'cost'; BDIR = 1; } bSaveSort(); renderBuffs(); });
+  const sn = document.getElementById('bsortname');
+  if (sn) sn.addEventListener('click', () => { if (BSORT === 'name') BDIR = -BDIR; else { BSORT = 'name'; BDIR = 1; } bSaveSort(); renderBuffs(); });
+  const box = document.getElementById('blist');
+  if (box) box.addEventListener('click', (e) => {
+    const row = e.target.closest ? e.target.closest('.brow') : null; if (!row) return;
+    if (e.target.closest('.bcra')){                    // 🔨 → open that buff's recipe
+      const it = BUFFS.find(x => x.id === row.dataset.id);
+      closeBuffs();
+      openPanel(() => { setChip('All'); switchTab('recipes'); el.q.value = it ? it.n : ''; runSearch(); });
+      return;
+    }
+    const id = row.dataset.id;
+    if (BCHK[id]) delete BCHK[id]; else BCHK[id] = 1;
+    bSaveChk(); renderBuffs();
+  });
+})();
 
 /* ── radial wheel (compact mode) ────────────────────────────────── */
 function applyModeUI(m){
@@ -2434,6 +2622,7 @@ function showKPveDetail(i){
 }
 function openKnowledge(){
   const k = document.getElementById('kview'); if (!k) return;
+  closeBuffs();
   const st = $('#settings'); if (st && st.classList.contains('on')) { st.classList.remove('on'); const b = $('#setbtn'); if (b) b.classList.remove('on'); }
   k.classList.add('on');
   const inp = document.getElementById('ksearch'); if (inp) inp.value = '';
@@ -2442,7 +2631,7 @@ function openKnowledge(){
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
 function openConfig(){
-  closeKnowledge();
+  closeKnowledge(); closeBuffs();
   const p = $('#settings'); if (!p) return;
   $('#capmodal').classList.remove('on');           // a capture modal never floats above the config page
   p.classList.add('on');
@@ -2468,10 +2657,11 @@ function closeConfig(){ const p = $('#settings'); if (p) p.classList.remove('on'
 })();
 
 function wheelAction(act){
-  if (act === 'grind'){ closeConfig(); openPanel(() => switchTab('grind')); }
-  else if (act === 'craft'){ closeConfig(); openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
-  else if (act === 'settings'){ openPanel(() => openConfig()); }
-  else if (act === 'knowledge'){ openPanel(() => { closeConfig(); openKnowledge(); }); }
+  if (act === 'grind'){ closeConfig(); closeBuffs(); openPanel(() => switchTab('grind')); }
+  else if (act === 'craft'){ closeConfig(); closeBuffs(); openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
+  else if (act === 'buffs'){ openPanel(() => openBuffs()); }
+  else if (act === 'settings'){ closeBuffs(); openPanel(() => openConfig()); }
+  else if (act === 'knowledge'){ closeBuffs(); openPanel(() => { closeConfig(); openKnowledge(); }); }
   else if (act === 'pin'){
     const v = !pinned; applyPinnedUI(v); window.overlay.setPinned(v);
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');

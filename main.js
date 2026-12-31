@@ -822,6 +822,17 @@ ipcMain.handle('data:pvecombos', () => {
   return pveCache || { source: '', updated: '', classes: [] };
 });
 
+// 💪 buff checklist catalogue: {count, source, items:[{id,n,k,dur,e}]} (built by build_buffs.py)
+let buffsCache = null;
+ipcMain.handle('data:buffs', () => {
+  if (buffsCache) return buffsCache;
+  try {
+    const file = path.join(__dirname, 'data', 'buffs.json');
+    if (fs.existsSync(file)) buffsCache = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch { /* no buffs file → empty */ }
+  return buffsCache || { count: 0, items: [] };
+});
+
 // live Central Market prices (community API arsha.io — cached ~30 min, no key).
 // One request for a comma-separated id list; returns { id: { price, min, max, last, base, stock, ts } }.
 ipcMain.handle('market:prices', async (_e, ids) => {

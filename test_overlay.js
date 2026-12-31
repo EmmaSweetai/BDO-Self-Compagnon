@@ -35,6 +35,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('data:matsubs', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'matsubs.json'), 'utf8')).items || {}; } catch { return {}; } });
   ipcMain.handle('data:grinditems', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'grinditems.json'), 'utf8')); } catch { return {}; } });
   ipcMain.handle('data:pvecombos', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'pvecombos.json'), 'utf8')); } catch { return { classes: [] }; } });
+  ipcMain.handle('data:buffs', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'buffs.json'), 'utf8')); } catch { return { count: 0, items: [] }; } });
   let marketCalls = 0;
   ipcMain.handle('market:prices', (_e, ids) => {
     marketCalls++;
@@ -43,6 +44,11 @@ app.whenReady().then(async () => {
       if (id === '721003') out[id] = { price: 820000, min: 820000, max: 3000000, last: 820000, base: 885000, stock: 5140, ts: Date.now() };
       if (id === '16002') out[id] = { price: 118000, min: 118000, max: 170000, last: 118000, base: 120000, stock: 99000, ts: Date.now() };
       if (id === '44195') out[id] = { price: 2290000, min: 2290000, max: 5000000, last: 2290000, base: 2290000, stock: 59206, ts: Date.now() };
+      // buffs for the 💪 checklist (sort-by-cost tests)
+      if (id === '792') out[id] = { price: 2400000, min: 2350000, max: 3000000, last: 2400000, base: 0, stock: 400, ts: Date.now() };
+      if (id === '664') out[id] = { price: 380000, min: 370000, max: 500000, last: 380000, base: 0, stock: 900, ts: Date.now() };
+      if (id === '9693') out[id] = { price: 1150000, min: 1100000, max: 1500000, last: 1150000, base: 0, stock: 700, ts: Date.now() };
+      if (id === '734') out[id] = { price: 3200000, min: 3100000, max: 4000000, last: 3200000, base: 0, stock: 300, ts: Date.now() };
     }
     return out;
   });
@@ -1119,14 +1125,14 @@ app.whenReady().then(async () => {
 
   // ── radial wheel (compact mode) ──
   const whlInit = await js(`(() => { const w = document.querySelector('#wheel'); return { segs: w.querySelectorAll('.whl').length, hub: !!document.querySelector('#whl-hub'), mode: document.body.dataset.mode }; })()`);
-  ok('radial wheel has 4 segments (Craft / Wiki / Config / Pin) and a hub', whlInit.segs === 4 && whlInit.hub, JSON.stringify(whlInit));
+  ok('radial wheel has 5 segments (Craft / Buffs / Wiki / Config / Pin) and a hub', whlInit.segs === 5 && whlInit.hub, JSON.stringify(whlInit));
 
   await js(`(() => { const h = document.querySelector('#whl-hub'); h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, screenX: 500, screenY: 500 })); window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 500, screenY: 500 })); })()`);
   ok('clicking the hub opens the ring', await js(`document.querySelector('#wheel').classList.contains('open')`));
 
   const whlAnim = await js(`(() => { const segs = [...document.querySelectorAll('#wheel .whl')]; const cs = segs.map(s => getComputedStyle(s)); const halo = getComputedStyle(document.querySelector('.whl-halo'), '::after'); return { names: cs.map(c => c.animationName).join(','), delays: cs.map(c => c.animationDelay).join(','), dur: cs[0].animationDuration, idx: segs.map(s => getComputedStyle(s).getPropertyValue('--i').trim()).join(','), haloAnim: halo.animationName, haloIter: halo.animationIterationCount, haloOp: halo.opacity }; })()`);
-  ok('opening the ring plays a staggered spinning animation: segments orbit in (whlSpinIn, 0/45/90/135 ms) and the halo sweep ring keeps whirling',
-    whlAnim.names === 'whlSpinIn,whlSpinIn,whlSpinIn,whlSpinIn' && whlAnim.delays === '0s,0.045s,0.09s,0.135s' && whlAnim.idx === '0,1,2,3' && whlAnim.haloAnim === 'haloWhirl' && whlAnim.haloIter === 'infinite' && whlAnim.haloOp === '1', JSON.stringify(whlAnim));
+  ok('opening the ring plays a staggered spinning animation: segments orbit in (whlSpinIn, 0/45/90/135/180 ms) and the halo sweep ring keeps whirling',
+    whlAnim.names === 'whlSpinIn,whlSpinIn,whlSpinIn,whlSpinIn,whlSpinIn' && whlAnim.delays === '0s,0.045s,0.09s,0.135s,0.18s' && whlAnim.idx === '0,1,2,3,4' && whlAnim.haloAnim === 'haloWhirl' && whlAnim.haloIter === 'infinite' && whlAnim.haloOp === '1', JSON.stringify(whlAnim));
   const rgbRing = await js(`(() => { const p = getComputedStyle(document.querySelector('.whl-halo'), '::before'); return { name: p.animationName, dur: p.animationDuration, iter: p.animationIterationCount, op: p.opacity, bg: p.backgroundImage.slice(0, 26), mask: (p.webkitMaskImage || p.maskImage || '').slice(0, 30) }; })()`);
   ok('a slow RGB ring circles the open wheel: rainbow conic band (rgbSpin 20s + rgbHue 26s, infinite) on the halo edge',
     rgbRing.name.replace(/\s+/g, '') === 'rgbSpin,rgbHue' && rgbRing.dur.replace(/\s+/g, '') === '20s,26s' && rgbRing.iter.replace(/\s+/g, '') === 'infinite,infinite' && parseFloat(rgbRing.op) > 0.9 && /conic-gradient/.test(rgbRing.bg) && /radial-gradient/.test(rgbRing.mask), JSON.stringify(rgbRing));
@@ -1139,8 +1145,62 @@ app.whenReady().then(async () => {
   ok('wheel hub icon is bigger (≥70px) and centred in the window', hubGeo.w >= 70 && hubGeo.w === hubGeo.h && Math.abs(hubGeo.cx - hubGeo.iw / 2) <= 2 && Math.abs(hubGeo.cy - hubGeo.ih / 2) <= 2, JSON.stringify(hubGeo));
 
   const whlActs = await js(`[...document.querySelectorAll('#wheel .whl')].map(b => b.dataset.act).join(',')`);
-  ok('Wheel carries exactly Craft / Wiki / Config / Pin (Grind slot removed)', whlActs === 'craft,knowledge,settings,pin', 'acts=' + whlActs);
+  ok('Wheel carries exactly Craft / Buffs / Wiki / Config / Pin (Grind slot removed)', whlActs === 'craft,buffs,knowledge,settings,pin', 'acts=' + whlActs);
   ok('⛏ Grind is hidden for now: no tab, no wheel slot', await js(`!document.querySelector('.tab[data-tab="grind"]') && !document.querySelector('#wheel .whl[data-act="grind"]') && !document.querySelector('#grind').classList.contains('on')`));
+
+  // ── 💪 Buff checklist (new wheel segment): every buff, ticked what you keep up, sorted by cost ──
+  await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 600)); return 1; })()`);
+  await sleep(400);
+  const bf1 = await js(`({ on: document.getElementById('bview').classList.contains('on'), n: BUFFS.length, rows: document.querySelectorAll('#blist .brow').length, title: document.getElementById('bview-title').textContent, kinds: [...document.querySelectorAll('#bkinds .bsortch')].map(b => b.dataset.kind) })`);
+  ok('the wheel 💪 Buffs segment opens the buff checklist as its own page, no filter applied (kinds: All · Elixir · Draught · Perfume · Meal · Food · Misc)',
+    bf1.on && bf1.n > 200 && bf1.rows === bf1.n && /Buffs/.test(bf1.title) && bf1.kinds.join(',') === 'All,Elixir,Draught,Perfume,Meal,Food,Misc', JSON.stringify(bf1).slice(0, 300));
+  const bf2 = await js(`({ sample: BUFFS.find(x => x.n === "Beast's Draught"), exp: BUFFS.find(x => x.n === 'EXP Elixir'), priced: Object.keys(BMK).length, seg: (document.querySelector('#wheel .whl[data-act="buffs"] b') || {}).textContent, ico: (document.querySelector('#wheel .whl[data-act="buffs"] span') || {}).textContent })`);
+  ok('buff data is real: effects + duration parsed from the item text (Beast\'s Draught 20 min → Extra AP Against Monsters +15 …, EXP Elixir 10 min → Combat EXP +10%) and the market stub priced 4 of them',
+    bf2.sample && /Extra AP Against Monsters \+15/.test(bf2.sample.e) && bf2.sample.dur === '20 min' && bf2.exp && bf2.exp.e === 'Combat EXP +10%' && bf2.priced === 4 && bf2.seg === 'Buffs' && bf2.ico === '💪', JSON.stringify(bf2).slice(0, 320));
+  const bf3 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; return { first4: rows.slice(0, 4).map(r => r.querySelector('.bname').textContent), costs: rows.slice(0, 6).map(r => BUFFS.find(x => x.id === r.dataset.id)).map(x => bPrice(x)), sortTxt: document.getElementById('bsortcost').textContent, sum: document.getElementById('bsum').textContent }; })()`);
+  ok('the checklist is sorted by cost, cheapest first — Elixir of Amity 380K → Exquisite Cron Meal 1.15M → Beast\'s Draught 2.4M → Perfume of Courage 3.2M → then the unpriced buffs',
+    bf3.first4.join('|') === "Elixir of Amity|Exquisite Cron Meal|Beast's Draught|Perfume of Courage" && bf3.costs[4] === 0 && bf3.costs[5] === 0 && /Cost ↑/.test(bf3.sortTxt) && /Central Market price/.test(bf3.sum), JSON.stringify(bf3).slice(0, 300));
+  await js(`document.getElementById('bsortcost').click()`);
+  await sleep(150);
+  const bf4 = await js(`({ first: document.querySelector('#blist .brow .bname').textContent, sortTxt: document.getElementById('bsortcost').textContent, dir: BDIR })`);
+  ok('clicking Cost flips it — most expensive first (Perfume of Courage 3.2M) and the button reads Cost ↓', bf4.dir === -1 && /Cost ↓/.test(bf4.sortTxt) && bf4.first === 'Perfume of Courage', JSON.stringify(bf4));
+  await js(`document.getElementById('bsortcost').click()`);
+  await sleep(150);
+  await js(`document.querySelector('#blist .brow').click()`);
+  await sleep(150);
+  const bf5 = await js(`({ on: document.querySelector('#blist .brow').classList.contains('on'), chk: document.querySelector('#blist .brow .bchk').textContent, sum: document.getElementById('bsum').textContent, stored: JSON.parse(localStorage.getItem('bdo.buffs') || '{}') })`);
+  ok('clicking a buff ticks it (✔), saves it in localStorage and the summary adds its cost — 1 checked · 380,000 silver',
+    bf5.on && bf5.chk === '✔' && /1 checked · 380,000 silver/.test(bf5.sum) && bf5.stored['664'] === 1 && Object.keys(bf5.stored).length === 1, JSON.stringify(bf5).slice(0, 260));
+  await js(`document.querySelector('#bkinds [data-kind="Draught"]').click()`);
+  await sleep(150);
+  const bf6 = await js(`({ n: document.querySelectorAll('#blist .brow').length, kinds: [...new Set([...document.querySelectorAll('#blist .bkind')].map(x => x.textContent))], set: BUFFS.filter(x => x.k === 'Draught').length, count: document.getElementById('bcount').textContent })`);
+  ok('the kind chips filter the checklist (Draught → only draughts, the count matches)', bf6.kinds.join() === 'Draught' && bf6.n === bf6.set && bf6.n > 10 && bf6.count === bf6.n + ' buffs', JSON.stringify(bf6));
+  await js(`(() => { const i = document.getElementById('bsearch'); i.value = 'harmony'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(150);
+  const bf7 = await js(`({ n: document.querySelectorAll('#blist .brow').length, names: [...document.querySelectorAll('#blist .bname')].map(x => x.textContent).slice(0, 3) })`);
+  ok('the buff search reads names + effects (Draught + "harmony" → the Harmony Draught rows)', bf7.n > 0 && bf7.n < bf6.n && /Harmony Draught/.test(bf7.names.join('|')), JSON.stringify(bf7));
+  await js(`document.getElementById('bclear').click()`);
+  await sleep(120);
+  ok('✕ clears the buff search and the whole kind list is back', await js(`document.getElementById('bsearch').value === '' && BQ === '' && document.querySelectorAll('#blist .brow').length === BUFFS.filter(x => x.k === 'Draught').length`));
+  await js(`document.querySelector('#bkinds [data-kind="All"]').click()`);
+  await sleep(150);
+  await js(`(() => { const r = [...document.querySelectorAll('#blist .brow')].find(x => x.querySelector('.bname').textContent === "Beast's Draught"); r.querySelector('.bcra').click(); })()`);
+  await sleep(450);
+  const bf8 = await js(`({ bview: document.getElementById('bview').classList.contains('on'), tab: activeTab, q: document.getElementById('q').value, hits: [...document.querySelectorAll('#list .card .name')].slice(0, 2).map(x => x.textContent) })`);
+  ok('the 🔨 on a buff row closes the checklist and opens that buff\'s recipe in the crafting tab', !bf8.bview && bf8.tab === 'recipes' && bf8.q === "Beast's Draught" && bf8.hits.includes("Beast's Draught"), JSON.stringify(bf8));
+  await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 400)); return 1; })()`);
+  await sleep(250);
+  const bf9on = await js(`document.getElementById('bview').classList.contains('on')`);
+  await js(`document.getElementById('bview-close').click()`);
+  await sleep(150);
+  ok('✕ close leaves the buff checklist', bf9on && !(await js(`document.getElementById('bview').classList.contains('on')`)), 'wasOn=' + bf9on);
+  await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 400)); return 1; })()`);
+  await sleep(250);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(150);
+  ok('Esc closes the buff checklist too', await js(`!document.getElementById('bview').classList.contains('on') && escTimer === null`));
+  const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, has664: !!(b.buffs && b.buffs['664']) }; })()`);
+  ok('the buff ticks are part of the ⬇ Export data bundle', bexp.has664 === true, JSON.stringify(bexp));
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
   await sleep(300);

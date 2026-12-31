@@ -137,6 +137,7 @@ rule). The helper exits with the app and also when its parent dies (PID check ev
 | Segment | Action |
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
+| 💪 Buffs | Opens the **💪 Buffs checklist** page — every buff in the library (230: Elixir 59 · Draught 40 · Perfume 20 · Meal 30 · Food 68 · Misc 13), sorted by Central Market cost, tick what you keep up |
 | 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos). The ⚡ amplified lightstone values are merged into each set on the Lightstone Effects detail page |
 | ⚙ Config | Opens the panel on the **⚙ Config page** (its own full page — opacity, keybinds, update, data, Twitch). Leave it with **✕ Back**, `Esc`, or any other wheel segment |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
@@ -223,6 +224,16 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   filled with the accent colour, and the Tracked icon gets a small count bubble.
   **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
   type chips and live only there (still found by the search box and in **All**).
+- **💪 Buff checklist** (wheel segment): an own page listing every buff the recipe library knows —
+  **230 buffs** (Elixir 59 · Draught 40 · Perfume 20 · Meal 30 · Food 68 · Misc 13), each with the real
+  effect lines and duration parsed from its BDOCodex item text (`build_buffs.py` → `data/buffs.json`).
+  **Sorted by cost**: Central Market price (arsha.io `market:prices`, 3 requests of ≤ 80 ids, cached 12 h
+  in `bdo.buffmk`) → cheapest first, `Cost ↑` flips to `Cost ↓`, `A → Z` sorts by name, unpriced buffs
+  sink to the bottom. Kind chips (All / Elixir / Draught / Perfume / Meal / Food / Misc) + a search over
+  names **and** effects (`Draught` + `harmony` → the Harmony Draughts). Click a row to tick ✔ what you keep
+  up (stored in `bdo.buffs`, counted in the ⬇ Export bundle); the summary shows `✔ N checked · X silver`.
+  The 🔨 on a row closes the page and opens that buff's recipe in the crafting tab. `Esc` / `✕ close` leave it;
+  HUD wheel now carries 5 segments at 72° (Craft 270° · Buffs 342° · Wiki 54° · Config 126° · Pin 198°).
 - **Exact-type filter row**: pick a section that holds several game types and a second row appears under
   the icons with the exact types and their recipe counts — **Processing → All 3 005 · Heating 2 169 ·
   Grinding 352 · Drying 247 · Shaking 130 · Chopping 54 · Guild Processing 42 · Filtering 11**;

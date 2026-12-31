@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('overlay', {
   loadMatsubs: () => ipcRenderer.invoke('data:matsubs'),
   getGrindItems: () => ipcRenderer.invoke('data:grinditems'),
   loadPveCombos: () => ipcRenderer.invoke('data:pvecombos'),
+  loadBuffs: () => ipcRenderer.invoke('data:buffs'),
   getMarketPrices: (ids) => ipcRenderer.invoke('market:prices', ids),
   capSources: () => ipcRenderer.invoke('cap:sources'),
   capFrame: (id) => ipcRenderer.invoke('cap:frame', id),

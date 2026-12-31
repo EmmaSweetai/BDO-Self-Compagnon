@@ -27,7 +27,8 @@
       "data/descriptions.json",
       "data/matsubs.json",
       "data/grinditems.json",
-      "data/pvecombos.json"
+      "data/pvecombos.json",
+      "data/buffs.json"
     ],
     "win": {
       "target": [
