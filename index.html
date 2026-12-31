@@ -665,6 +665,40 @@
   .brow .bcra{flex:0 0 auto; font-size:11px; opacity:.55; padding:0 1px}
   .brow .bcra:hover{opacity:1}
   .bempty{padding:14px 10px; font-size:10.4px; color:var(--muted); text-align:center}
+  /* ── 🧬 stack profile: which ticked buffs stack, which ones fight for the same slot ── */
+  .bprofbar{display:flex; align-items:center; gap:5px; margin-bottom:4px}
+  .bprofname{flex:1; min-width:60px; padding:3px 6px !important; font-size:9.6px !important; height:auto !important}
+  .bprofs{display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px}
+  .bprofs:empty{display:none}
+  .bprofwrap{display:inline-flex; align-items:center; gap:0}
+  .bprofwrap .bprofchip{border-radius:7px 0 0 7px}
+  .bprofwrap .bx{border-radius:0 7px 7px 0; padding:3px 5px; margin-left:-1px}
+  .bprof{display:none; border:1px solid rgba(var(--accent-rgb),.38); border-radius:9px; padding:5px 7px 6px;
+         margin-bottom:5px; background:rgba(var(--accent-rgb),.06); max-height:124px; overflow-y:auto}
+  .bprof.on{display:block}
+  .bphead{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:9.6px; font-weight:800; color:var(--accent-hi); margin-bottom:3px}
+  .bphead em{font-style:normal; font-weight:700; color:var(--muted); font-size:9px}
+  .bphead .warn{color:#ff9a72}
+  .bphead .tot{margin-left:auto; color:var(--gold); font-variant-numeric:tabular-nums}
+  .bslot{display:flex; align-items:baseline; gap:6px; font-size:9.4px; line-height:1.5}
+  .bslot .sl{flex:0 0 86px; color:var(--muted); font-weight:800; font-size:8.2px; letter-spacing:.3px; text-transform:uppercase;
+             white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bslot .sb{flex:1; min-width:0; color:var(--txt2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bslot .sb b{color:var(--txt); font-weight:700}
+  .bslot .sb i{font-style:normal; color:var(--muted)}
+  .bslot.bad .sb{white-space:normal}
+  .bslot.bad .sb b{color:#ff9a72}
+  .bslot .bkeep{font-family:inherit; font-size:8.4px; font-weight:800; padding:1px 5px; border-radius:5px; cursor:pointer;
+                color:var(--accent-hi); background:transparent; border:1px solid rgba(var(--accent-rgb),.45); white-space:nowrap}
+  .bslot .bkeep:hover{background:rgba(var(--accent-rgb),.18)}
+  .brow.conf{border-color:rgba(255,154,114,.5)}
+  .bstatsel{max-width:150px; font-size:9.4px; padding:2px 4px}
+  .bstatsel.on{border-color:var(--accent-btn); color:var(--accent-hi)}
+  .brow .bstv{flex:0 0 auto; font-size:9.4px; font-weight:800; color:#8ee6a8; font-variant-numeric:tabular-nums; min-width:34px; text-align:right}
+  .brow .bstv.no{color:var(--muted); font-weight:700}
+  .brow .bstv{color:#8ee6a8}
+  html[data-skin="light"] .brow .bstv{color:#1c7a45}
+  html[data-skin="sweetina"] .brow .bstv{color:#ffc6e6}
   #kview{position:absolute; inset:0; z-index:46; display:none; flex-direction:column; padding:9px 11px 8px;
          background:var(--solid-bg); border-radius:14px; overflow:hidden}
   #kview.on{display:flex}
@@ -1070,7 +1104,7 @@
   <div id="settings" class="settings">
     <div class="sethead">
       <span class="settitle">⚙ Config</span>
-      <button id="set-close" class="set-mini" title="Back to crafting (Esc)">✕ Back</button>
+      <button id="set-close" class="set-mini" title="Back to the radial menu (Esc)">✕ Back</button>
     </div>
     <div class="set-row">
       <span class="set-lab">Opacity</span>
@@ -1198,9 +1232,19 @@
     <div class="bbar">
       <button id="bsortcost" class="bsortch on" type="button" title="Sort by the Central Market price">Cost ↑</button>
       <button id="bsortname" class="bsortch" type="button" title="Sort by name">A → Z</button>
+      <select id="bstatsort" class="ksort bstatsel" aria-label="Sort the buffs by a stat" title="Sort by a stat — All AP, Extra AP Against Monsters, Combat EXP, Critical Hit …"></select>
+      <button id="bstatonly" class="bsortch" type="button" style="display:none" title="Hide the buffs that do not have this stat">only ⚡</button>
       <span id="bcount" class="kcount"></span>
     </div>
     <div class="bsum" id="bsum"></div>
+    <div class="bprofbar">
+      <input id="bprof-name" class="tw-inp bprofname" placeholder="profile name — Grind, EXP, Boss…" spellcheck="false" autocomplete="off"
+             title="Name for this stack profile">
+      <button id="bprof-save" class="bsortch" type="button" title="Save the ticked buffs as a stack profile">💾 Save profile</button>
+      <button id="bprof-clear" class="bsortch" type="button" title="Untick every buff">⌫ clear</button>
+    </div>
+    <div id="bprofs" class="bprofs"></div>
+    <div id="bprof" class="bprof"></div>
     <div id="blist" class="blist"></div>
   </div>
   <div id="toast"></div>
@@ -2018,7 +2062,7 @@ async function boot(){
   $('#closebtn').addEventListener('click', () => hideToTray());
 
   // radial wheel (compact mode) + back-to-wheel button in the header
-  el.wheelbtn.addEventListener('click', () => { applyModeUI('compact'); window.overlay.setMode('compact'); });
+  el.wheelbtn.addEventListener('click', backToWheel);
   wireWheel();
   if (window.overlay.onMode) window.overlay.onMode(m => applyModeUI(m));
 
@@ -2051,7 +2095,7 @@ async function boot(){
     if (!t || !t.closest('#settings')) stopKeyRec();   // clicking away cancels a key recording (the Config page stays)
   });
   const sclose = document.getElementById('set-close');
-  if (sclose) sclose.addEventListener('click', closeConfig);
+  if (sclose) sclose.addEventListener('click', leaveConfig);
 
   if (window.overlay.onLocked) window.overlay.onLocked(applyLocked);
   if (window.overlay.onOpacity) window.overlay.onOpacity(v => { opacity = v; syncOpacityUI(); showOpacity(); });
@@ -2073,7 +2117,7 @@ function hideToTray(){
 }
 function escPress(){
   const cf = $('#settings');
-  if (cf && cf.classList.contains('on')){ closeConfig(); return; }   // Config page: Esc = back to crafting
+  if (cf && cf.classList.contains('on')){ leaveConfig(); return; }   // Config page: Esc = back to the radial menu
   const bvp = document.getElementById('bview');
   if (bvp && bvp.classList.contains('on')){ closeBuffs(); return; }   // Buff checklist: Esc = back to crafting
   if (escTimer){
@@ -2090,22 +2134,38 @@ function escPress(){
 /* ── 💪 buff checklist page: every buff in the recipe library, ticked what you keep up, sorted by cost ──
    Data: data/buffs.json (build_buffs.py — real effects + duration from the BDOCodex item text).
    Cost = live Central Market price (market:prices → arsha.io), cached 12 h in localStorage 'bdo.buffmk'. */
-let BUFFS = [];            // [{id, n, k, dur, e}]
-let BCHK = {};             // buff id → 1 (ticked = you keep it up)
+let BUFFS = [];            // [{id, n, k, g, dur, e, st:[{s,v,u}]}]
+let BCHK = {};             // buff id → 1 (ticked = it is part of the stack profile)
 let BMK = {};              // buff id → { price, last, min, max, base, stock, ts }
 let BKIND = 'All';
-let BSORT = 'cost';        // 'cost' | 'name'
-let BDIR = 1;              // 1 = cheap → expensive / A → Z, -1 = the other way
+let BSORT = 'cost';        // 'cost' | 'name' | 'stat'
+let BDIR = 1;              // 1 = cheap → expensive / A → Z / stat small → big, -1 = the other way
+let BSTAT = '';            // the stat the list is sorted by ('All AP', 'Extra AP Against Monsters', 'Combat EXP' …)
+let BONLY = false;         // with a stat sort: hide the buffs that do not have that stat
 let BQ = '';
+let BPROF = [];            // saved stack profiles [{ n, ids:[…] }]
 const BKINDS = ['All', 'Elixir', 'Draught', 'Perfume', 'Meal', 'Food', 'Misc'];
+// stack slots — the game's own rules (see the ※ lines of the item text): one food/meal, one
+// elixir-or-draught, one perfume; EXP scrolls conflict 530% ↔ 555%; mercenary buffs conflict;
+// whale tendon elixirs stack with everything else.
+const BSLOT = { food: 'Food / Meal', elixir: 'Elixir / Draught', perfume: 'Perfume', scroll: 'EXP scroll', whale: 'Whale tendon', mercenary: 'Mercenary', misc: 'Extra' };
+const BSLOT_ORDER = ['food', 'elixir', 'perfume', 'scroll', 'whale', 'mercenary', 'misc'];
 
 function bSaveChk(){ try { localStorage.setItem('bdo.buffs', JSON.stringify(BCHK)); } catch {} }
-function bSaveSort(){ try { localStorage.setItem('bdo.bsort', JSON.stringify({ s: BSORT, d: BDIR })); } catch {} }
+function bSaveSort(){ try { localStorage.setItem('bdo.bsort', JSON.stringify({ s: BSORT, d: BDIR, st: BSTAT, only: BONLY })); } catch {} }
 function bSaveMk(){ try { localStorage.setItem('bdo.buffmk', JSON.stringify({ ts: Date.now(), m: BMK })); } catch {} }
+function bSaveProf(){ try { localStorage.setItem('bdo.bprofiles', JSON.stringify(BPROF)); } catch {} }
 function bLoad(){
   try { const o = JSON.parse(localStorage.getItem('bdo.buffs') || '{}'); BCHK = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch { BCHK = {}; }
-  try { const v = JSON.parse(localStorage.getItem('bdo.bsort') || 'null'); if (v && (v.s === 'cost' || v.s === 'name')){ BSORT = v.s; BDIR = v.d === -1 ? -1 : 1; } } catch {}
+  try {
+    const v = JSON.parse(localStorage.getItem('bdo.bsort') || 'null');
+    if (v && (v.s === 'cost' || v.s === 'name' || v.s === 'stat')){
+      BSORT = v.s; BDIR = v.d === -1 ? -1 : 1; BSTAT = String(v.st || ''); BONLY = !!v.only;
+      if (BSORT === 'stat' && !BSTAT) BSORT = 'cost';
+    }
+  } catch {}
   try { const c = JSON.parse(localStorage.getItem('bdo.buffmk') || 'null'); if (c && c.m && Date.now() - (c.ts || 0) < 12 * 3600e3) BMK = c.m; } catch {}
+  try { const a = JSON.parse(localStorage.getItem('bdo.bprofiles') || '[]'); BPROF = Array.isArray(a) ? a.filter(x => x && Array.isArray(x.ids)).map(x => ({ n: String(x.n || 'Profile'), ids: x.ids.map(String) })) : []; } catch { BPROF = []; }
 }
 async function loadBuffs(){
   bLoad();
@@ -2114,16 +2174,47 @@ async function loadBuffs(){
   renderBuffs();
 }
 function bPrice(it){ const m = BMK[it.id]; return m && m.price ? +m.price : 0; }
+
+// ── stats: every effect line "Name +N%" → { s, v, u } in data/buffs.json ──
+let BSTATS = null;          // [{ s, n }] most common first
+function bStats(){
+  if (BSTATS) return BSTATS;
+  const c = {};
+  for (const it of BUFFS) for (const st of (it.st || [])) c[st.s] = (c[st.s] || 0) + 1;
+  BSTATS = Object.keys(c).map(s => ({ s, n: c[s] })).sort((a, b) => b.n - a.n || a.s.localeCompare(b.s));
+  return BSTATS;
+}
+function bStatVal(it, name){          // total of that stat on a buff (0 when it has none)
+  let v = 0, hit = false;
+  for (const st of (it.st || [])) if (st.s === name){ v += +st.v || 0; hit = true; }
+  return hit ? v : null;
+}
+function bStatText(it, name){
+  const st = (it.st || []).filter(x => x.s === name);
+  if (!st.length) return '';
+  const v = st.reduce((n, x) => n + (+x.v || 0), 0);
+  return (v > 0 ? '+' : '') + v + (st[0].u || '');
+}
+
 function bShown(){
   const toks = BQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = BUFFS.filter(it => {
     if (BKIND !== 'All' && it.k !== BKIND) return false;
+    if (BSORT === 'stat' && BSTAT && BONLY && bStatVal(it, BSTAT) === null) return false;
     if (!toks.length) return true;
     const hay = (it.n + ' ' + it.k + ' ' + it.e + ' ' + it.dur).toLowerCase();
     return toks.every(t => hay.includes(t));
   });
   list.sort((a, b) => {
     if (BSORT === 'name'){ const c = a.n.localeCompare(b.n); return BDIR === 1 ? c : -c; }
+    if (BSORT === 'stat' && BSTAT){
+      const va = bStatVal(a, BSTAT), vb = bStatVal(b, BSTAT);
+      if (va === null && vb === null) return a.n.localeCompare(b.n);
+      if (va === null) return 1;               // buffs without the stat sink to the bottom
+      if (vb === null) return -1;
+      if (va !== vb) return BDIR === 1 ? va - vb : vb - va;
+      return bPrice(a) - bPrice(b);
+    }
     const pa = bPrice(a), pb = bPrice(b);
     if (!pa && !pb) return a.n.localeCompare(b.n);
     if (!pa) return 1;                          // unknown price always sinks to the bottom
@@ -2132,6 +2223,13 @@ function bShown(){
   });
   return list;
 }
+
+function bStack(){                              // ticked buffs grouped by stack slot
+  const out = {};
+  for (const it of BUFFS) if (BCHK[it.id]){ const g = it.g || 'misc'; (out[g] = out[g] || []).push(it); }
+  return out;
+}
+
 function renderBuffs(){
   const box = document.getElementById('blist'); if (!box) return;
   const kinds = document.getElementById('bkinds');
@@ -2140,27 +2238,80 @@ function renderBuffs(){
     kinds.innerHTML = BKINDS.map(k =>
       `<button class="bsortch${BKIND === k ? ' on' : ''}" data-kind="${k}" type="button">${k} <i>${k === 'All' ? BUFFS.length : (cnt[k] || 0)}</i></button>`).join('');
   }
-  const sc = document.getElementById('bsortcost'), sn = document.getElementById('bsortname');
+  const sc = document.getElementById('bsortcost'), sn = document.getElementById('bsortname'), ss = document.getElementById('bstatsort'), so = document.getElementById('bstatonly');
   if (sc){ sc.classList.toggle('on', BSORT === 'cost'); sc.textContent = 'Cost ' + (BDIR === 1 ? '↑' : '↓'); }
-  if (sn){ sn.classList.toggle('on', BSORT === 'name'); }
+  if (sn) sn.classList.toggle('on', BSORT === 'name');
+  if (ss){
+    ss.innerHTML = `<option value="">↕ sort by stat…</option>` + bStats().map(x => `<option value="${esc(x.s)}">${esc(x.s)} (${x.n})</option>`).join('');
+    ss.value = (BSORT === 'stat') ? BSTAT : '';
+    ss.classList.toggle('on', BSORT === 'stat');
+  }
+  if (so) so.style.display = (BSORT === 'stat' && BSTAT) ? '' : 'none';
+  if (so) so.classList.toggle('on', BONLY);
+
   const list = bShown();
   const cc = document.getElementById('bcount'); if (cc) cc.textContent = list.length.toLocaleString() + ' buff' + (list.length === 1 ? '' : 's');
+
+  const st = bStack(), groups = Object.keys(st);
+  const conflicts = groups.filter(g => st[g].length > 1);
+  const confIds = new Set(conflicts.flatMap(g => st[g].map(x => x.id)));
   let sum = 0, n = 0;
   for (const it of BUFFS) if (BCHK[it.id]){ n++; sum += bPrice(it); }
   const sm = document.getElementById('bsum');
   if (sm) sm.textContent = '✔ ' + n + ' checked' + (sum ? ' · ' + fmtFull(sum) + ' silver' : '') + ' · Central Market price (last sale)';
+
   box.innerHTML = list.length ? list.map(it => {
     const p = bPrice(it), on = !!BCHK[it.id];
+    const stv = (BSORT === 'stat' && BSTAT) ? bStatText(it, BSTAT) : '';
     const tip = p ? `${it.n} — ${fmtFull(p)} silver on the Central Market · click to tick / untick`
                   : `${it.n} — no Central Market price yet (press ⟳ prices) · click to tick / untick`;
-    return `<div class="brow${on ? ' on' : ''}" data-id="${esc(it.id)}" title="${esc(tip)}">` +
+    return `<div class="brow${on ? ' on' : ''}${confIds.has(it.id) ? ' conf' : ''}" data-id="${esc(it.id)}" title="${esc(tip)}">` +
       `<span class="bchk">${on ? '✔' : ''}</span>` +
       `<span class="bmain"><span class="bn"><span class="bname">${esc(it.n)}</span><i class="bkind">${esc(it.k)}</i><span class="bdur">${esc(it.dur)}</span></span>` +
       `<span class="beff">${esc(it.e)}</span></span>` +
+      ((BSORT === 'stat' && BSTAT) ? `<span class="bstv${stv ? '' : ' no'}">${stv ? esc(stv) : '—'}</span>` : '') +
       `<span class="bcost${p ? '' : ' none'}">${p ? fmtShort(p) : '—'}</span>` +
       `<span class="bcra" data-craft="1" title="Open its recipe in the crafting tab">🔨</span></div>`;
-  }).join('') : `<div class="bempty">No buff matches “${esc(BQ)}”${BKIND !== 'All' ? ' in ' + esc(BKIND) : ''}.</div>`;
+  }).join('') : `<div class="bempty">No buff matches “${esc(BQ)}”${BKIND !== 'All' ? ' in ' + esc(BKIND) : ''}${BSORT === 'stat' && BONLY && BSTAT ? ' with ' + esc(BSTAT) : ''}.</div>`;
+  renderProfile();
 }
+
+// ── 🧬 stack profile: the buffs that actually stack together (one per slot) ──
+function renderProfile(){
+  const box = document.getElementById('bprof'); if (!box) return;
+  const chips = document.getElementById('bprofs');
+  if (chips) chips.innerHTML = BPROF.map((pr, i) =>
+    `<span class="bprofwrap"><button class="bsortch bprofchip" data-prof="${i}" type="button" title="Load this profile — ${pr.ids.length} buff${pr.ids.length === 1 ? '' : 's'}">🧬 ${esc(pr.n)} <i>${pr.ids.length}</i></button>` +
+    `<button class="bsortch bx" data-del="${i}" type="button" title="Delete this profile">✕</button></span>`).join('');
+
+  const st = bStack();
+  const keys = Object.keys(st).sort((a, b) => BSLOT_ORDER.indexOf(a) - BSLOT_ORDER.indexOf(b));
+  if (!keys.length){ box.classList.remove('on'); box.innerHTML = ''; return; }
+  let total = 0, n = 0, slots = 0;
+  const bad = keys.filter(g => st[g].length > 1);
+  const rows = keys.map(g => {
+    const items = st[g].slice().sort((a, b) => bPrice(b) - bPrice(a) || a.n.localeCompare(b.n));
+    n += items.length; slots++;
+    total += items.reduce((s, it) => s + bPrice(it), 0);
+    if (items.length === 1){
+      const it = items[0];
+      return `<div class="bslot"><span class="sl">${esc(BSLOT[g] || g)}</span>` +
+             `<span class="sb"><b>${esc(it.n)}</b> <i>· ${esc(it.dur)}${bPrice(it) ? ' · ' + fmtShort(bPrice(it)) : ''}</i></span></div>`;
+    }
+    // two buffs fighting for the same slot → only the last one used applies
+    return `<div class="bslot bad"><span class="sl">${esc(BSLOT[g] || g)} ⚠</span>` +
+           `<span class="sb"><b>${items.length} ticked — only the last used applies:</b> ` +
+           items.map((it, k) => `<b>${esc(it.n)}</b>${(k < items.length - 1 ? ', ' : ' ')}<button class="bkeep" type="button" data-keep="${esc(it.id)}" data-slot="${esc(g)}" title="Keep only this one in this slot">keep</button> `).join('') +
+           `</span></div>`;
+  }).join('');
+  box.innerHTML =
+    `<div class="bphead"><span>🧬 Stack profile</span>` +
+    `<em>${n} buff${n === 1 ? '' : 's'} · ${slots} slot${slots === 1 ? '' : 's'}</em>` +
+    (bad.length ? `<span class="warn">⚠ ${bad.length} conflict${bad.length === 1 ? '' : 's'} — one per slot</span>` : `<em>· all stack ✔</em>`) +
+    `<span class="tot">${total ? fmtFull(total) + ' silver' : ''}</span></div>` + rows;
+  box.classList.add('on');
+}
+
 function openBuffs(){
   closeKnowledge(); closeConfig();
   const cm = document.getElementById('capmodal'); if (cm) cm.classList.remove('on');
@@ -2196,9 +2347,17 @@ async function bMarketRefresh(silent){
   const kinds = document.getElementById('bkinds');
   if (kinds) kinds.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('[data-kind]') : null; if (!b) return; BKIND = b.dataset.kind; renderBuffs(); });
   const sc = document.getElementById('bsortcost');
-  if (sc) sc.addEventListener('click', () => { if (BSORT === 'cost') BDIR = -BDIR; else { BSORT = 'cost'; BDIR = 1; } bSaveSort(); renderBuffs(); });
+  if (sc) sc.addEventListener('click', () => { if (BSORT === 'cost') BDIR = -BDIR; else { BSORT = 'cost'; BDIR = 1; } BSTAT = ''; bSaveSort(); renderBuffs(); });
   const sn = document.getElementById('bsortname');
-  if (sn) sn.addEventListener('click', () => { if (BSORT === 'name') BDIR = -BDIR; else { BSORT = 'name'; BDIR = 1; } bSaveSort(); renderBuffs(); });
+  if (sn) sn.addEventListener('click', () => { if (BSORT === 'name') BDIR = -BDIR; else { BSORT = 'name'; BDIR = 1; } BSTAT = ''; bSaveSort(); renderBuffs(); });
+  const ss = document.getElementById('bstatsort');
+  if (ss) ss.addEventListener('change', () => {
+    if (ss.value){ BSORT = 'stat'; BSTAT = ss.value; BDIR = -1; BONLY = false; }   // highest value first
+    else { BSORT = 'cost'; BSTAT = ''; BDIR = 1; BONLY = false; }
+    bSaveSort(); renderBuffs();
+  });
+  const so = document.getElementById('bstatonly');
+  if (so) so.addEventListener('click', () => { BONLY = !BONLY; bSaveSort(); renderBuffs(); });
   const box = document.getElementById('blist');
   if (box) box.addEventListener('click', (e) => {
     const row = e.target.closest ? e.target.closest('.brow') : null; if (!row) return;
@@ -2212,6 +2371,36 @@ async function bMarketRefresh(silent){
     if (BCHK[id]) delete BCHK[id]; else BCHK[id] = 1;
     bSaveChk(); renderBuffs();
   });
+  // 🧬 stack profile: keep-only buttons, saved profiles (load / delete), save, clear
+  const prof = document.getElementById('bprof');
+  if (prof) prof.addEventListener('click', (e) => {
+    const k = e.target.closest ? e.target.closest('.bkeep') : null; if (!k) return;
+    const keep = k.dataset.keep, slot = k.dataset.slot;
+    for (const it of BUFFS) if ((it.g || 'misc') === slot && it.id !== keep) delete BCHK[it.id];
+    BCHK[keep] = 1; bSaveChk(); renderBuffs();
+  });
+  const chips = document.getElementById('bprofs');
+  if (chips) chips.addEventListener('click', (e) => {
+    const del = e.target.closest ? e.target.closest('[data-del]') : null;
+    if (del){ BPROF.splice(+del.dataset.del, 1); bSaveProf(); renderProfile(); return; }
+    const b = e.target.closest ? e.target.closest('[data-prof]') : null; if (!b) return;
+    const pr = BPROF[+b.dataset.prof]; if (!pr) return;
+    BCHK = {}; for (const id of pr.ids) if (BUFFS.some(x => x.id === id)) BCHK[id] = 1;
+    bSaveChk(); renderBuffs(); toast('🧬 Profile “' + pr.n + '” loaded — ' + pr.ids.length + ' buff' + (pr.ids.length === 1 ? '' : 's'));
+  });
+  const psave = document.getElementById('bprof-save');
+  if (psave) psave.addEventListener('click', () => {
+    const ids = Object.keys(BCHK).filter(id => BUFFS.some(x => x.id === id));
+    if (!ids.length){ toast('💪 Tick some buffs first'); return; }
+    const nmIn = document.getElementById('bprof-name');
+    const name = (nmIn && nmIn.value.trim()) || ('Profile ' + (BPROF.length + 1));
+    const ex = BPROF.findIndex(x => x.n.toLowerCase() === name.toLowerCase());
+    if (ex >= 0) BPROF[ex] = { n: name, ids }; else BPROF.push({ n: name, ids });
+    bSaveProf(); if (nmIn) nmIn.value = ''; renderProfile();
+    toast('🧬 Profile “' + name + '” saved — ' + ids.length + ' buff' + (ids.length === 1 ? '' : 's'));
+  });
+  const pclr = document.getElementById('bprof-clear');
+  if (pclr) pclr.addEventListener('click', () => { BCHK = {}; bSaveChk(); renderBuffs(); });
 })();
 
 /* ── radial wheel (compact mode) ────────────────────────────────── */
@@ -2638,7 +2827,10 @@ function openConfig(){
   p.scrollTop = 0;
   syncOpacityUI();
 }
+// back to the compact radial wheel (same path as the header ◉ button)
+function backToWheel(){ applyModeUI('compact'); window.overlay.setMode('compact'); }
 function closeConfig(){ const p = $('#settings'); if (p) p.classList.remove('on'); stopKeyRec(); }
+function leaveConfig(){ closeConfig(); backToWheel(); }   // ✕ Back / Esc → straight back to the radial menu
 (function wireKnowledge(){
   const close = document.getElementById('kview-close'); if (close) close.addEventListener('click', closeKnowledge);
   const inp = document.getElementById('ksearch'); if (inp) inp.addEventListener('input', renderKCombos);

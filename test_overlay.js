@@ -622,12 +622,15 @@ app.whenReady().then(async () => {
   ok('a click on the page never closes Config — there is nothing underneath to click by accident', await js(`document.querySelector('#settings').classList.contains('on')`));
   await js(`document.getElementById('set-close').click()`);
   await sleep(120);
-  ok('the ✕ Back button closes the Config page and the page underneath (crafting / tracker) is interactive again', await js(`!document.querySelector('#settings').classList.contains('on') && (() => { const a = document.getElementById('app').getBoundingClientRect(); const top = document.elementFromPoint(Math.round(a.left + a.width / 2), Math.round(a.top + 60)); return !document.getElementById('settings').contains(top); })()`));
+  ok('the ✕ Back button closes the Config page and goes back to the radial menu (compact wheel mode)', await js(`!document.querySelector('#settings').classList.contains('on') && document.body.dataset.mode === 'compact' && getComputedStyle(document.getElementById('wheel')).display !== 'none' && getComputedStyle(document.getElementById('app')).display === 'none'`));
+  await js(`wheelAction('settings')`);
+  await sleep(350);
+  ok('reopening Config from the wheel puts the panel back (mode panel, page on)', await js(`document.body.dataset.mode === 'panel' && document.getElementById('settings').classList.contains('on')`));
   await js(`wheelAction('settings')`);
   await sleep(240);
   await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await sleep(120);
-  ok('Escape closes the Config page too (and does not arm the double-Esc quit)', await js(`!document.querySelector('#settings').classList.contains('on') && escTimer === null`));
+  ok('Escape closes the Config page too, back to the radial menu and without arming the double-Esc quit', await js(`!document.querySelector('#settings').classList.contains('on') && escTimer === null && document.body.dataset.mode === 'compact'`));
   await js(`wheelAction('craft')`);
   await sleep(220);
   await js(`wheelAction('settings')`);
@@ -1184,6 +1187,66 @@ app.whenReady().then(async () => {
   ok('✕ clears the buff search and the whole kind list is back', await js(`document.getElementById('bsearch').value === '' && BQ === '' && document.querySelectorAll('#blist .brow').length === BUFFS.filter(x => x.k === 'Draught').length`));
   await js(`document.querySelector('#bkinds [data-kind="All"]').click()`);
   await sleep(150);
+
+  // ── 🧬 stack profile: buffs that stack together (one per game slot) ──
+  const bsd = await js(`(() => { const g = (id) => (BUFFS.find(x => x.id === id) || {}).g; const st = (id) => (BUFFS.find(x => x.id === id) || {}).st || []; return { draught: g('792'), meal: g('9693'), perfume: g('734'), scroll: g('750298'), whale: g('1360'), monkeySt: st('792').find(x => x.s === 'Extra AP Against Monsters') }; })()`);
+  ok('buffs.json carries a stack slot per buff (draughts + elixirs → elixir, meals/dishes → food, perfumes → perfume, EXP scrolls → scroll) and the parsed stats (Beast\'s Draught → Extra AP Against Monsters 15)',
+    bsd.draught === 'elixir' && bsd.meal === 'food' && bsd.perfume === 'perfume' && bsd.scroll === 'scroll' && bsd.whale === 'whale' && bsd.monkeySt && bsd.monkeySt.v === 15, JSON.stringify(bsd));
+  await js(`document.getElementById('bprof-clear').click()`);
+  await sleep(150);
+  ok('with nothing ticked the profile box stays hidden', await js(`!document.getElementById('bprof').classList.contains('on')`));
+  await js(`(() => { BCHK = { '9693': 1, '792': 1, '734': 1 }; bSaveChk(); renderBuffs(); })()`);
+  await sleep(180);
+  const bsp1 = await js(`(() => { const p = document.getElementById('bprof'); return { on: p.classList.contains('on'), head: p.querySelector('.bphead').textContent, slots: [...p.querySelectorAll('.bslot')].map(r => r.querySelector('.sl').textContent.trim()), bad: p.querySelectorAll('.bslot.bad').length, keeps: p.querySelectorAll('.bkeep').length, total: p.querySelector('.tot').textContent }; })()`);
+  ok('a meal + a draught + a perfume are 3 slots that all stack — 🧬 Stack profile reads 3 buffs · 3 slots · all stack ✔ with the total cost (3,200,000 + 2,400,000 + 1,150,000 = 6,750,000 in the stub)',
+    bsp1.on && /3 buffs · 3 slots/.test(bsp1.head) && /all stack/.test(bsp1.head) && bsp1.bad === 0 && bsp1.keeps === 0 && bsp1.slots.join('|') === 'Food / Meal|Elixir / Draught|Perfume' && /6,750,000 silver/.test(bsp1.total), JSON.stringify(bsp1));
+  await js(`(() => { BCHK['664'] = 1; bSaveChk(); renderBuffs(); })()`);   // 2nd elixir → same slot
+  await sleep(180);
+  const bsp2 = await js(`(() => { const p = document.getElementById('bprof'); const bad = p.querySelector('.bslot.bad'); return { bad: p.querySelectorAll('.bslot.bad').length, head: p.querySelector('.bphead').textContent, txt: bad ? bad.textContent.trim().slice(0, 150) : '', keeps: bad ? bad.querySelectorAll('.bkeep').length : 0, confRows: document.querySelectorAll('#blist .brow.conf').length }; })()`);
+  ok('two elixirs / draughts in the same slot raise a conflict: ⚠ 1 conflict, the slot says only the last used applies and offers keep buttons (rows flagged .conf)',
+    bsp2.bad === 1 && /1 conflict/.test(bsp2.head) && /only the last used applies/i.test(bsp2.txt) && bsp2.keeps === 2 && bsp2.confRows === 2, JSON.stringify(bsp2));
+  await js(`(() => { const p = document.getElementById('bprof'); const b = [...p.querySelectorAll('.bslot.bad .bkeep')].find(x => x.dataset.keep === '792'); b.click(); })()`);
+  await sleep(180);
+  const bsp3 = await js(`(() => { const p = document.getElementById('bprof'); return { bad: p.querySelectorAll('.bslot.bad').length, elixirs: BUFFS.filter(x => x.g === 'elixir' && BCHK[x.id]).map(x => x.n), head: p.querySelector('.bphead').textContent }; })()`);
+  ok('clicking keep on Beast\'s Draught drops the other elixir from the slot — back to 0 conflicts, 1 elixir left',
+    bsp3.bad === 0 && bsp3.elixirs.length === 1 && bsp3.elixirs[0] === "Beast's Draught" && /all stack/.test(bsp3.head), JSON.stringify(bsp3));
+  // 💾 save / load / delete a profile
+  await js(`(() => { const i = document.getElementById('bprof-name'); i.value = 'Grind'; document.getElementById('bprof-save').click(); })()`);
+  await sleep(180);
+  const bsp4 = await js(`(() => ({ profs: JSON.parse(localStorage.getItem('bdo.bprofiles') || '[]'), chips: [...document.querySelectorAll('#bprofs .bprofchip')].map(c => c.textContent.replace(/\s+/g, ' ').trim()), nameCleared: document.getElementById('bprof-name').value === '' }))()`);
+  ok('💾 Save profile stores the ticked set under its name (Grind, 3 buffs) and shows a profile chip', bsp4.profs.length === 1 && bsp4.profs[0].n === 'Grind' && bsp4.profs[0].ids.length === 3 && /Grind/.test(bsp4.chips[0]) && bsp4.nameCleared, JSON.stringify(bsp4));
+  await js(`document.getElementById('bprof-clear').click()`);
+  await sleep(150);
+  await js(`document.querySelector('#bprofs .bprofchip').click()`);
+  await sleep(180);
+  const bsp5 = await js(`({ ticks: Object.keys(BCHK).length, ids: Object.keys(BCHK).sort(), bad: document.querySelectorAll('#bprof .bslot.bad').length, rows: document.querySelectorAll('#blist .brow.on').length })`);
+  ok('clicking the profile chip reloads its 3 buffs into the checklist (and the profile still stacks ✔)', bsp5.ticks === 3 && bsp5.ids.join() === '734,792,9693' && bsp5.bad === 0 && bsp5.rows === 3, JSON.stringify(bsp5));
+  await js(`document.querySelector('#bprofs .bx').click()`);
+  await sleep(150);
+  ok('the ✕ on a profile chip deletes the profile', await js(`JSON.parse(localStorage.getItem('bdo.bprofiles') || '[]').length === 0 && document.querySelectorAll('#bprofs .bprofchip').length === 0`));
+
+  // ── sort by a stat: All AP, Extra AP Against Monsters, Combat EXP … ──
+  const bst0 = await js(`(() => { const o = [...document.querySelectorAll('#bstatsort option')]; return { opts: o.length, first: o.slice(1, 5).map(x => x.value), ap: o.some(x => x.value === 'All AP'), mons: o.some(x => x.value === 'Extra AP Against Monsters') }; })()`);
+  ok('the stat picker lists the parsed stats (63 of them — top: Max HP, Movement Speed, Max Stamina, All AP; incl. Extra AP Against Monsters)', bst0.opts > 40 && bst0.first[0] === 'Max HP' && bst0.first[3] === 'All AP' && bst0.ap && bst0.mons, JSON.stringify(bst0));
+  await js(`(() => { const s = document.getElementById('bstatsort'); s.value = 'All AP'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(220);
+  const bst1 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; const vals = rows.map(r => bStatVal(BUFFS.find(x => x.id === r.dataset.id), 'All AP')); return { sort: BSORT, stat: BSTAT, dir: BDIR, first: vals[0], nonNull: vals.filter(v => v !== null).length, sorted: vals.filter(v => v !== null).every((v, i, a) => i === 0 || a[i-1] >= v), nullsTail: vals.slice(vals.filter(v => v !== null).length).every(v => v === null), badge: (rows[0].querySelector('.bstv') || {}).textContent, badges: document.querySelectorAll('#blist .bstv').length, rows: rows.length, on: document.getElementById('bstatsort').classList.contains('on') }; })()`);
+  ok('picking All AP sorts the list by it, highest first (+20 …), rows without it sink to the bottom and every row shows its value in a badge',
+    bst1.sort === 'stat' && bst1.stat === 'All AP' && bst1.dir === -1 && bst1.first > 0 && bst1.sorted && bst1.nullsTail && /^\+/.test(bst1.badge) && bst1.badges === bst1.rows && bst1.on, JSON.stringify(bst1).slice(0, 320));
+  await js(`document.getElementById('bstatonly').click()`);
+  await sleep(200);
+  const bst2 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; return { only: BONLY, rows: rows.length, allHave: rows.every(r => r.querySelector('.bstv') && !r.querySelector('.bstv').classList.contains('no')), on: document.getElementById('bstatonly').classList.contains('on'), count: document.getElementById('bcount').textContent }; })()`);
+  ok('only ⚡ hides the buffs without that stat — every remaining row has its All AP value', bst2.only && bst2.on && bst2.allHave && bst2.rows > 0 && bst2.rows < bst1.rows && /buff/.test(bst2.count), JSON.stringify(bst2));
+  await js(`(() => { const s = document.getElementById('bstatsort'); s.value = 'Extra AP Against Monsters'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(200);
+  const bst3 = await js(`(() => { const rows = [...document.querySelectorAll('#blist .brow')]; const vals = rows.map(r => bStatVal(BUFFS.find(x => x.id === r.dataset.id), 'Extra AP Against Monsters')); const nn = vals.filter(v => v !== null); return { stat: BSTAT, top: rows[0].querySelector('.bname').textContent, first: nn[0], sorted: nn.every((v, i, a) => i === 0 || a[i-1] >= v) && nn.length < vals.length, n: rows.length }; })()`);
+  ok('changing the stat to Extra AP Against Monsters re-sorts by it (Frenzy Draught of Corruption +35 on top, value shown)', bst3.stat === 'Extra AP Against Monsters' && /Frenzy Draught of Corruption/.test(bst3.top) && bst3.first === 35 && bst3.sorted && bst3.n > 0, JSON.stringify(bst3));
+  await js(`(() => { const s = document.getElementById('bstatsort'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(200);
+  const bst4 = await js(`({ sort: BSORT, stat: BSTAT, badges: document.querySelectorAll('#blist .bstv').length, only: getComputedStyle(document.getElementById('bstatonly')).display, costBtn: document.getElementById('bsortcost').classList.contains('on') })`);
+  ok('clearing the stat picker goes back to the cost sort (no stat badges, only ⚡ hidden, Cost button lit)', bst4.sort === 'cost' && bst4.stat === '' && bst4.badges === 0 && bst4.only === 'none' && bst4.costBtn, JSON.stringify(bst4));
+  await js(`document.querySelector('#bkinds [data-kind="All"]').click()`);
+  await sleep(150);
   await js(`(() => { const r = [...document.querySelectorAll('#blist .brow')].find(x => x.querySelector('.bname').textContent === "Beast's Draught"); r.querySelector('.bcra').click(); })()`);
   await sleep(450);
   const bf8 = await js(`({ bview: document.getElementById('bview').classList.contains('on'), tab: activeTab, q: document.getElementById('q').value, hits: [...document.querySelectorAll('#list .card .name')].slice(0, 2).map(x => x.textContent) })`);
@@ -1199,8 +1262,8 @@ app.whenReady().then(async () => {
   await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await sleep(150);
   ok('Esc closes the buff checklist too', await js(`!document.getElementById('bview').classList.contains('on') && escTimer === null`));
-  const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, has664: !!(b.buffs && b.buffs['664']) }; })()`);
-  ok('the buff ticks are part of the ⬇ Export data bundle', bexp.has664 === true, JSON.stringify(bexp));
+  const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, n: Object.keys(b.buffs || {}).length, has734: !!(b.buffs && b.buffs['734']) }; })()`);
+  ok('the buff ticks are part of the ⬇ Export data bundle', bexp.n === 3 && bexp.has734 === true, JSON.stringify(bexp));
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
   await sleep(300);

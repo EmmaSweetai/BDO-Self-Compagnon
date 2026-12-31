@@ -18,7 +18,41 @@ REC = os.path.join(HERE, 'data', 'recipes.json')
 DESC = os.path.join(HERE, 'data', 'descriptions.json')
 OUT = os.path.join(HERE, 'data', 'buffs.json')
 
+STAT = re.compile(r'^(?P<s>.+?)\s*(?P<v>[+-]\d+(?:\.\d+)?)\s*(?P<u>%?)(?P<rest>.*)$')
+
+
+def parse_stats(effects):
+    """'All AP +20 · Max HP +200 · Combat EXP +20%' → [{s, v, u}] so the checklist can sort by any stat."""
+    out = []
+    for part in effects.split(' · '):
+        m = STAT.match(part.strip())
+        if not m:
+            continue
+        name = m.group('s').strip()
+        raw = m.group('v')
+        val = float(raw) if '.' in raw else int(raw)
+        unit = (m.group('u') or '') + (m.group('rest') or '').strip()
+        out.append({'s': name, 'v': val, 'u': unit[:6]})
+    return out
+
+
 SKIP = re.compile(r'\[Event\]|Lavientia|\bRing\b|Bonfire Tool|Marking Reagent|Secret Book of Florin')
+
+
+def group_of(kind, name):
+    """Stack slot — the game's own rules (see the ※ lines in the item text):
+       one food/meal buff at a time (\"only the effects of the last … food used will be applied\"),
+       elixirs and draughts share ONE slot (\"Draught effects do not stack with other elixir/draught
+       effects\"), one perfume, EXP scrolls conflict 530% ↔ 555%, mercenary buffs conflict,
+       whale tendon elixirs stack with everything else (own slot)."""
+    n = name.lower()
+    if kind in ('Meal', 'Food'): return 'food'
+    if kind in ('Elixir', 'Draught'): return 'elixir'
+    if kind == 'Perfume': return 'perfume'
+    if 'scroll' in n: return 'scroll'
+    if 'whale tendon' in n: return 'whale'
+    if 'mercenary' in n: return 'mercenary'
+    return 'misc'
 
 
 def kind_of(name):
@@ -66,9 +100,10 @@ def main():
         e = parse_effects(t)
         if not e:
             continue
-        items.append({'id': i, 'n': name, 'k': kind_of(name),
+        k = kind_of(name)
+        items.append({'id': i, 'n': name, 'k': k, 'g': group_of(k, name),
                       'dur': re.sub(r'\s+', ' ', dur.group(1)).strip(),
-                      'e': e})
+                      'e': e, 'st': parse_stats(e)})
     items.sort(key=lambda x: (x['k'], x['n']))
     json.dump({'count': len(items),
                'source': 'data/descriptions.json — recipe outputs with "- Effects:" + "- Duration:"',
@@ -76,6 +111,9 @@ def main():
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     ks = collections.Counter(x['k'] for x in items)
     print('buffs written: %d (skipped %d: event/ring/tool)' % (len(items), dropped), dict(ks))
+    print('  stack slots:', dict(collections.Counter(x['g'] for x in items)))
+    stats = collections.Counter(st['s'] for x in items for st in x['st'])
+    print('  stats (%d):' % len(stats), ', '.join('%s×%d' % (k, v) for k, v in stats.most_common(12)))
     for k in ('Elixir', 'Draught', 'Perfume', 'Meal', 'Food', 'Misc'):
         ex = next((x for x in items if x['k'] == k), None)
         if ex:

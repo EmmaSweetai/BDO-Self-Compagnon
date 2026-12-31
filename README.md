@@ -139,7 +139,7 @@ rule). The helper exits with the app and also when its parent dies (PID check ev
 | 🔨 Craft | Opens the full panel on the recipe search |
 | 💪 Buffs | Opens the **💪 Buffs checklist** page — every buff in the library (230: Elixir 59 · Draught 40 · Perfume 20 · Meal 30 · Food 68 · Misc 13), sorted by Central Market cost, tick what you keep up |
 | 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos). The ⚡ amplified lightstone values are merged into each set on the Lightstone Effects detail page |
-| ⚙ Config | Opens the panel on the **⚙ Config page** (its own full page — opacity, keybinds, update, data, Twitch). Leave it with **✕ Back**, `Esc`, or any other wheel segment |
+| ⚙ Config | Opens the panel on the **⚙ Config page** (its own full page — opacity, keybinds, update, data, Twitch). **✕ Back** or `Esc` closes it and goes straight back to the **radial menu** (wheel mode); Craft / Wiki / Buffs segments close it into their own page |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
 (Tracked is the 📦 icon inside the Recipes tab; Favorites is the ★ icon; hide is `Ctrl+Shift+H` or the tray menu.)
@@ -234,6 +234,19 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   up (stored in `bdo.buffs`, counted in the ⬇ Export bundle); the summary shows `✔ N checked · X silver`.
   The 🔨 on a row closes the page and opens that buff's recipe in the crafting tab. `Esc` / `✕ close` leave it;
   HUD wheel now carries 5 segments at 72° (Craft 270° · Buffs 342° · Wiki 54° · Config 126° · Pin 198°).
+- **🧬 Stack profile** (inside the 💪 Buffs page): tick buffs and the page groups them into the game's
+  own stack slots — **Food / Meal**, **Elixir / Draught**, **Perfume**, **EXP scroll**, **Whale tendon**,
+  **Mercenary**, **Extra** (from the ※ notes in the item text: *only the last food / draught / perfume used
+  applies*, draughts and elixirs share one slot, 530% ↔ 555% scrolls conflict, whale tendon elixirs stack
+  with everything). One ticked buff per slot = `all stack ✔`; two in the same slot = `⚠ conflict` with a
+  `keep` button per buff to settle it. The header adds up the whole stack's Central Market cost.
+  **💾 Save profile** stores the ticked set under a name (`bdo.bprofiles`), the chips above the list reload
+  or ✕ delete it; `⌫ clear` unticks everything.
+- **Sort by stats**: `↕ sort by stat…` lists all **63** effect stats parsed into `data/buffs.json`
+  (`st: [{s,v,u}]`) — All AP · Extra AP Against Monsters · Combat EXP · Critical Hit · All Damage
+  Reduction · Max HP · Movement Speed … — highest value first, buffs without the stat sink to the bottom,
+  every row shows its value as a green `+N` badge, and **`only ⚡`** hides the buffs that lack it.
+  Starts with **Max HP, Movement Speed, Max Stamina, All AP** (most common first).
 - **Exact-type filter row**: pick a section that holds several game types and a second row appears under
   the icons with the exact types and their recipe counts — **Processing → All 3 005 · Heating 2 169 ·
   Grinding 352 · Drying 247 · Shaking 130 · Chopping 54 · Guild Processing 42 · Filtering 11**;
