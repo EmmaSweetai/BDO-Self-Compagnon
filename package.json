@@ -1,6 +1,6 @@
 {
   "name": "bdo-crafting-overlay",
-  "version": "2.9.25",
+  "version": "2.9.26",
   "description": "Black Desert Online crafting overlay: 7,978 recipes with search + material tracker",
   "main": "main.js",
   "scripts": {
