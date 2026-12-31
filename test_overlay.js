@@ -1382,6 +1382,28 @@ app.whenReady().then(async () => {
   await js(`el.q.value = ''; runSearch();`);
   await sleep(200);
 
+  // ── blood rows always show their replacements (symmetric blood groups in matsubs.json) ──
+  const bloodData = await js(`(() => { const s = subsOf('6202') || []; const l = subsOf('6208') || []; const all = Object.values(MAT_SUBS); const self = all.filter(v => v && (v.subs || []).includes(v.n)).length; const keys = all.filter(v => v && /(^|\\s)Blood$/.test(v.n || '')).length; return { sheep: s, lizard: l, self, keys }; })()`);
+  ok('every blood item now carries its blood group (Sheep Blood → Deer/Goat/Llama/Ox/Pig/Waragon, Lizard Blood → Bat/Cobra/Kuku Bird/Worm), none lists itself',
+    bloodData.sheep.length === 6 && bloodData.sheep.includes('Deer Blood') && bloodData.lizard.length === 4 && bloodData.lizard.includes('Bat Blood') && bloodData.self === 0 && bloodData.keys >= 14, JSON.stringify(bloodData));
+
+  await js(`setChip('All'); el.q.value = 'Elixir of Seal'; runSearch();`);
+  await sleep(450);
+  const bloodRow = await js(`(() => { const r = document.querySelector('#list .card .mats .matrow[data-name="Wolf Blood"]'); if (!r) return { none: true }; const ms = r.querySelector('.msub'); return { txt: ms ? ms.textContent : '', title: ms ? ms.title : '' }; })()`);
+  ok('a blood material row shows its replacements right beside the name (or Cheetah Dragon Blood, Flamingo Blood, Rhino Blood)',
+    !bloodRow.none && bloodRow.txt === 'or Cheetah Dragon Blood, Flamingo Blood, Rhino Blood' && /Blood group/.test(bloodRow.title), JSON.stringify(bloodRow));
+
+  await js(`el.q.value = 'Marnibass'; runSearch();`);
+  await sleep(450);
+  const sheep = await js(`(() => { const r = document.querySelector('#list .card .mats .matrow[data-name="Sheep Blood"]'); if (!r) return { none: true }; const ms = r.querySelector('.msub'); r.querySelector('.descbtn').click(); const tip = document.getElementById('tip').textContent; document.body.click(); return { msub: ms ? ms.textContent : '', tip: tip.slice(-140) }; })()`);
+  ok('Sheep Blood (the one that had no replacement before) lists its group inline and in the ⓘ description',
+    !sheep.none && sheep.msub === 'or Deer Blood, Goat Blood, Llama Blood, Ox Blood, Pig Blood, Waragon Blood' && /Can be replaced by/.test(sheep.tip) && /Deer Blood/.test(sheep.tip), JSON.stringify(sheep));
+
+  const panBlood = await js(`pHaveFor({ n: 'Deer Blood', id: '6201' }, new Map([['sheep blood', 5]]))`);
+  ok('the pantry counts a replacement blood as covering the recipe (Sheep Blood covers Deer Blood)', panBlood === 5, String(panBlood));
+  await js(`el.q.value = ''; runSearch();`);
+  await sleep(200);
+
   // ── cursor wake rule (main.js hoverStep): a hidden game cursor must NEVER wake the overlay ──
   {
     const msrc = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');

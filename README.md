@@ -143,7 +143,10 @@ rule). The helper exits with the app and also when its parent dies (PID check ev
 
 (Tracked is the 📦 icon inside the Recipes tab; Favorites is the ★ icon; hide is `Ctrl+Shift+H` or the tray menu.)
 
-Recipe cards flag **replaceable materials** inside the item description: open a material's ⓘ and the popup ends with `🔁 Can be replaced by: …` (from the recipe's BDOCodex substitute list, attributed per material — e.g. **Corn Flour → Barley Flour, Potato Flour, Sweet Potato Flour, Wheat Flour**; Meat / Fish / Fruit / Vegetable / Grain / Seafood family swaps). No extra icon is added next to the material. Data: `data/matsubs.json` (built by `build_matsubs.py`, 227 items / 180 material families).
+Recipe cards flag **replaceable materials** inside the item description: open a material's ⓘ and the popup ends with `🔁 Can be replaced by: …` (from the recipe's BDOCodex substitute list, attributed per material — e.g. **Corn Flour → Barley Flour, Potato Flour, Sweet Potato Flour, Wheat Flour**; Meat / Fish / Fruit / Vegetable / Grain / Seafood family swaps). No extra icon is added next to the material. Data: `data/matsubs.json` (built by `build_matsubs.py`, 235 items).
+
+**Blood always shows its replacements.** The game's blood groups are symmetric, but BDOCodex only prints the substitutes on some recipe rows, so *Sheep Blood*, *Troll Blood*, *Lizard Blood*, *Rhino Blood* … had no list at all. `build_matsubs.py` now closes the blood ↔ blood relation into families and gives every member the full list — so every blood material gets an inline `or …` next to its name on the card (and the same list in its ⓘ description, plus the pantry's replacement counting):
+Wolf · Flamingo · Rhino · Cheetah Dragon — Deer · Sheep · Pig · Waragon · Ox · Llama · Goat — Fox · Marmot · Monkey · Raccoon · Scorpion · Weasel — Bear · Dinosaur · Lion · Ogre · Troll · Yak — Bat · Cobra · Kuku Bird · Lizard · Worm. `Legendary Beast's Blood`, `Sinner's Blood`, `Wise Man's Blood`, `Clown's Blood`, `Tyrant's Blood` and `Thick Turo Blood` are not part of any group in game, so they stay without replacements. The script also drops self-references from the lists.
 
 In the panel, the **◉ Turn back to the radial menu** button sits in the **top-left corner of the
 header** (34 px round, `Ctrl+Shift+O` toggles from in-game too, and the tray has *Back to radial

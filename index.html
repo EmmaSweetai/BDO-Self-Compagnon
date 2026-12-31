@@ -216,6 +216,9 @@
   .mat .qty{min-width:22px; text-align:right; color:var(--gold); font-weight:700; font-variant-numeric:tabular-nums}
   .mat .dot{width:3px; height:3px; border-radius:50%; background:rgba(var(--accent-rgb),.55); flex:0 0 auto}
   .mat .mname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  /* blood rows always show the replacements (same blood group can stand in) */
+  .mat .msub{flex:0 1 auto; max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-size:9.4px; color:var(--muted); border-left:1px solid rgba(var(--fg-rgb),.14); padding-left:6px}
   .matrow{display:flex; flex-direction:column}
   .mplus{
     margin-left:auto; flex:0 0 auto; height:16px; min-width:18px; padding:0 4px;
@@ -3136,10 +3139,18 @@ function wayHTML(r){
 /* ── crafting tree rendering (expandable "+" on craftable ingredients) ── */
 // A material row; if the item itself has a recipe and we are not at max
 // depth / not looping back, it gets a "+" button that reveals how to make it.
+// every blood row shows what else can stand in for it (the game's blood groups)
+function isBloodName(n){ return /(^|\s)Blood$/.test(String(n || '')); }
+function bloodSubsOf(m){
+  if (!m || !isBloodName(m.n)) return null;
+  const s = m.id ? subsOf(String(m.id)) : null;
+  return (s && s.length) ? s : null;
+}
 function matRowHTML(m, depth, path, mult){
   mult = mult || 1;
   const shown = scaledQty(m.qr || m.q || 1, mult);
   const id = m.id || '';
+  const bld = bloodSubsOf(m);
   const subs = (id && PRODUCED.get(id)) || [];
   const canOpen = subs.length > 0 && depth < MAX_DEPTH && !path.includes(id);
   const n = subs.length;
@@ -3149,6 +3160,7 @@ function matRowHTML(m, depth, path, mult){
     <div class="mat">
       <span class="dot"></span><span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
       <span class="mname">${esc(m.n)}</span>
+      ${bld ? `<span class="msub" title="Blood group — any of these can replace ${esc(m.n)}: ${esc(bld.join(', '))}">or ${esc(bld.join(', '))}</span>` : ''}
       ${id && DESC[id] ? `<button class="descbtn" data-mat="1" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
       ${id ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(id)}/" data-ext title="Where to find ${esc(m.n)} — BDOCodex">${EXT_ICON}</a>` : ''}
       ${canOpen ? `<button class="mplus" data-n="${n}" title="${n} recipe${n>1?'s':''} to make ${esc(m.n)}">+${n>1?`<i>${n>99?'99+':n}</i>`:''}</button>` : ''}
