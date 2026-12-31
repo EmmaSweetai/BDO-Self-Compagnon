@@ -337,6 +337,46 @@ app.whenReady().then(async () => {
   ok('checkbox marks item done', done);
   ok('progress = 100%', (await js(`document.getElementById('trk-pct').textContent`)) === '100%');
 
+  // ── ⛏ base materials tab in the tracker (every tracked recipe expanded to raw mats) ──
+  const trackerSnap = await js(`JSON.stringify(tracker)`);
+  await js(`document.querySelector('#chips .chip[data-cat="Tracked"]').click()`);
+  await sleep(200);
+  const modeBtns = await js(`[...document.querySelectorAll('#trk-modes .trkmode')].map(b => b.dataset.mode + ':' + b.textContent.trim() + ':' + b.classList.contains('on'))`);
+  ok('Tracked view has a Direct / Base materials switch, Direct on by default', modeBtns.length === 2 && modeBtns[0].startsWith('direct:') && modeBtns[0].endsWith(':true') && /Base materials/.test(modeBtns[1]), JSON.stringify(modeBtns));
+  await js(`document.querySelector('#trk-modes .trkmode[data-mode="base"]').click()`);
+  await sleep(200);
+  const baseOne = await js(`(() => { const rows = [...document.querySelectorAll('#trk-list .trk-brow')].map(r => ({ k: r.dataset.key, name: r.querySelector('.trk-name').textContent, q: r.querySelector('.trk-qtyv').textContent })); return { rows, head: (document.querySelector('#trk-list .trk-gname')||{}).textContent, sum: document.getElementById('trk-summary').textContent, stored: localStorage.getItem('bdo.trkmode') }; })()`);
+  ok('base tab expands the tracked Melted Iron Shard into raw Iron Ore ×5', baseOne.rows.length === 1 && baseOne.rows[0].name === 'Iron Ore' && baseOne.rows[0].q === '5' && /Base materials/.test(baseOne.head) && baseOne.stored === 'base', JSON.stringify(baseOne));
+
+  // a two-level recipe: Steel = 5 Melted Iron Shard + 5 Coal → base Iron Ore ×25 + Coal ×5
+  await js(`(() => { tracker = { v: 2, groups: {}, base: {} }; saveTracker(); const r = RECIPES.find(x => x.n === 'Steel' && (x.m || []).some(m => m.n === 'Melted Iron Shard')); addRecipeToTracker(r, 1); renderTracker(); return 1; })()`);
+  await sleep(200);
+  const baseSteel = await js(`(() => { const rows = [...document.querySelectorAll('#trk-list .trk-brow')].map(r => r.querySelector('.trk-name').textContent + '×' + r.querySelector('.trk-qtyv').textContent); return { rows, sum: document.getElementById('trk-summary').textContent, pct: document.getElementById('trk-pct').textContent }; })()`);
+  ok('Steel (5 Melted Iron Shard + 5 Coal) expands all the way down: Iron Ore ×25 + Coal ×5, no intermediate left',
+    baseSteel.rows.join(',') === 'Coal×5,Iron Ore×25' && /base materials gathered/.test(baseSteel.sum) && baseSteel.pct === '0%', JSON.stringify(baseSteel));
+
+  // ticking a base row persists in tracker.base and moves the progress
+  await js(`document.querySelector('#trk-list .trk-brow .trk-check').click()`);
+  await sleep(150);
+  const baseTick = await js(`({ done: document.querySelectorAll('#trk-list .trk-brow.done').length, pct: document.getElementById('trk-pct').textContent, base: JSON.parse(localStorage.getItem('bdo.tracker') || '{}').base })`);
+  ok('ticking a base material saves the tick (tracker.base) and updates the progress bar', baseTick.done === 1 && baseTick.pct === '50%' && Object.keys(baseTick.base || {}).length === 1, JSON.stringify(baseTick));
+
+  const pick = await js(`(() => { const shard = RECIPES.find(x => (x.o || []).some(o => o.n === 'Melted Iron Shard')); const sid = shard.o.find(o => o.n === 'Melted Iron Shard').id; const p = basePickRecipe(sid); const wheat = RECIPES.find(x => (x.o || []).some(o => o.n === 'Wheat')); const wid = wheat.o.find(o => o.n === 'Wheat').id; const wp = basePickRecipe(wid); return { pick: p ? p.id + '|' + p.n + '|' + (p.m || []).map(m => m.n + ' ' + m.q).join('+' ) : null, wheat: wp ? wp.id + '|' + wp.t : null }; })()`);
+  ok('route picker takes the real recipe (Melted Iron Shard ← 5 Iron Ore), never the gear-dismantle or the X→X conversion',
+    pick.pick === 'm1|Melted Iron Shard|Iron Ore 5' && !/Simple Cooking/.test(pick.wheat || ''), JSON.stringify(pick));
+
+  // uncheck all wipes base ticks too; switch back to Direct
+  await js(`document.getElementById('trk-uncheck').click()`);
+  await sleep(150);
+  ok('↺ Uncheck all clears the base ticks as well', await js(`document.querySelectorAll('#trk-list .trk-brow.done').length === 0 && Object.keys(JSON.parse(localStorage.getItem('bdo.tracker') || '{}').base || {}).length === 0`));
+  await js(`document.querySelector('#trk-modes .trkmode[data-mode="direct"]').click()`);
+  await sleep(150);
+  const backDirect = await js(`({ groups: document.querySelectorAll('#trk-list .trk-group').length, rows: document.querySelectorAll('#trk-list .trk-row').length, stored: localStorage.getItem('bdo.trkmode'), sum: document.getElementById('trk-summary').textContent })`);
+  ok('switching back to Direct shows the tracked groups again and remembers the choice', backDirect.groups === 1 && backDirect.rows === 2 && backDirect.stored === 'direct' && /gathered/.test(backDirect.sum), JSON.stringify(backDirect));
+  // put the tracker back the way the rest of the suite expects it
+  await js(`(() => { tracker = ${trackerSnap}; saveTracker(); renderTracker(); return 1; })()`);
+  await sleep(120);
+
   // ── alternative list expand ──
   await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
   await sleep(120);

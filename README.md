@@ -284,6 +284,14 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   materials underneath: tick items off while gathering, **edit the amount** inline (press Enter;
   `0` removes the material), or delete a whole item group. Everything persists between sessions
   (localStorage). Typing in the search box (or pressing `/`) jumps back to the normal recipe results.
+- **⛏ Base materials** (the **📦 Direct / ⛏ Base materials** switch at the top of the Tracked view):
+  every tracked recipe is expanded all the way down to the **raw gatherable materials**, with the amounts
+  scaled per craft — track *Steel* (5 Melted Iron Shard + 5 Coal) and the base tab lists **Iron Ore ×25** +
+  **Coal ×5**, not the shard. Intermediate items are followed through their normal recipe (first recipe in
+  data order, same one the card's "How to make" shows first; `[Event]` recipes and `X → X` conversions are
+  skipped, max depth 8), same-name ingredients from different tracked recipes are summed, each base row has
+  its own tick (saved in `tracker.base`, so it travels with ⬇ Export / ⬆ Import), and the progress bar /
+  % follow the base list while it is open. The chosen tab is remembered (`bdo.trkmode`).
 
 The panel has one tab for now: **🔍 Recipes** (section icons: ▦ All · 📦 Tracked · ★ Favorites · 🍳 Cooking · … · 🎉 Events).
 The **⛏ Grind** tab (loot tracker) is hidden for now — see the Grind tracker section.
