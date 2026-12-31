@@ -151,6 +151,38 @@ app.whenReady().then(async () => {
   ok('every chip icon carries a readable tooltip name', ['All recipes (every section)','Tracked items (gathering list)','Favorites (★ starred recipes)','My materials — what can I craft from what I own','Cooking (incl. Simple Cooking)','Alchemy (incl. Simple Alchemy)','Processing — Heating · Grinding · Chopping · Drying · Shaking · Filtering','Manufacture (workshop crafting)','Imperial — Cuisine & Alchemy boxes','Events — [Event] craftables'].every((x,i)=>row.labels[i]===x), JSON.stringify(row.labels));
   ok('icons are the expected glyphs (📜 All · 📦 Tracked · ⭐ Favorites · 🎒 My materials · 🍲 Cooking · 🧪 Alchemy · ⚒️ Processing · 🏭 Manufacture · 👑 Imperial · 🎉 Events)', row.gly.join('|') === ['📜','📦','⭐','🎒','🍲','🧪','⚒️','🏭','👑','🎉'].join('|'), JSON.stringify(row.gly));
   ok('the active icon is lit with the accent fill', /gradient/.test(row.bg || ''), String(row.bg));
+  // ── better category filter: exact recipe types inside the chosen section ──
+  await js(`document.querySelector('#chips .chip[data-cat="Processing"]').click()`);
+  await sleep(250);
+  const tr1 = await js(`({ on: document.getElementById('typerow').classList.contains('on'), data: [...document.querySelectorAll('#typerow .tchip')].map(b => b.dataset.type), html: [...document.querySelectorAll('#typerow .tchip')].map(b => b.innerHTML), n: filtered.length, members: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))].sort() })`);
+  ok('picking Processing shows its exact types with counts (All · Heating · Grinding · Drying · Shaking · Chopping · Guild Processing · Filtering)',
+    tr1.on && tr1.data.length === 8 && tr1.data[0] === '' && ['Heating','Grinding','Drying','Shaking','Chopping','Guild Processing','Filtering'].every(x => tr1.data.includes(x)) && tr1.data[1] === 'Heating' && /Heating <i>2.?169<\/i>/.test(tr1.html[1]), JSON.stringify(tr1).slice(0, 420));
+  await js(`document.querySelector('#typerow .tchip[data-type="Heating"]').click()`);
+  await sleep(300);
+  const tr2 = await js(`({ types: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))], n: filtered.length, rc: filtered.reduce((n, g) => n + g.recipes.length, 0), on: (document.querySelector('#typerow .tchip.on')||{}).dataset.type, meta: document.querySelector('#list .meta').textContent, heat: typeCounts().Heating })`);
+  ok('clicking Heating filters to Heating only, highlights that chip and the meta reads "Processing · Heating"',
+    tr2.types.join() === 'Heating' && tr2.n > 0 && tr2.on === 'Heating' && /Processing · Heating/.test(tr2.meta) && tr2.rc === tr2.heat, JSON.stringify(tr2).slice(0, 300));
+  await js(`document.querySelector('#typerow .tchip[data-type=""]').click()`);
+  await sleep(250);
+  const tr3 = await js(`({ n: filtered.length, types: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))].sort(), on: (document.querySelector('#typerow .tchip.on')||{}).dataset.type, meta: document.querySelector('#list .meta').textContent })`);
+  ok('the All chip in the type row widens back to the whole Processing section (7 types, no · type in the meta)', tr3.on === '' && tr3.types.length === 7 && tr3.n > 0 && !/Processing ·/.test(tr3.meta), JSON.stringify(tr3).slice(0, 300));
+  await js(`document.querySelector('#chips .chip[data-cat="Cooking"]').click()`);
+  await sleep(250);
+  const tr4 = await js(`({ on: document.getElementById('typerow').classList.contains('on'), data: [...document.querySelectorAll('#typerow .tchip')].map(b => b.dataset.type), type: activeType })`);
+  ok('switching section resets the type pick and shows that section\'s types (Cooking · Simple Cooking)', tr4.on && tr4.data.join('|') === '|Cooking|Simple Cooking' && tr4.type === '', JSON.stringify(tr4));
+  await js(`document.querySelector('#chips .chip[data-cat="Manufacture"]').click()`);
+  await sleep(200);
+  ok('a single-type section (Manufacture) shows no type row', await js(`!document.getElementById('typerow').classList.contains('on') && document.querySelectorAll('#typerow .tchip').length === 0`));
+  await js(`document.querySelector('#chips .chip[data-cat="Alchemy"]').click()`);
+  await sleep(200);
+  await js(`document.querySelector('#typerow .tchip[data-type="Simple Alchemy"]').click()`);
+  await sleep(300);
+  const tr5 = await js(`({ types: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))], n: filtered.length, rc: filtered.reduce((n, g) => n + g.recipes.length, 0), simple: typeCounts()['Simple Alchemy'] })`);
+  ok('Simple Alchemy can be filtered on its own inside Alchemy (count matches the recipes listed)', tr5.types.join() === 'Simple Alchemy' && tr5.rc === tr5.simple && tr5.n > 0, JSON.stringify(tr5));
+  await js(`document.querySelector('#chips .chip[data-cat="All"]').click()`);
+  await sleep(200);
+  ok('All hides the type row again and clears the type pick', await js(`!document.getElementById('typerow').classList.contains('on') && activeType === ''`));
+
   await js(`document.querySelector('#chips .chip[data-cat="Cooking"]').click()`);
   await sleep(220);
   const iconPick = await js(`({ act: (document.querySelector('#chips .chip.active')||{}).dataset.cat, actN: document.querySelectorAll('#chips .chip.active').length, filtered: filtered.length, types: [...new Set(filtered.flatMap(g => g.recipes.map(r => r.t)))] })`);
@@ -561,7 +593,7 @@ app.whenReady().then(async () => {
   ok('no ⚙ gear on the crafting page any more — the radial wheel ⚙ Config segment is the only way in', await js(`!document.querySelector('header #setbtn') && !document.querySelector('#setbtn') && !!document.querySelector('#settings') && !!document.querySelector('#wheel .whl[data-act="settings"]') && /Config/.test(document.querySelector('#wheel .whl[data-act="settings"] b').textContent)`));
   ok('settings panel starts closed', await js(`!document.querySelector('#settings').classList.contains('on')`));
   await js(`wheelAction('settings')`);
-  await sleep(150);
+  await sleep(240);
   ok('⚙ Config on the radial wheel opens the settings panel', await js(`document.querySelector('#settings').classList.contains('on')`));
   const st0 = await js(`({ v: document.querySelector('#set-opacity').value, lab: document.querySelector('#set-opacity-val').textContent })`);
   ok('slider reflects the current opacity', st0.v === '100' && st0.lab === '100%', JSON.stringify(st0));
@@ -571,9 +603,32 @@ app.whenReady().then(async () => {
   ok('slider changes the overlay opacity', Math.abs(st1.op - 0.6) < 1e-9 && Math.abs(lastOpacity - 0.6) < 1e-9 && st1.lab === '60%', JSON.stringify(st1) + ' ipc=' + lastOpacity);
   const bar = await js(`document.querySelector('#set-opacity').style.getPropertyValue('--fill')`);
   ok('slider fill tracks the value', bar === '60%', bar);
+  // Config is its OWN page now (like the wiki), not a popover over the crafting view
+  const cfgPage = await js(`(() => { const p = document.getElementById('settings'); const cs = getComputedStyle(p); const app = document.getElementById('app').getBoundingClientRect(); const r = p.getBoundingClientRect();
+    return { pos: cs.position, on: p.classList.contains('on'), bg: cs.backgroundColor, w: Math.round(r.width), aw: Math.round(app.width), h: Math.round(r.height), ah: Math.round(app.height),
+      top: Math.round(r.top - app.top), title: (p.querySelector('.settitle')||{}).textContent, back: !!(p.querySelector('#set-close')),
+      covers: document.elementFromPoint(Math.round(app.left + app.width / 2), Math.round(app.top + app.height / 2)) === p || p.contains(document.elementFromPoint(Math.round(app.left + app.width / 2), Math.round(app.top + app.height / 2))),
+      listVisible: (() => { const l = document.getElementById('list'); const rr = l.getBoundingClientRect(); return document.elementFromPoint(Math.round(rr.left + 40), Math.round(rr.top + 30)) === l || l.contains(document.elementFromPoint(Math.round(rr.left + 40), Math.round(rr.top + 30))); })() }; })()`);
+  ok('⚙ Config is a full page of its own (absolute inset 0, same box as the app, solid background, title + ✕ Back) — it covers the crafting view instead of floating over it',
+    cfgPage.pos === 'absolute' && cfgPage.on && cfgPage.top <= 2 && Math.abs(cfgPage.w - cfgPage.aw) <= 3 && Math.abs(cfgPage.h - cfgPage.ah) <= 4 && cfgPage.covers && !cfgPage.listVisible && cfgPage.title === '⚙ Config' && cfgPage.back && !/rgba\(0, 0, 0, 0\)/.test(cfgPage.bg), JSON.stringify(cfgPage));
   await js(`document.dispatchEvent(new MouseEvent('mousedown', {bubbles:true}))`);
   await sleep(80);
-  ok('clicking outside closes settings', await js(`!document.querySelector('#settings').classList.contains('on')`));
+  ok('a click on the page never closes Config — there is nothing underneath to click by accident', await js(`document.querySelector('#settings').classList.contains('on')`));
+  await js(`document.getElementById('set-close').click()`);
+  await sleep(120);
+  ok('the ✕ Back button closes the Config page and the page underneath (crafting / tracker) is interactive again', await js(`!document.querySelector('#settings').classList.contains('on') && (() => { const a = document.getElementById('app').getBoundingClientRect(); const top = document.elementFromPoint(Math.round(a.left + a.width / 2), Math.round(a.top + 60)); return !document.getElementById('settings').contains(top); })()`));
+  await js(`wheelAction('settings')`);
+  await sleep(240);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(120);
+  ok('Escape closes the Config page too (and does not arm the double-Esc quit)', await js(`!document.querySelector('#settings').classList.contains('on') && escTimer === null`));
+  await js(`wheelAction('craft')`);
+  await sleep(220);
+  await js(`wheelAction('settings')`);
+  await sleep(220);
+  await js(`wheelAction('craft')`);
+  await sleep(220);
+  ok('going back to Craft from the wheel closes the Config page', await js(`!document.querySelector('#settings').classList.contains('on') && document.querySelectorAll('#chips .chip').length === 10 && activeTab === 'recipes'`));
 
   // ── 📚 Knowledge → 📖 Wiki view: the radial wheel's 📖 Wiki segment opens a hub of square subject tiles ──
   const kb0 = await js(`(() => ({ inSettings: !!document.querySelector('#settings #kview'), kview: !!document.getElementById('kview'), wikiSeg: !!document.querySelector('#wheel .whl[data-act="knowledge"]'),
@@ -912,7 +967,7 @@ app.whenReady().then(async () => {
 
   // ── ⬇ export / ⬆ import data ──
   await js(`wheelAction('settings')`);
-  await sleep(150);
+  await sleep(240);
   ok('settings popover has export + import buttons', await js(`!!document.querySelector('#settings.on #expbtn') && !!document.querySelector('#settings.on #impbtn')`));
 
   importResult = { ok: true, path: 'C:\\tmp\\bdo-overlay-data.json', data: {

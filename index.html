@@ -175,6 +175,15 @@
   /* ── recipe section: a row of small icon buttons ── */
   .chipmenu{padding:0 10px 6px}
   .chips{display:flex; flex-wrap:wrap; gap:4px}
+  /* exact recipe-type filter — appears under the icon row when the section has more than one type */
+  .typerow{display:none; flex-wrap:wrap; gap:4px; padding:0 10px 6px}
+  .chipmenu .typerow{padding:6px 0 0}
+  .typerow.on{display:flex}
+  .tchip{font-family:inherit; font-size:9.6px; font-weight:700; letter-spacing:.2px; padding:3px 7px; border-radius:7px; cursor:pointer;
+    color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.1); transition:.13s; white-space:nowrap}
+  .tchip:hover{color:var(--txt); border-color:rgba(var(--accent-rgb),.45)}
+  .tchip.on{color:var(--accent-ink); background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); border-color:var(--accent-btn)}
+  .tchip i{font-style:normal; opacity:.72; margin-left:3px; font-size:8.8px; font-weight:700}
   .chip{position:relative; width:28px; height:25px; display:inline-flex; align-items:center; justify-content:center;
     padding:0; border-radius:6px; cursor:pointer; font-family:inherit; font-size:14px; line-height:1;
     color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.1); transition:.13s}
@@ -570,13 +579,14 @@
   #tip .tipsub b{color:var(--accent-hi)}
   #app{position:relative}
 
-  /* ── settings popover ───────────────────────────────────── */
+  /* ── ⚙ Config page — its own full view over the panel (never a popover on top of crafting) ── */
   .settings{
-    position:absolute; top:34px; right:8px; width:268px; z-index:120; display:none;
-    background:rgba(var(--bg-rgb),.98); border:1px solid rgba(var(--accent-rgb),.5); border-radius:10px;
-    padding:9px 10px 8px; box-shadow:0 10px 30px rgba(0,0,0,.6);
-    max-height:calc(100vh - 96px); overflow-y:auto; overflow-x:hidden;
+    position:absolute; inset:0; z-index:120; display:none; flex-direction:column;
+    background:var(--solid-bg); border:1px solid rgba(var(--accent-rgb),.4); border-radius:14px;
+    padding:10px 12px 10px; overflow-y:auto; overflow-x:hidden; box-shadow:0 10px 30px rgba(0,0,0,.45);
   }
+  .sethead{display:flex; align-items:center; gap:8px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(var(--accent-rgb),.22)}
+  .settitle{flex:1; min-width:0; font-size:11.8px; font-weight:800; color:var(--accent-hi); letter-spacing:.3px}
   /* editable keybinds */
   .set-sub{margin:8px 0 4px; font-size:10px; font-weight:700; color:var(--accent-hi); letter-spacing:.4px; text-transform:uppercase; border-top:1px solid rgba(var(--accent-rgb),.2); padding-top:7px}
   /* 🎨 theme picker — one button per entry in SKINS[] */
@@ -723,7 +733,7 @@
   .krow span{display:block; color:var(--txt2); font-size:9.3px; line-height:1.4}
   .klink{font-family:inherit; font-size:9px; font-weight:700; color:var(--accent-hi); background:rgba(var(--accent-rgb),.08); border:1px solid rgba(var(--accent-rgb),.35); border-radius:5px; padding:2px 6px; cursor:pointer; margin-top:2px}
   .klink:hover{background:rgba(var(--accent-rgb),.2); color:var(--accent-hi)}
-  .settings.on{display:block}
+  .settings.on{display:flex}
   .set-row{display:flex; align-items:center; gap:8px}
   .set-lab{font-size:11px; font-weight:700; color:var(--accent-hi); letter-spacing:.3px; white-space:nowrap}
   .set-val{font-size:11px; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; width:34px; text-align:right}
@@ -940,6 +950,7 @@
       <button class="chip" data-cat="Imperial" type="button" title="Imperial — Cuisine &amp; Alchemy boxes" aria-label="Imperial">👑</button>
       <button class="chip" data-cat="Events" type="button" title="Events — [Event] craftables" aria-label="Events">🎉</button>
     </div>
+    <div class="typerow" id="typerow" role="group" aria-label="Recipe type"></div>
   </div>
   <div class="list" id="list"></div>
 
@@ -1024,6 +1035,10 @@
     <span class="ver" id="ver" title="Overlay version">v2.9.26</span>
   </footer>
   <div id="settings" class="settings">
+    <div class="sethead">
+      <span class="settitle">⚙ Config</span>
+      <button id="set-close" class="set-mini" title="Back to crafting (Esc)">✕ Back</button>
+    </div>
     <div class="set-row">
       <span class="set-lab">Opacity</span>
       <input id="set-opacity" class="set-range" type="range" min="25" max="100" step="5" value="100"
@@ -1258,6 +1273,8 @@ const TYPE_COLORS = {
   'Heating':'#ff8a5b','Grinding':'#a3d977','Chopping':'#c9a36b','Drying':'#e0c36b',
   'Shaking':'#6fd3d0','Filtering':'#8fbfe0','Manufacture':'#e58cb8','Guild Processing':'#9aa7b8',
 };
+let activeType = '';        // exact recipe type inside the active section ('' = the whole section)
+let TYPE_COUNTS = null;     // recipe type → number of non-event recipes
 const CAT_MEMBERS = {
   Cooking:['Cooking','Simple Cooking'],
   Alchemy:['Alchemy','Simple Alchemy'],
@@ -1866,6 +1883,13 @@ async function boot(){
     const c = e.target.closest('.chip'); if (!c) return;
     setChip(c.dataset.cat);
   });
+  const trow = document.getElementById('typerow');
+  if (trow) trow.addEventListener('click', (e) => {
+    const b = e.target.closest('.tchip'); if (!b) return;
+    activeType = b.dataset.type || '';
+    renderTypeRow();
+    runSearch();
+  });
 
   el.tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
   el.list.addEventListener('click', onListClick);
@@ -1965,11 +1989,10 @@ async function boot(){
   wireTwitch();
   document.addEventListener('mousedown', (e) => {
     const t = e.target instanceof Element ? e.target : null;
-    if (!t || !t.closest('#settings')){
-      $('#settings').classList.remove('on');
-      stopKeyRec();
-    }
+    if (!t || !t.closest('#settings')) stopKeyRec();   // clicking away cancels a key recording (the Config page stays)
   });
+  const sclose = document.getElementById('set-close');
+  if (sclose) sclose.addEventListener('click', closeConfig);
 
   if (window.overlay.onLocked) window.overlay.onLocked(applyLocked);
   if (window.overlay.onOpacity) window.overlay.onOpacity(v => { opacity = v; syncOpacityUI(); showOpacity(); });
@@ -1990,6 +2013,8 @@ function hideToTray(){
   if (window.overlay.hide) window.overlay.hide();
 }
 function escPress(){
+  const cf = $('#settings');
+  if (cf && cf.classList.contains('on')){ closeConfig(); return; }   // Config page: Esc = back to crafting
   if (escTimer){
     clearTimeout(escTimer); escTimer = null;
     if (window.overlay.quit) window.overlay.quit();
@@ -2416,6 +2441,15 @@ function openKnowledge(){
   const mn = document.getElementById('kmain'); if (mn) mn.scrollTop = 0;
 }
 function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.classList.remove('on'); }
+function openConfig(){
+  closeKnowledge();
+  const p = $('#settings'); if (!p) return;
+  $('#capmodal').classList.remove('on');           // a capture modal never floats above the config page
+  p.classList.add('on');
+  p.scrollTop = 0;
+  syncOpacityUI();
+}
+function closeConfig(){ const p = $('#settings'); if (p) p.classList.remove('on'); stopKeyRec(); }
 (function wireKnowledge(){
   const close = document.getElementById('kview-close'); if (close) close.addEventListener('click', closeKnowledge);
   const inp = document.getElementById('ksearch'); if (inp) inp.addEventListener('input', renderKCombos);
@@ -2434,12 +2468,10 @@ function closeKnowledge(){ const k = document.getElementById('kview'); if (k) k.
 })();
 
 function wheelAction(act){
-  if (act === 'grind'){ openPanel(() => switchTab('grind')); }
-  else if (act === 'craft'){ openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
-  else if (act === 'settings'){
-    openPanel(() => { const p = $('#settings'); p.classList.add('on'); syncOpacityUI(); });
-  }
-  else if (act === 'knowledge'){ openPanel(() => openKnowledge()); }
+  if (act === 'grind'){ closeConfig(); openPanel(() => switchTab('grind')); }
+  else if (act === 'craft'){ closeConfig(); openPanel(() => { switchTab('recipes'); el.q.focus(); el.q.select(); }); }
+  else if (act === 'settings'){ openPanel(() => openConfig()); }
+  else if (act === 'knowledge'){ openPanel(() => { closeConfig(); openKnowledge(); }); }
   else if (act === 'pin'){
     const v = !pinned; applyPinnedUI(v); window.overlay.setPinned(v);
     toast(v ? '📌 Pinned on top' : '📌 Unpinned — normal window');
@@ -2489,8 +2521,37 @@ function closeChipMenu(){ /* icon row — there is no popup to close any more */
 function syncChipMenu(){  /* the icon buttons light up themselves */ }
 function setChip(cat){
   activeCat = cat;
+  activeType = '';                                   // picking a section always widens back to all its types
   [...el.chips.children].forEach(x => x.classList.toggle('active', x.dataset.cat === cat));
+  renderTypeRow();
   applyRecipesView();
+}
+
+// ── exact recipe types inside the selected section (Heating / Grinding / Simple Alchemy …) ──
+function typeCounts(){
+  if (TYPE_COUNTS) return TYPE_COUNTS;
+  const c = {};
+  for (const it of INDEX) if (!isEventRecipe(it.r)) c[it.r.t] = (c[it.r.t] || 0) + 1;
+  TYPE_COUNTS = c;
+  return c;
+}
+function catTypes(cat){
+  const mem = CAT_MEMBERS[cat];
+  if (!mem) return [];
+  const c = typeCounts();
+  return mem.filter(t => c[t]).sort((a, b) => c[b] - c[a] || a.localeCompare(b));
+}
+function renderTypeRow(){
+  const box = document.getElementById('typerow');
+  if (!box) return;
+  const types = (activeTab === 'recipes' && CAT_MEMBERS[activeCat]) ? catTypes(activeCat) : [];
+  if (types.length < 2){ box.classList.remove('on'); box.innerHTML = ''; return; }
+  const c = typeCounts();
+  const total = types.reduce((n, t) => n + c[t], 0);
+  box.innerHTML =
+    `<button class="tchip${activeType ? '' : ' on'}" data-type="" type="button" title="All ${esc(activeCat)} recipes (${total.toLocaleString()})">All <i>${total.toLocaleString()}</i></button>` +
+    types.map(t => `<button class="tchip${activeType === t ? ' on' : ''}" data-type="${esc(t)}" type="button" title="${esc(t)} — ${c[t].toLocaleString()} recipe${c[t] === 1 ? '' : 's'}">${esc(t)} <i>${c[t].toLocaleString()}</i></button>`).join('');
+  box.classList.add('on');
 }
 
 function applyRecipesView(){
@@ -2500,6 +2561,7 @@ function applyRecipesView(){
   el.list.style.display = (trk || pty) ? 'none' : 'block';
   el.tracker.classList.toggle('on', trk);
   if (el.pantry) el.pantry.classList.toggle('on', pty);
+  renderTypeRow();
   if (trk) renderTracker(); else if (pty) renderPantry(); else runSearch();
 }
 
@@ -2516,6 +2578,7 @@ function switchTab(tab){
     el.list.style.display = 'none';
     el.tracker.classList.remove('on');
     if (el.pantry) el.pantry.classList.remove('on');
+    const tr = document.getElementById('typerow'); if (tr) tr.classList.remove('on');
   }
   el.grind.classList.toggle('on', tab === 'grind');
   if (tab === 'grind') { renderGrind(); startGrTimer(); }
@@ -2977,7 +3040,8 @@ function runSearch(){
   const tokens = raw.split(/\s+/).filter(Boolean);
   const favoritesOnly = activeCat === 'Favorites';
   const eventsOnly = activeCat === 'Events';
-  const members = (activeCat === 'All' || favoritesOnly || eventsOnly) ? null : CAT_MEMBERS[activeCat];
+  let members = (activeCat === 'All' || favoritesOnly || eventsOnly) ? null : CAT_MEMBERS[activeCat];
+  if (activeType && members && members.includes(activeType)) members = [activeType];   // exact type picked
 
   let res = [];
   for (const it of INDEX){
@@ -3025,7 +3089,7 @@ function paintResults(){
   const totalRecipes = filtered.reduce((n, g) => n + g.recipes.length, 0);
   let html = `<div class="meta"><span><b>${filtered.length.toLocaleString()}</b> ${filtered.length === 1 ? 'item' : 'items'}` +
              (totalRecipes !== filtered.length ? ` <span style="color:#8d9ab0">· ${totalRecipes.toLocaleString()} recipes</span>` : '') +
-             (qRaw ? ` for “${esc(qRaw)}”` : '') + `</span><span>${activeCat === 'All' ? 'all categories' : esc(activeCat)}</span></div>`;
+             (qRaw ? ` for “${esc(qRaw)}”` : '') + `</span><span>${activeCat === 'All' ? 'all categories' : esc(activeCat) + (activeType ? ' · ' + esc(activeType) : '')}</span></div>`;
 
   if (!filtered.length){
     html += `<div class="empty"><b>No recipe found</b>Try a material name (e.g. “Iron Ore”, “Fire Flake”) or a recipe name (e.g. “Beer”, “Steel”).</div>`;

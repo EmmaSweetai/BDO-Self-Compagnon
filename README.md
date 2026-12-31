@@ -138,7 +138,7 @@ rule). The helper exits with the app and also when its parent dies (PID check ev
 |---|---|
 | 🔨 Craft | Opens the full panel on the recipe search |
 | 📖 Wiki | Opens the **📖 Wiki** hub — square subject tiles (✨ Lightstone Effects · ⚔️ PvE Infinite combos). The ⚡ amplified lightstone values are merged into each set on the Lightstone Effects detail page |
-| ⚙ Config | Opens the panel with ⚙ settings already open (opacity, keybinds, update, data, Twitch) |
+| ⚙ Config | Opens the panel on the **⚙ Config page** (its own full page — opacity, keybinds, update, data, Twitch). Leave it with **✕ Back**, `Esc`, or any other wheel segment |
 | 📌 Pin | Toggle always-on-top (lit when pinned) |
 
 (Tracked is the 📦 icon inside the Recipes tab; Favorites is the ★ icon; hide is `Ctrl+Shift+H` or the tray menu.)
@@ -223,6 +223,13 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   filled with the accent colour, and the Tracked icon gets a small count bubble.
   **🎉 Events** is the sub-category for `[Event]` craftables (206 recipes) — they are removed from the
   type chips and live only there (still found by the search box and in **All**).
+- **Exact-type filter row**: pick a section that holds several game types and a second row appears under
+  the icons with the exact types and their recipe counts — **Processing → All 3 005 · Heating 2 169 ·
+  Grinding 352 · Drying 247 · Shaking 130 · Chopping 54 · Guild Processing 42 · Filtering 11**;
+  **Cooking → Cooking / Simple Cooking**; **Alchemy → Alchemy / Simple Alchemy**; **Imperial → Imperial
+  Cuisine / Imperial Alchemy**. Click a type to filter to it (the meta line reads `Processing · Heating`),
+  click **All** to widen back to the whole section; changing section resets the type. Single-type sections
+  (Manufacture) and the views (Tracked · Favorites · My materials · Events) show no type row.
 - **🎒 My materials → what can I craft?**: add the materials you own (name search with suggestions + how many),
   and the overlay scans every recipe:
   - **✅ You can craft now (N)** — each row shows the recipe, its short type badge and **×N crafts** you can run
