@@ -320,6 +320,16 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   **＋ Track materials ×N** button (what it adds to the tracker), the variant "other ways" recipes,
   and the craft tree. The craft count is remembered per recipe in `localStorage` (`bdo.craftn`) and
   the right-hand label shows what the batch yields (e.g. `10 crafts → 10 × 1~4 Tin Ingot`).
+  **The "other ways" follow the card's ×N too** — expand `＋ N other ways to make this` at `Craft ×10` and
+  each alternate recipe lists its ×10 ingredients (`100 [Event] Cacao Powder · 20 Mineral Water · 10 Sugar`,
+  never one craft's list), and its **＋ Track this way ×10** button adds that batch.
+- **📌 Track a single material (not the whole recipe)**: every material row — on cards, in the
+  "other ways" blocks and inside the craft tree — ends with a small **📌 chip**. Click it and only that
+  material goes to the tracker, as its own group with a `📌 material` badge and the amount the recipe needs
+  there (`Coal ×5` on Steel; pressing 📌 again adds up to ×10 instead of duplicating the row). The group
+  behaves like any other: tick it, edit the amount, delete it, and in **⛏ Base materials** mode a single
+  tracked material expands on its own too (Melted Iron Shard ×5 → Iron Ore ×25). Stored in the normal
+  `bdo.tracker` under `mat:<itemId>` / `mat:n:<name>` with `single: true`.
 - **One card per item.** Recipes that produce the same product are merged into a single card
   (6,896 recipes → 2,180 items). Duplicate rows were removed (see *Duplicates* below); the primary way is shown; `＋ N other ways to make this ▾` expands
   the variant recipes inline (each with its own type/level/EXP, materials, `+` craft tree and

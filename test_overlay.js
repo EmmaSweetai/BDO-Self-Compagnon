@@ -411,6 +411,47 @@ app.whenReady().then(async () => {
   await sleep(150);
   const backDirect = await js(`({ groups: document.querySelectorAll('#trk-list .trk-group').length, rows: document.querySelectorAll('#trk-list .trk-row').length, stored: localStorage.getItem('bdo.trkmode'), sum: document.getElementById('trk-summary').textContent })`);
   ok('switching back to Direct shows the tracked groups again and remembers the choice', backDirect.groups === 1 && backDirect.rows === 2 && backDirect.stored === 'direct' && /gathered/.test(backDirect.sum), JSON.stringify(backDirect));
+  // ── 📌 track a single material straight from a recipe card ──
+  await js(`(() => { tracker = { v: 2, groups: {}, base: {} }; saveTracker(); renderTracker(); el.q.value = 'Steel'; setChip('All'); runSearch(); return 1; })()`);
+  await sleep(260);
+  const mt0 = await js(`(() => {
+    const card = [...document.querySelectorAll('#list .card')].find(c => (c.querySelector('.name') || {}).textContent === 'Steel');
+    if (!card) return { ok: false };
+    const rows = [...card.querySelectorAll('.matrow')].filter(r => r.dataset.depth === '0');
+    const coal = rows.find(r => r.dataset.name === 'Coal'), shard = rows.find(r => r.dataset.name === 'Melted Iron Shard');
+    return { ok: true, n: rows.length, chips: rows.every(r => !!r.querySelector('.mtrack')), title: (coal.querySelector('.mtrack') || {}).title,
+             coalId: coal.dataset.mid, coalNeed: coal.dataset.need, shardId: shard.dataset.mid, shardNeed: shard.dataset.need };
+  })()`);
+  ok('every material row of a recipe card has a 📌 chip to track that single material (title says how much is needed)',
+    mt0.ok && mt0.chips && /Track Coal/.test(mt0.title) && mt0.coalNeed === '5' && mt0.shardNeed === '5' && !!mt0.coalId && !!mt0.shardId, JSON.stringify(mt0));
+  await js(`(() => { const card = [...document.querySelectorAll('#list .card')].find(c => (c.querySelector('.name') || {}).textContent === 'Steel'); card.querySelector('.matrow[data-name="Coal"] .mtrack').click(); return 1; })()`);
+  await sleep(200);
+  const mt1 = await js(`(() => { const ids = Object.keys(tracker.groups); const g = tracker.groups[ids[0]]; return { ids, single: !!(g && g.single), name: g && g.name, mats: g ? Object.values(g.mats).map(m => m.name + '×' + m.qty) : [], toast: document.getElementById('toast').textContent, on: !!document.querySelector('#list .matrow[data-name="Coal"] .mtrack.on') }; })()`);
+  ok('clicking 📌 adds ONLY that material — its own group (mat:<id>, single) holding Coal ×5, nothing else from the recipe',
+    mt1.ids.length === 1 && mt1.ids[0] === 'mat:' + mt0.coalId && mt1.single && mt1.name === 'Coal' && mt1.mats.join() === 'Coal×5' && /Tracking Coal ×5/.test(mt1.toast) && mt1.on, JSON.stringify(mt1));
+  await js(`(() => { const card = [...document.querySelectorAll('#list .card')].find(c => (c.querySelector('.name') || {}).textContent === 'Steel'); card.querySelector('.matrow[data-name="Coal"] .mtrack').click(); return 1; })()`);
+  await sleep(200);
+  const mt2 = await js(`(() => { const g = tracker.groups[Object.keys(tracker.groups)[0]]; return { groups: Object.keys(tracker.groups).length, mats: Object.values(g.mats).map(m => m.name + '×' + m.qty) }; })()`);
+  ok('pressing 📌 on the same material again adds up the amount instead of duplicating the row (Coal ×10)', mt2.groups === 1 && mt2.mats.join() === 'Coal×10', JSON.stringify(mt2));
+  // the tracked material lands in the 📦 Tracked view like any other group, with a 📌 material badge
+  await js(`setChip('Tracked')`);
+  await sleep(220);
+  const mt3 = await js(`(() => { const g = document.querySelector('#trk-list .trk-group'); const b = g && g.querySelector('.trk-ghead .badge'); return { groups: document.querySelectorAll('#trk-list .trk-group').length, gid: g && g.dataset.gid, badge: b && b.textContent, name: (g && g.querySelector('.trk-gname') || {}).textContent, row: g ? g.querySelector('.trk-row .trk-name').textContent + ' ' + g.querySelector('.trk-row input.trk-qty').value : '', count: document.getElementById('trkcount').textContent, sum: document.getElementById('trk-summary').textContent }; })()`);
+  ok('the single-material group shows in 📦 Tracked with a 📌 material badge, its amount and the chip count',
+    mt3.groups === 1 && mt3.gid === 'mat:' + mt0.coalId && mt3.badge === '📌 material' && mt3.name === 'Coal' && mt3.row === 'Coal 10' && mt3.count === '1', JSON.stringify(mt3));
+  await js(`document.querySelector('#trk-list .trk-row .trk-check').click()`);
+  await sleep(160);
+  ok('ticking the tracked material completes it (1/1 · 100%)',
+    await js(`document.querySelectorAll('#trk-list .trk-row.done').length === 1 && document.getElementById('trk-pct').textContent === '100%'`));
+  // ⛏ Base materials expands a single tracked material on its own: Melted Iron Shard → Iron Ore ×5
+  await js(`(() => { tracker = { v: 2, groups: {}, base: {} }; saveTracker(); addMatToTracker(${JSON.stringify(mt0.shardId)}, 'Melted Iron Shard', 5, 1); setChip('Tracked'); TRKMODE = 'base'; saveTracker(); renderTracker(); return 1; })()`);
+  await sleep(220);
+  const mt4 = await js(`(() => { const rows = [...document.querySelectorAll('#trk-list .trk-brow')].map(r => r.querySelector('.trk-name').textContent + '×' + r.querySelector('.trk-qtyv').textContent); return { rows, sum: document.getElementById('trk-summary').textContent, head: (document.querySelector('#trk-list .trk-ghead .badge') || {}).textContent }; })()`);
+  ok('⛏ Base materials expands a single tracked material too: Melted Iron Shard ×5 → 5 crafts → Iron Ore ×25, header counts it as 1 tracked item',
+    mt4.rows.join() === 'Iron Ore×25' && /1 tracked item/.test(mt4.sum) && /1 tracked item/.test(mt4.head), JSON.stringify(mt4));
+  await js(`(() => { TRKMODE = 'direct'; try { localStorage.setItem('bdo.trkmode', 'direct'); } catch {} setChip('All'); return 1; })()`);
+  await sleep(150);
+
   // put the tracker back the way the rest of the suite expects it
   await js(`(() => { tracker = ${trackerSnap}; saveTracker(); renderTracker(); return 1; })()`);
   await sleep(120);
@@ -1582,6 +1623,17 @@ app.whenReady().then(async () => {
   const tr = await js(`(() => { const w = document.querySelector('#list .card .subwrap'); if (!w) return { none: true }; return { title: w.querySelector('.subtitle').textContent, need: w.querySelector('.submake.need') ? w.querySelector('.submake.need').textContent : '', qty: w.querySelector('.submats .qty') ? w.querySelector('.submats .qty').textContent : '', scaledRows: w.querySelectorAll('.matrow.scaled').length }; })()`);
   ok('craft tree shows the need and scales the sub-recipe quantities', /need 100/.test(tr.title) && tr.scaledRows > 0 && tr.qty !== '5', JSON.stringify(tr));
   ok('sub-recipe says how many crafts cover the need', /×\d+ crafts/.test(tr.need), tr.need);
+  // "other ways to make this" follow the card's Craft ×N as well (not one craft's ingredients)
+  await js(`setChip('All'); el.q.value = 'Cacao Chocolate'; runSearch();`);
+  await sleep(340);
+  const w0 = await js(`(() => { const card = document.querySelector('#list .card[data-id="m1082"]'); if (!card) return { none: true }; card.querySelector('.cqp[data-cqn="10"]').click(); return 1; })()`);
+  await sleep(200);
+  await js(`(() => { const card = document.querySelector('#list .card[data-id="m1082"]'); card.querySelector('.waysbtn').click(); return 1; })()`);
+  await sleep(240);
+  const w1 = await js(`(() => { const card = document.querySelector('#list .card[data-id="m1082"]'); const way = card.querySelector('.wayslist .way'); if (!way) return { none: true }; return { mats: [...way.querySelectorAll('.matrow')].map(r => r.querySelector('.qty').textContent + ' ' + r.dataset.name).join(' | '), need: [...way.querySelectorAll('.matrow')].map(r => r.dataset.need).join(','), track: way.querySelector('.trackbtn').textContent, mult: way.querySelector('.trackbtn').dataset.mult }; })()`);
+  ok('"other ways" are scaled with the card\'s Craft ×10 too — the alternate recipe lists ×10 ingredients (100 Cacao Powder · 20 Mineral Water · 10 Sugar), not one craft\'s',
+    /^100 \[Event\] Cacao Powder \| 20 Mineral Water \| 10 Sugar$/.test(w1.mats) && w1.need === '100,20,10' && /×10/.test(w1.track) && w1.mult === '10', JSON.stringify(w1));
+  await js(`setCraftN('m1082', 1);`);
   // clean up the multiplier so later checks see base numbers
   await js(`setCraftN('m1', 1); setCraftN('m8', 1);`);
   await js(`el.q.value = ''; runSearch();`);

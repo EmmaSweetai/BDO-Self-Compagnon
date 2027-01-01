@@ -310,6 +310,16 @@
   .muse i{font-style:normal; font-size:9.5px}
   .muse:hover{background:rgba(var(--info-rgb),.28); border-color:var(--info); color:var(--info-hi)}
   .muse.open{background:rgba(var(--info-rgb),.42); border-color:var(--info); color:var(--solid-bg)}
+  /* 📌 track a single material on its own */
+  .mtrack{
+    margin-left:3px; flex:0 0 auto; height:16px; min-width:18px; padding:0 3px;
+    display:inline-flex; align-items:center; justify-content:center;
+    border-radius:5px; cursor:pointer; font-family:inherit; font-size:9.5px; line-height:1;
+    border:1px solid rgba(var(--accent-rgb),.34); background:rgba(var(--accent-rgb),.08); color:var(--accent-hi);
+    transition:.14s;
+  }
+  .mtrack:hover{background:rgba(var(--accent-rgb),.26); border-color:var(--accent-btn)}
+  .mtrack.on{background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); border-color:var(--accent-btn); color:var(--accent-ink)}
   .usewrap{
     margin:4px 0 2px 7px; padding-left:7px; border-left:1px solid rgba(var(--info-rgb),.35);
     display:flex; flex-direction:column; gap:3px;
@@ -3692,9 +3702,11 @@ function cardHTML(g){
 }
 
 /* ── "other ways to make this" (merged recipes of the same product) ── */
-function wayHTML(r){
+// mult = the card's Craft ×N — the alternative ways are shown for the same number of crafts,
+// so at Craft ×10 their ingredient list is the ×10 list too (not one craft's)
+function wayHTML(r, mult){
   const col = TYPE_COLORS[r.t] || '#e8b02e';
-  const cn = craftN(r.id);
+  const cn = Math.max(1, parseInt(mult, 10) || 0) || craftN(r.id);
   const alts = r.altn || [];
   const altsHtml = alts.length
     ? `<div class="alts" data-alts='${esc(JSON.stringify(alts))}'><span class="lab">or:</span> ${alts.slice(0,3).map(esc).join(', ')}` +
@@ -3712,7 +3724,7 @@ function wayHTML(r){
     <div class="submats">${mats || '<div class="mat"><span class="mname">No materials listed</span></div>'}</div>
     ${altsHtml}
     <div class="wayfoot">
-      <button class="trackbtn small" data-id="${esc(r.id)}">＋ Track this way${cn > 1 ? ' ×' + cn : ''}</button>
+      <button class="trackbtn small" data-id="${esc(r.id)}" data-mult="${cn}">＋ Track this way${cn > 1 ? ' ×' + cn : ''}</button>
       <button class="editbtn small" data-edit="${esc(r.id)}" title="Change the materials of this recipe">✎ Edit</button>
     </div>
   </div>`;
@@ -3747,6 +3759,7 @@ function matRowHTML(m, depth, path, mult){
       ${id ? `<a class="extlink ico" href="https://bdocodex.com/us/item/${esc(id)}/" data-ext title="Where to find ${esc(m.n)} — BDOCodex">${EXT_ICON}</a>` : ''}
       ${canOpen ? `<button class="mplus" data-n="${n}" title="${n} recipe${n>1?'s':''} to make ${esc(m.n)}">+${n>1?`<i>${n>99?'99+':n}</i>`:''}</button>` : ''}
       ${canUse ? `<button class="muse" data-n="${uses.length}" title="${uses.length} recipe${uses.length>1?'s':''} use${uses.length>1?'':'s'} ${esc(m.n)} — used in">${USE_ICON}<i>${uses.length>99?'99+':uses.length}</i></button>` : ''}
+      <button class="mtrack" data-mtrack="1" title="Track ${esc(m.n)} on its own — ${esc(shown)} needed here">📌</button>
     </div>
   </div>`;
 }
@@ -3851,7 +3864,8 @@ function collectEdit(form){
 
 function rerenderRecipe(host, r){
   if (host.classList.contains('way')){
-    host.outerHTML = wayHTML(r);
+    const cw = host.closest('.card');
+    host.outerHTML = wayHTML(r, cw ? craftN(cw.dataset.id) : 1);
   } else if (host.classList.contains('card')){
     const g = filtered.find(x => x.key === host.dataset.key);
     host.outerHTML = g ? cardHTML(g) : '';
@@ -3953,7 +3967,9 @@ function onListClick(e){
       const ids = (wb.dataset.ids || '').split(',').filter(Boolean);
       const recs = ids.map(id => RECIPES.find(x => x.id === id)).filter(Boolean);
       wb.dataset.label = wb.dataset.label || wb.textContent;
-      ways.insertAdjacentHTML('beforeend', `<div class="wayslist">${recs.map(wayHTML).join('')}</div>`);
+      const cw = wb.closest('.card');
+      const wcn = cw ? craftN(cw.dataset.id) : 1;          // the card's Craft ×N applies to every way
+      ways.insertAdjacentHTML('beforeend', `<div class="wayslist">${recs.map(x => wayHTML(x, wcn)).join('')}</div>`);
       wb.classList.add('open');
       wb.textContent = '− Hide other ways';
     }
@@ -3975,6 +3991,15 @@ function onListClick(e){
         ub.classList.add('open');
       }
     }
+    return;
+  }
+  // 📌 track this single material on its own
+  const mt = e.target.closest('.mtrack');
+  if (mt){
+    const row = mt.closest('.matrow'); if (!row) return;
+    const n = addMatToTracker(row.dataset.mid || '', row.dataset.name, row.dataset.need || 1, 1);
+    mt.classList.add('on');
+    toast('📌 Tracking ' + row.dataset.name + ' ×' + n);
     return;
   }
   // "used in" on a material row
@@ -4052,7 +4077,8 @@ function onListClick(e){
     const rid = btn.dataset.id || (card && card.dataset.id);
     const r = RECIPES.find(x => x.id === rid);
     if (!r) return;
-    const n = craftN(rid);
+    const dm = parseInt(btn.dataset.mult, 10);
+    const n = (isFinite(dm) && dm > 1) ? dm : craftN(rid);   // a "way" carries the card's Craft ×N
     addRecipeToTracker(r, n);
     const base = btn.dataset.base || btn.textContent;
     btn.dataset.base = base;
@@ -4165,6 +4191,25 @@ function addRecipeToTracker(r, mult){
   return added;
 }
 
+// 📌 track ONE material on its own — a group that holds just that material (its needed amount).
+// A craftable material still expands to its raw mats in ⛏ Base materials mode (baseWalk walks it).
+function addMatToTracker(id, name, qty, mult){
+  const mlt = Math.max(1, parseInt(mult, 10) || 1);
+  const want = Math.max(1, Math.round((parseFloat(qty) || 1) * mlt));
+  const sid = id ? String(id) : '';
+  const gid = 'mat:' + (sid || ('n:' + String(name || '').toLowerCase()));
+  const key = sid || String(name || '');
+  let g = tracker.groups[gid];
+  if (!g){
+    g = tracker.groups[gid] = { name: name || key, t: '', mats: {}, single: true };
+  }
+  if (!g.mats[key]) g.mats[key] = { name: name || key, qty: 0, done: false, id: sid || null };
+  g.mats[key].qty += want;
+  g.mats[key].done = false;
+  saveTracker(); renderTracker();
+  return want;
+}
+
 function onTrackerClick(e){
   const ext = e.target.closest('.extlink');
   if (ext){
@@ -4242,7 +4287,7 @@ function paintTrackerSummary(){
     const { total, done } = baseCounts();
     el.trkCount.textContent = groups ? groups : '';
     el.trkSummary.textContent = total
-      ? `${done}/${total} base materials gathered · ${groups} recipe${groups > 1 ? 's' : ''} expanded`
+      ? `${done}/${total} base materials gathered · ${groups} tracked item${groups > 1 ? 's' : ''} expanded`
       : (groups ? 'No base materials found' : 'No materials tracked yet');
     el.trkPct.textContent = total ? Math.round(done / total * 100) + '%' : '0%';
     el.trkBar.style.width = total ? (done / total * 100) + '%' : '0%';
@@ -4267,7 +4312,7 @@ function renderTrackerBase(){
   el.trkList.innerHTML = `<div class="trk-group" data-base="1">
     <div class="trk-ghead">
       <span class="trk-gname">⛏ Base materials</span>
-      <span class="badge xp">${Object.keys(tracker.groups).length} recipe${Object.keys(tracker.groups).length > 1 ? 's' : ''}</span>
+      <span class="badge xp">${Object.keys(tracker.groups).length} tracked item${Object.keys(tracker.groups).length > 1 ? 's' : ''}</span>
       <span class="trk-gcount">${done}/${rows.length}</span>
     </div>
     <div class="trkb-note">every tracked recipe expanded down to raw materials — amounts scaled per craft</div>
@@ -4295,7 +4340,8 @@ function renderTracker(){
     return `<div class="trk-group" data-gid="${esc(gid)}">
       <div class="trk-ghead">
         <span class="trk-gname">${esc(g.name)}</span>
-        ${g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(g.t)}">${esc(shortType(g.t))}</span>` : ''}
+        ${g.single ? `<span class="badge single" title="Tracked on its own">📌 material</span>`
+          : (g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(g.t)}">${esc(shortType(g.t))}</span>` : '')}
         <span class="trk-gcount">${done}/${mats.length}</span>
         <button class="trk-gdel" title="Remove ${esc(g.name)}">✕</button>
       </div>
