@@ -346,6 +346,16 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   expanded and summed (`⛏ Base for 1 craft: 4 Bear Blood · 4 Dwarf Mushroom · 3 Bottle of River Water ·
   1 Ash Sap` for Elixir of Fury — Purified Water already walked down to its Bottle of River Water). Long
   lists show the top 8 and `+N more`, the rest in the tooltip.
+  **Gear dismantles are not a crafting route.** BDOCodex files "heat a sword → Trace of Nature /
+  Melted Iron Shard / Pure Crystal" and "grind a boss weapon → Concentrated Boss's Aura" as normal
+  recipes, which used to make base lists ask for a *Ain Longsword ×194* when tracking, say,
+  `[Party] Harmony Draught - Edania`. `salvageOnly()` now flags an item whose every producer is such
+  a dismantle (single ingredient ×1, Heating / Grinding / Simple Alchemy, ingredient is raw gear or
+  itself only dismantled); those rows are skipped by the base expansion (Trace of Nature and friends
+  stay **base materials**, 970 Trace for a ×1 Edania — nothing else changes: Steel is still
+  25 Iron Ore + 5 Coal) and hidden from the `How to make` list, which then reads
+  `0 recipes · 404 gear dismantles hidden` with a `⛏ Not craftable — this is a base material` note.
+  Melted Iron Shard therefore shows its one real recipe (5 Iron Ore) instead of 346 dismantles.
 - **✎ Edit materials**: every card and every variant recipe has an **✎ Edit** button. It opens an
   inline editor over the material list — change a material's name or quantity, `✕` a row,
   `＋ Add material` for a new one, then **✓ Save** (Enter saves, Esc cancels). Your version replaces

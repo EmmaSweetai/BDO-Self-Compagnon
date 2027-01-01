@@ -572,13 +572,25 @@ app.whenReady().then(async () => {
     const w = document.querySelector('#list .card .subwrap');
     return w ? { subs: w.querySelectorAll('.subrec').length, title: w.querySelector('.subtitle').textContent, hasAll: !!w.querySelector('.showall') } : null;
   })()`);
-  ok('"+" expands how-to-craft panel', expanded && expanded.subs === 5 && expanded.hasAll, JSON.stringify(expanded));
+  ok('"+" expands how-to-craft panel: Melted Iron Shard shows its 1 real recipe (5 Iron Ore) and hides the 346 gear dismantles',
+    expanded && expanded.subs === 1 && !expanded.hasAll && /346 gear dismantles hidden/.test(expanded.title), JSON.stringify(expanded));
   ok('panel title names the ingredient', !!(expanded && expanded.title.includes('Melted Iron Shard')), expanded && expanded.title);
 
-  await js(`document.querySelector('#list .card .showall').click()`);
+  // show-all still caps at 200 — test it on Magical Shard (229 real recipes)
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Crystal Extraction Tool'; q.dispatchEvent(new Event('input')); })()`);
+  await sleep(300);
+  await js(`(() => { const row = [...document.querySelectorAll('#list .card .matrow')].find(r => r.dataset.name === 'Magical Shard'); row.querySelector('.mplus').click(); return 1; })()`);
   await sleep(150);
-  const allCount = await js(`document.querySelectorAll('#list .card .subwrap .subrec').length`);
+  const shardPanel = await js(`(() => { const w = [...document.querySelectorAll('#list .card .subwrap')].find(x => /Magical Shard/.test(x.querySelector('.subtitle').textContent)); return w ? { subs: w.querySelectorAll('.subrec').length, btn: (w.querySelector('.showall') || {}).textContent || '' } : null; })()`);
+  ok('Magical Shard: 5 of 229 real recipes shown + Show all 229 recipes', shardPanel && shardPanel.subs === 5 && /Show all 229 recipes/.test(shardPanel.btn), JSON.stringify(shardPanel));
+  await js(`(() => { const w = [...document.querySelectorAll('#list .card .subwrap')].find(x => /Magical Shard/.test(x.querySelector('.subtitle').textContent)); w.querySelector('.showall').click(); return 1; })()`);
+  await sleep(200);
+  const allCount = await js(`(() => { const w = [...document.querySelectorAll('#list .card .subwrap')].find(x => x.querySelectorAll('.subrec').length > 5); return w ? w.querySelectorAll('.subrec').length : 0; })()`);
   ok('show-all lists up to 200 recipes', allCount === 200, 'n=' + allCount);
+  await js(`(() => { const q = document.getElementById('q'); q.value = 'Steel'; q.dispatchEvent(new Event('input')); return 1; })()`);
+  await sleep(300);
+  await js(`document.querySelector('#list .card .matrow .mplus').click()`);
+  await sleep(120);
 
   await js(`document.querySelector('#list .card .mplus').click()`);
   await sleep(80);
@@ -1721,6 +1733,20 @@ app.whenReady().then(async () => {
   ok('a two-level expansion lists the full base list for 1 craft (top 8 shown + "+N more", the rest in the tooltip)',
     b3.has && /^⛏ Base for 1 craft: 360 Bottle of River Water/.test(b3.head) && /^\+\d+ more$/.test(b3.more) && b3.lines > 10, JSON.stringify(b3));
   await js(`(() => { el.q.value = ''; runSearch(); return 1; })()`);
+  // gear dismantles (Heating a sword into a Trace of Nature) are not a crafting route — base lists must not ask for gear
+  const sv = await js(`(() => { const s = salvageOnly(); const idOf = n => { for (const r of RECIPES) for (const o of (r.o || [])) if (o.n === n) return o.id; return ''; }; return { trace: s.isSalvage(idOf('Trace of Nature')), melody: s.isSalvage(idOf('Melody of the Stars')), yona: s.isSalvage(idOf("Yona's Fragment")), shard: s.isSalvage(idOf('Melted Iron Shard')), dried: s.isSalvage(idOf('Dried Amberjack')), pepper: s.isSalvage(idOf('Red Pepper Powder')) }; })()`);
+  ok('gear dismantles flagged salvage-only: Trace of Nature / Melody of the Stars / Yona\'s Fragment yes — Melted Iron Shard / Dried Amberjack / Red Pepper Powder no',
+    sv.trace && sv.melody && sv.yona && !sv.shard && !sv.dried && !sv.pepper, JSON.stringify(sv));
+  const ab = await js(`(() => { const r = RECIPES.find(x => x.id === 'm1863'); return baseMatsFor(r, 1).map(b => b.qty + ' ' + b.name); })()`);
+  ok('base materials never walk into gear: Abyssal Brass Ingot → Trace of Nature stays a base material (7), no Longsword',
+    ab.includes('7 Trace of Nature') && !/Longsword|Longbow|Gauntlet|Amulet|Longsword|Staff/.test(ab.join(' ')), ab.join(', ').slice(0, 300));
+  const edania = await js(`(() => { tracker = { v: 2, groups: {}, base: {} }; addRecipeToTracker(RECIPES.find(x => x.id === 'm7680'), 1); const rows = trackerBaseList(); const names = rows.map(x => x.name); return { n: rows.length, gear: names.filter(n => /Longsword|Longbow|Staff|Gauntlet|Amulet|Florang|Hwando|Power Pole|Sacramentum|Kriegsmesser|Crossbow|Blade|Shortsword|Revolvers|Crescent/.test(n)).length, trace: (rows.find(x => x.name === 'Trace of Nature') || {}).qty || 0 }; })()`);
+  ok('[Party] Harmony Draught - Edania (×1): base list has 0 gear items, Trace of Nature as a base material, 48 rows',
+    edania.gear === 0 && edania.trace > 0 && edania.n === 48, JSON.stringify(edania));
+  const tp = await js(`(() => { const d = document.createElement('div'); d.innerHTML = subPanelHTML('5960', 'Trace of Nature', 0, [], 30); document.body.appendChild(d); const out = { title: d.querySelector('.subtitle').textContent, none: (d.querySelector('.subnone') || {}).textContent || '', recs: d.querySelectorAll('.subrec').length, more: !!d.querySelector('.showall') }; d.remove(); return out; })()`);
+  ok('expanding Trace of Nature lists no dismantle recipe: "0 recipes · 404 gear dismantles hidden" + ⛏ Not craftable note',
+    /0 recipes/.test(tp.title) && /404 gear dismantles hidden/.test(tp.title) && tp.recs === 0 && !tp.more && /Not craftable/.test(tp.none), JSON.stringify(tp));
+  await js(`(() => { tracker = { v: 2, groups: {}, base: {} }; saveTracker(); return 1; })()`);
   // "other ways to make this" follow the card's Craft ×N as well (not one craft's ingredients)
   await js(`setChip('All'); el.q.value = 'Cacao Chocolate'; runSearch();`);
   await sleep(340);

@@ -253,6 +253,7 @@
   .subhead .badge{font-size:8.4px; padding:1.5px 5px}
   .submake{margin-left:auto; font-size:9.5px; color:var(--muted)}
   .submats{display:flex; flex-direction:column; gap:2px}
+  .subnone{margin:4px 0 2px; font-size:10px; line-height:1.4; color:var(--txt2); font-style:italic}
   .subbase{margin:3px 0 1px; font-size:9.4px; line-height:1.4; color:var(--txt2)}
   .subbase .sbq{color:var(--gold); font-weight:800; font-variant-numeric:tabular-nums}
   .subbase .sbmore{font-style:normal; color:var(--muted); font-size:9px}
@@ -3860,19 +3861,26 @@ function subRecipeHTML(r, depth, path, crafts, need){
 
 function subPanelHTML(itemId, itemName, depth, path, need){
   need = need ? Math.max(1, Math.round(need * 100) / 100) : 0;
-  const subs = PRODUCED.get(itemId) || [];
+  const allSubs = PRODUCED.get(itemId) || [];
+  const sal = salvageOnly();
+  const subs = allSubs.filter(r => !sal.isDismantle(r));
+  const disN = allSubs.length - subs.length;
   const newPath = [...path, itemId];
   const shown = subs.slice(0, SUB_SHOW);
   const more = subs.length > shown.length
     ? `<button class="showall" data-item="${esc(itemId)}" data-depth="${depth}" data-path="${esc(newPath.join(','))}" data-need="${need}">Show all ${subs.length} recipes ▾</button>`
     : '';
+  const disTxt = disN ? ` · <span title="Heating / Grinding gear rows from BDOCodex — dismantling, not a crafting recipe">${disN} gear dismantle${disN>1?'s':''} hidden</span>` : '';
   const title = need
-    ? `How to make <b>${esc(itemName)}</b> · need ${esc(need)} · ${subs.length} recipe${subs.length>1?'s':''}`
-    : `How to make <b>${esc(itemName)}</b> · ${subs.length} recipe${subs.length>1?'s':''}`;
+    ? `How to make <b>${esc(itemName)}</b> · need ${esc(need)} · ${subs.length} recipe${subs.length===1?'':'s'}${disTxt}`
+    : `How to make <b>${esc(itemName)}</b> · ${subs.length} recipe${subs.length===1?'':'s'}${disTxt}`;
+  const none = subs.length ? '' : `<div class="subnone">${disN
+    ? '⛏ Not craftable — this is a base material. It only shows up in dismantle rows (heat / grind gear to get it), so track it on its own.'
+    : 'No recipe found in BDOCodex.'}</div>`;
   return `<div class="subwrap">
     <div class="subtitle">${title}</div>
     ${shown.map(r => subRecipeHTML(r, depth + 1, newPath, need ? Math.max(1, Math.ceil(need / yieldOf(r))) : 1, need)).join('')}
-    ${more}
+    ${none}${more}
   </div>`;
 }
 
@@ -4120,7 +4128,7 @@ function onListClick(e){
   const sa = e.target.closest('.showall');
   if (sa){
     const wrap = sa.closest('.subwrap');
-    const subs = PRODUCED.get(sa.dataset.item) || [];
+    const subs = (PRODUCED.get(sa.dataset.item) || []).filter(r => !salvageOnly().isDismantle(r));
     const depth = +sa.dataset.depth;
     const path = sa.dataset.path ? sa.dataset.path.split(',').filter(Boolean) : [];
     const need = +sa.dataset.need || 0;
@@ -4223,14 +4231,57 @@ function trackerCopyList(){
   else fallback();
 }
 
-// which crafting route do we follow for an intermediate item? The first normal recipe in data order
+// ── gear dismantles ────────────────────────────────────────────────────────────────
+// BDOCodex files "put a piece of gear in the Heating/Grinding pot" as a normal recipe
+// (Ain Longsword ×1 → Trace of Nature 1~4, Bheg's Gloves ×1 → Concentrated Boss's Aura, …).
+// Those are NOT a crafting route: a base-material list must stop at the Trace and never ask you
+// for a sword. salvageOnly() flags an item whose every producer is such a dismantle, and
+// isDismantle(r) flags the recipe itself (single ingredient ×1, Heating / Grinding / Simple Alchemy,
+// and that ingredient is itself raw gear or only ever dismantled).
+let SALVAGE = null;
+function salvageOnly(){
+  if (SALVAGE) return SALVAGE;
+  const TYPES = { 'Heating': 1, 'Grinding': 1, 'Simple Alchemy': 1 };
+  const recMemo = new Map(), itemMemo = new Map(), visiting = new Set();
+  const producers = (rid) => (PRODUCED.get(String(rid)) || []).filter(r => r.m && r.m.length && !isEventRecipe(r));
+  function isDismantle(r){
+    if (!r || !TYPES[r.t]) return false;
+    if (recMemo.has(r.id)) return recMemo.get(r.id);
+    const ms = r.m || [];
+    let res = false;
+    if (ms.length === 1 && (parseFloat(ms[0].q) || 1) === 1){
+      const mid = String(ms[0].id || '');
+      const prods = mid ? producers(mid) : [];
+      if (!prods.length) res = true;                    // raw gear (Ain Longsword, Kzarka Longsword …)
+      else if (!visiting.has(mid)){ visiting.add(mid); res = prods.every(isDismantle); visiting.delete(mid); }
+    }
+    recMemo.set(r.id, res);
+    return res;
+  }
+  function isSalvage(itemId){
+    const sid = String(itemId || '');
+    if (itemMemo.has(sid)) return itemMemo.get(sid);
+    if (visiting.has(sid)) return false;
+    visiting.add(sid);
+    const prods = producers(sid);
+    const res = prods.length > 0 && prods.every(isDismantle);
+    visiting.delete(sid);
+    itemMemo.set(sid, res);
+    return res;
+  }
+  SALVAGE = { isDismantle, isSalvage };
+  return SALVAGE;
+}
+// which crafting route do we follow for an intermediate item? The first real recipe in data order
 // (same one the card's "How to make" list shows first) — never an [Event] recipe, never a
-// "turn X into X" conversion, and gear-dismantle rows lose to real recipes because they come later.
+// "turn X into X" conversion, never a gear dismantle.
 function basePickRecipe(id){
   const sid = String(id);
+  const sal = salvageOnly();
   for (const r of (PRODUCED.get(sid) || [])){
     if (isEventRecipe(r)) continue;
     if ((r.m || []).some(m => String(m.id) === sid)) continue;   // self-referencing conversion
+    if (sal.isDismantle(r)) continue;                            // gear dismantle — not a crafting route
     return r;
   }
   return null;
