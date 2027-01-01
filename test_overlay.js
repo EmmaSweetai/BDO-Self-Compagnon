@@ -452,6 +452,84 @@ app.whenReady().then(async () => {
   await js(`(() => { TRKMODE = 'direct'; try { localStorage.setItem('bdo.trkmode', 'direct'); } catch {} setChip('All'); return 1; })()`);
   await sleep(150);
 
+  // ── tracker tools: filter, hide ✓, collapse, tick-all, copy list ──
+  await js(`(() => {
+    tracker = { v: 2, groups: {}, base: {} };
+    const st = RECIPES.find(x => x.n === 'Steel' && (x.m || []).some(m => m.n === 'Melted Iron Shard'));
+    addRecipeToTracker(st, 1);
+    addMatToTracker('', 'Zinc Ore', 7, 1);
+    TRKQ = ''; TRKHIDE = false; TRKCOLL = {}; saveTrkPrefs();
+    setChip('Tracked');
+    return 1;
+  })()`);
+  await sleep(260);
+  const tk0 = await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')]; const first = g[0]; return { groups: g.length, carets: g.map(x => x.querySelector('.trk-gcaret').textContent).join(''), galls: document.querySelectorAll('#trk-list .trk-gall').length, bars: [...document.querySelectorAll('#trk-list .trk-gprog i')].map(x => x.style.width).join(','), tools: ['trk-q', 'trk-hidedone', 'trk-copy'].every(id => !!document.getElementById(id)), rows: [...first.querySelectorAll('.trk-row .trk-name')].map(x => x.textContent).join('|'), gcount: first.querySelector('.trk-gcount').textContent }; })()`);
+  ok('tracker groups get a collapse caret, ✓ tick-all button and a per-group progress bar, and the header has the filter box / hide ✓ / 📋 copy tools',
+    tk0.groups === 2 && tk0.carets === '▾▾' && tk0.galls === 2 && tk0.bars === '0%,0%' && tk0.tools && tk0.rows === 'Coal|Melted Iron Shard' && tk0.gcount === '0/2', JSON.stringify(tk0));
+  // filter by a material name
+  await js(`(() => { const q = document.getElementById('trk-q'); q.value = 'coal'; q.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  await sleep(180);
+  const tk1 = await js(`({ groups: document.querySelectorAll('#trk-list .trk-group').length, rows: [...document.querySelectorAll('#trk-list .trk-row .trk-name')].map(x => x.textContent).join('|'), sum: document.getElementById('trk-summary').textContent, none: !!document.querySelector('#trk-list .trk-none') })`);
+  ok('typing in the filter box narrows the list to matching materials (coal → Steel → Coal only), the summary still counts everything',
+    tk1.groups === 1 && tk1.rows === 'Coal' && /gathered/.test(tk1.sum) && !tk1.none, JSON.stringify(tk1));
+  await js(`(() => { const q = document.getElementById('trk-q'); q.value = 'zzz'; q.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  await sleep(160);
+  const tk2 = await js(`({ groups: document.querySelectorAll('#trk-list .trk-group').length, none: (document.querySelector('#trk-list .trk-none') || {}).textContent || '' })`);
+  ok('a filter with no hit shows a "No tracked material matches" note instead of an empty panel', tk2.groups === 0 && /No tracked material matches/.test(tk2.none), JSON.stringify(tk2));
+  await js(`(() => { const q = document.getElementById('trk-q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  await sleep(180);
+  // ✓ tick-one row → group progress bar + count move
+  await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); g.querySelector('.trk-row .trk-check').click(); return 1; })()`);
+  await sleep(200);
+  const tk3 = await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); return { count: g.querySelector('.trk-gcount').textContent, bar: g.querySelector('.trk-gprog i').style.width, rows: [...g.querySelectorAll('.trk-row')].map(r => r.querySelector('.trk-name').textContent + (r.classList.contains('done') ? '✔' : '')).join('|'), pct: document.getElementById('trk-pct').textContent }; })()`);
+  ok('ticking a row updates that group\'s mini progress bar and count (1/2 · 50%), ticked rows sink to the bottom',
+    tk3.count === '1/2' && tk3.bar === '50%' && tk3.rows === 'Melted Iron Shard|Coal✔' && tk3.pct === '33%', JSON.stringify(tk3));
+  // hide ticked
+  await js(`document.getElementById('trk-hidedone').click()`);
+  await sleep(200);
+  const tk4 = await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); return { on: document.getElementById('trk-hidedone').classList.contains('on'), rows: [...g.querySelectorAll('.trk-row .trk-name')].map(x => x.textContent).join('|'), stored: localStorage.getItem('bdo.trkhide'), groups: document.querySelectorAll('#trk-list .trk-group').length }; })()`);
+  ok('✓ hide removes the ticked material from the list, lights the button and is remembered (bdo.trkhide)',
+    tk4.on && tk4.rows === 'Melted Iron Shard' && tk4.stored === '1' && tk4.groups === 2, JSON.stringify(tk4));
+  await js(`document.getElementById('trk-hidedone').click()`);
+  await sleep(180);
+  // collapse by clicking the group header
+  await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); g.querySelector('.trk-ghead').click(); return 1; })()`);
+  await sleep(200);
+  const tk5 = await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); return { coll: g.classList.contains('collapsed'), caret: g.querySelector('.trk-gcaret').textContent, rowShown: getComputedStyle(g.querySelector('.trk-row')).display, stored: localStorage.getItem('bdo.trkcoll') }; })()`);
+  ok('clicking a group header collapses it (▸, rows hidden) and the folded state is saved in bdo.trkcoll',
+    tk5.coll && tk5.caret === '▸' && tk5.rowShown === 'none' && Object.keys(JSON.parse(tk5.stored || '{}')).length === 1, JSON.stringify(tk5));
+  await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); g.querySelector('.trk-ghead').click(); return 1; })()`);
+  await sleep(180);
+  // ✓ tick-all toggles the whole group
+  await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); g.querySelector('.trk-gall').click(); return 1; })()`);
+  await sleep(200);
+  const tk6 = await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); return { count: g.querySelector('.trk-gcount').textContent, bar: g.querySelector('.trk-gprog i').style.width, done: g.querySelectorAll('.trk-row.done').length }; })()`);
+  ok('✓ on a group header ticks every material of that item at once (2/2 · 100%)', tk6.count === '2/2' && tk6.bar === '100%' && tk6.done === 2, JSON.stringify(tk6));
+  await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); g.querySelector('.trk-gall').click(); return 1; })()`);
+  await sleep(200);
+  ok('pressing ✓ again unticks the whole group (0/2)', await js(`(() => { const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel'); return g.querySelector('.trk-gcount').textContent === '0/2' && g.querySelectorAll('.trk-row.done').length === 0; })()`));
+  // 📋 copy: what is still missing, as text
+  const tk7 = await js(`(async () => {
+    window.__clip = null;
+    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true }); } catch {}
+    const g = [...document.querySelectorAll('#trk-list .trk-group')].find(x => x.querySelector('.trk-gname').textContent === 'Steel');
+    g.querySelector('.trk-row .trk-check').click();                       // tick Coal → it leaves the list
+    await new Promise(r => setTimeout(r, 160));
+    document.getElementById('trk-copy').click();
+    await new Promise(r => setTimeout(r, 200));
+    return { clip: window.__clip, toast: document.getElementById('toast').textContent, left: trackerLeftLines() };
+  })()`);
+  ok('📋 copy puts the still-missing materials on the clipboard as text (Coal is ticked so it is left out)',
+    /^Melted Iron Shard × 5\nZinc Ore × 7$/.test(tk7.clip || '') && /Copied 2 materials/.test(tk7.toast) && tk7.left.length === 2, JSON.stringify(tk7));
+  // the filter + hide tools work in ⛏ Base materials mode too
+  await js(`(() => { TRKMODE = 'base'; renderTracker(); const q = document.getElementById('trk-q'); q.value = 'iron ore'; q.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  await sleep(220);
+  const tk8 = await js(`({ rows: [...document.querySelectorAll('#trk-list .trk-brow .trk-name')].map(x => x.textContent).join('|'), count: (document.querySelector('#trk-list .trk-gcount') || {}).textContent })`);
+  ok('⛏ Base materials honours the same filter (iron ore → only Iron Ore ×25, header count stays global)',
+    tk8.rows === 'Iron Ore' && tk8.count === '0/3', JSON.stringify(tk8));
+  await js(`(() => { TRKMODE = 'direct'; try { localStorage.setItem('bdo.trkmode', 'direct'); } catch {} TRKQ = ''; TRKHIDE = false; TRKCOLL = {}; saveTrkPrefs(); setChip('All'); return 1; })()`);
+  await sleep(150);
+
   // put the tracker back the way the rest of the suite expects it
   await js(`(() => { tracker = ${trackerSnap}; saveTracker(); renderTracker(); return 1; })()`);
   await sleep(120);
@@ -1622,7 +1700,27 @@ app.whenReady().then(async () => {
   await sleep(200);
   const tr = await js(`(() => { const w = document.querySelector('#list .card .subwrap'); if (!w) return { none: true }; return { title: w.querySelector('.subtitle').textContent, need: w.querySelector('.submake.need') ? w.querySelector('.submake.need').textContent : '', qty: w.querySelector('.submats .qty') ? w.querySelector('.submats .qty').textContent : '', scaledRows: w.querySelectorAll('.matrow.scaled').length }; })()`);
   ok('craft tree shows the need and scales the sub-recipe quantities', /need 100/.test(tr.title) && tr.scaledRows > 0 && tr.qty !== '5', JSON.stringify(tr));
-  ok('sub-recipe says how many crafts cover the need', /×\d+ crafts/.test(tr.need), tr.need);
+  ok('sub-recipe says how many crafts cover the need', /×\d+(–\d+)? crafts/.test(tr.need), tr.need);
+  // expanding a recipe lists the ⛏ base materials for ONE craft, and a range-yield gets an honest craft count
+  await js(`setChip('All'); el.q.value = 'Fury Draught'; runSearch();`);
+  await sleep(360);
+  await js(`(() => { const c = document.querySelector('#list .card[data-id="m6592"]'); const row = [...c.querySelectorAll('.mats .matrow')].find(r => r.dataset.name === 'Elixir of Fury'); row.querySelector('.mplus').click(); return 1; })()`);
+  await sleep(260);
+  const b1 = await js(`(() => { const c = document.querySelector('#list .card[data-id="m6592"]'); const w = c.querySelector('.subwrap'); return { base: (w.querySelector('.subbase') || {}).textContent || '', need: (w.querySelector('.submake.need') || {}).textContent || '', mats: [...w.querySelectorAll('.submats .matrow')].map(x => x.querySelector('.qty').textContent + ' ' + x.dataset.name).join(' | '), title: (w.querySelector('.subbase') || {}).title || '' }; })()`);
+  ok('expanding Elixir of Fury (need 30) lists the ⛏ base materials for ONE craft: 4 Bear Blood · 4 Dwarf Mushroom · 3 Bottle of River Water · 1 Ash Sap (Purified Water expanded to its own base)',
+    b1.base === '⛏ Base for 1 craft: 4 Bear Blood · 4 Dwarf Mushroom · 3 Bottle of River Water · 1 Ash Sap' && /ONE craft/.test(b1.title), JSON.stringify(b1).slice(0, 520));
+  ok('a 1~4 yield recipe shows an honest craft range for the need (need 30 → ×8–30 crafts) and the scaled direct mats stay as before (120 Dwarf Mushroom, 90 Purified Water)',
+    /need 30 → ×8–30 crafts/.test(b1.need) && /120 Dwarf Mushroom/.test(b1.mats) && /90 Purified Water/.test(b1.mats), JSON.stringify(b1).slice(0, 300));
+  const b2 = await js(`(() => { const st = RECIPES.find(r => r.n === 'Steel' && (r.m || []).some(m => m.n === 'Melted Iron Shard')); return baseMatsFor(st, 1).map(b => b.qty + ' ' + b.name).join(', '); })()`);
+  ok('baseMatsFor() walks every level down to gatherable mats — Steel for 1 craft = 25 Iron Ore, 5 Coal', b2 === '25 Iron Ore, 5 Coal', b2);
+  await js(`(() => { el.q.value = 'Harmony Draught'; setChip('All'); runSearch(); return 1; })()`);
+  await sleep(360);
+  await js(`(() => { const c = document.querySelector('#list .card[data-id="m6682"]'); const row = [...c.querySelectorAll('.mats .matrow')].find(r => r.dataset.name === 'Fury Draught'); row.querySelector('.mplus').click(); return 1; })()`);
+  await sleep(260);
+  const b3 = await js(`(() => { const c = document.querySelector('#list .card[data-id="m6682"]'); const w = c.querySelector('.subwrap'); const sb = w.querySelector('.subbase'); return { has: !!sb, head: (sb ? sb.textContent : '').slice(0, 90), more: sb ? (sb.querySelector('.sbmore') || {}).textContent || '' : '', lines: sb ? (sb.title || '').split(String.fromCharCode(10)).length : 0 }; })()`);
+  ok('a two-level expansion lists the full base list for 1 craft (top 8 shown + "+N more", the rest in the tooltip)',
+    b3.has && /^⛏ Base for 1 craft: 360 Bottle of River Water/.test(b3.head) && /^\+\d+ more$/.test(b3.more) && b3.lines > 10, JSON.stringify(b3));
+  await js(`(() => { el.q.value = ''; runSearch(); return 1; })()`);
   // "other ways to make this" follow the card's Craft ×N as well (not one craft's ingredients)
   await js(`setChip('All'); el.q.value = 'Cacao Chocolate'; runSearch();`);
   await sleep(340);

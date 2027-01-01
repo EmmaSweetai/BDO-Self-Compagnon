@@ -253,6 +253,9 @@
   .subhead .badge{font-size:8.4px; padding:1.5px 5px}
   .submake{margin-left:auto; font-size:9.5px; color:var(--muted)}
   .submats{display:flex; flex-direction:column; gap:2px}
+  .subbase{margin:3px 0 1px; font-size:9.4px; line-height:1.4; color:var(--txt2)}
+  .subbase .sbq{color:var(--gold); font-weight:800; font-variant-numeric:tabular-nums}
+  .subbase .sbmore{font-style:normal; color:var(--muted); font-size:9px}
   .subrec .mat{font-size:11px}
   .subrec .mat .qty{min-width:20px}
   .showall{
@@ -476,6 +479,26 @@
   .trk-gcount{font-size:10.5px; color:var(--accent-hi); font-weight:600; font-variant-numeric:tabular-nums}
   .trk-gdel{border:none; background:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 4px; border-radius:5px}
   .trk-gdel:hover{color:var(--err); background:rgba(var(--err-rgb),.12)}
+  /* tracker tools: filter box · hide done · copy list */
+  .trk-tools{display:flex; align-items:center; gap:4px; margin-top:6px}
+  input.trk-q{flex:1; min-width:0; font-family:inherit; font-size:11px; padding:4px 7px; border-radius:7px;
+    background:rgba(var(--fg-rgb),.05); border:1px solid var(--line); color:var(--txt); outline:none}
+  input.trk-q::placeholder{color:var(--muted)}
+  input.trk-q:focus{border-color:var(--gold); background:rgba(var(--accent-rgb),.08)}
+  .trk-tool{flex:0 0 auto; font-family:inherit; font-size:10px; font-weight:700; padding:4px 7px; border-radius:7px;
+    cursor:pointer; color:var(--txt2); background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.12); transition:.14s}
+  .trk-tool:hover{color:var(--txt); border-color:rgba(var(--accent-rgb),.45)}
+  .trk-tool.on{color:var(--accent-ink); background:linear-gradient(135deg,var(--accent-btn),var(--accent-dk)); border-color:var(--accent-btn)}
+  /* group: collapse caret, quick tick-all, mini progress bar */
+  .trk-ghead{cursor:pointer}
+  .trk-gcaret{flex:0 0 auto; width:11px; font-size:10px; color:var(--muted); text-align:center}
+  .trk-gall{border:none; background:none; color:var(--muted); cursor:pointer; font-size:11px; padding:1px 4px; border-radius:5px}
+  .trk-gall:hover{color:var(--accent-hi); background:rgba(var(--accent-rgb),.14)}
+  .trk-gprog{height:3px; background:rgba(var(--fg-rgb),.06)}
+  .trk-gprog i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent-dk),var(--accent-hi)); transition:width .3s}
+  .trk-group.collapsed .trk-row{display:none}
+  .trk-group.collapsed .trk-ghead{border-bottom:none}
+  .trk-none{font-size:10.6px; color:var(--txt2); padding:10px 2px; text-align:center}
   .trk-group .trk-row{
     margin:0; border:none; border-bottom:1px solid rgba(var(--fg-rgb),.05); border-radius:0;
     background:transparent; padding:5px 9px 5px 10px;
@@ -1065,6 +1088,11 @@
       <div class="trk-modes" id="trk-modes">
         <button class="trkmode on" data-mode="direct" type="button" title="Materials exactly as the recipe lists them">📦 Direct</button>
         <button class="trkmode" data-mode="base" type="button" title="Every tracked recipe expanded all the way down to the raw base materials">⛏ Base materials</button>
+      </div>
+      <div class="trk-tools">
+        <input class="trk-q" id="trk-q" type="search" placeholder="filter tracked…" autocomplete="off" spellcheck="false" title="Filter by material or tracked item name">
+        <button class="trk-tool" id="trk-hidedone" type="button" title="Hide the materials you already ticked">✓ hide</button>
+        <button class="trk-tool" id="trk-copy" type="button" title="Copy what is still missing as a text list (paste it anywhere)">📋 copy</button>
       </div>
     </div>
     <div class="trk-list" id="trk-list"></div>
@@ -2088,6 +2116,17 @@ async function boot(){
       renderTracker();
     });
   }
+  const tq = $('#trk-q');
+  if (tq){
+    tq.addEventListener('input', () => { TRKQ = tq.value; renderTracker(); });
+  }
+  const thd = $('#trk-hidedone');
+  if (thd){
+    thd.classList.toggle('on', TRKHIDE);
+    thd.addEventListener('click', () => { TRKHIDE = !TRKHIDE; thd.classList.toggle('on', TRKHIDE); saveTrkPrefs(); renderTracker(); });
+  }
+  const tcp = $('#trk-copy');
+  if (tcp) tcp.addEventListener('click', trackerCopyList);
   $('#trk-uncheck').addEventListener('click', () => {
     for (const g of Object.values(tracker.groups))
       for (const m of Object.values(g.mats)) m.done = false;
@@ -3768,12 +3807,44 @@ function yieldOf(r){
   const v = parseFloat((r.o && r.o[0] && r.o[0].qr) || '1');
   return isFinite(v) && v > 0 ? v : 1;
 }
+// recipes print yields like "1~4" (a range) or "5" (fixed) → [min, max] for an honest craft count
+function yieldRng(r){
+  const qr = String((r.o && r.o[0] && r.o[0].qr) || '1');
+  const m = qr.match(/(\d+(?:\.\d+)?)\s*~\s*(\d+(?:\.\d+)?)/);
+  if (m){
+    const a = Math.max(1, +m[1]), b = Math.max(a, +m[2]);
+    return [a, b];
+  }
+  const v = yieldOf(r);
+  return [v, v];
+}
+// the raw base materials for a given amount of this recipe (baseWalk all the way down, summed)
+function baseMatsFor(recipe, need){
+  const out = new Map();
+  baseExpandRecipe(recipe, need || 1, out, new Set(), 0);
+  return [...out.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+}
 
 function subRecipeHTML(r, depth, path, crafts, need){
   const col = TYPE_COLORS[r.t] || '#e8b02e';
   const out = r.o && r.o[0] && r.o[0].qr && r.o[0].qr !== '1' ? `makes ${esc(r.o[0].qr)}` : '';
+  let needTxt = '';
+  if (need){
+    const [y0, y1] = yieldRng(r);
+    const cMin = Math.max(1, Math.ceil(need / y1)), cMax = Math.max(1, Math.ceil(need / y0));
+    needTxt = cMin === cMax
+      ? ` → ×${cMin} craft${cMin === 1 ? '' : 's'}`
+      : ` → ×${cMin}–${cMax} crafts`;
+  }
   const needTag = need
-    ? `<span class="submake need" title="Need this many — the sub-materials below are scaled to cover it">need ${esc(need)}${crafts > 1 ? ` → ×${crafts} crafts` : ''}</span>`
+    ? `<span class="submake need" title="Need this many — the sub-materials below are scaled to cover it">need ${esc(need)}${needTxt}</span>`
+    : '';
+  const baseOne = matsOf(r).length ? baseMatsFor(r, 1) : [];
+  const baseShown = baseOne.slice(0, 8), baseRest = baseOne.length - baseShown.length;
+  const baseOneHtml = baseOne.length
+    ? `<div class="subbase" title="Raw base materials needed for ONE craft of this recipe — everything expanded down to gatherable mats${baseRest ? '\n' + baseOne.slice(8).map(b => b.name + ' × ' + b.qty).join('\n') : ''}">⛏ Base for 1 craft: ` +
+      baseShown.map(b => `<span class="sbq">${esc((+b.qty).toLocaleString('en-US'))}</span> ${esc(b.name)}`).join(' · ') +
+      (baseRest ? ` <i class="sbmore">+${baseRest} more</i>` : '') + `</div>`
     : '';
   return `<div class="subrec">
     <div class="subhead">
@@ -3783,6 +3854,7 @@ function subRecipeHTML(r, depth, path, crafts, need){
       ${needTag}
     </div>
     <div class="submats">${matsOf(r).map(m => matRowHTML(m, depth, path, crafts || 1)).join('') || '<div class="mat"><span class="mname">No materials listed</span></div>'}</div>
+    ${baseOneHtml}
   </div>`;
 }
 
@@ -4113,6 +4185,43 @@ function applyCraftN(card, r, n){
 let TRKMODE = 'direct';                 // 'direct' (as listed) | 'base' (fully expanded)
 try { TRKMODE = localStorage.getItem('bdo.trkmode') === 'base' ? 'base' : 'direct'; } catch { /* keep default */ }
 const BASE_MAX_DEPTH = 8;
+// tracker view tools: filter text, hide ticked rows, collapsed groups (all persisted)
+let TRKQ = '', TRKHIDE = false, TRKCOLL = {};
+try { TRKHIDE = localStorage.getItem('bdo.trkhide') === '1'; } catch { /* keep default */ }
+try { const c = JSON.parse(localStorage.getItem('bdo.trkcoll') || '{}'); TRKCOLL = (c && typeof c === 'object' && !Array.isArray(c)) ? c : {}; } catch { TRKCOLL = {}; }
+function saveTrkPrefs(){
+  try { localStorage.setItem('bdo.trkhide', TRKHIDE ? '1' : '0'); localStorage.setItem('bdo.trkcoll', JSON.stringify(TRKCOLL)); } catch { /* ignore */ }
+}
+function trkHit(text){
+  const q = TRKQ.trim().toLowerCase();
+  return !q || String(text || '').toLowerCase().includes(q);
+}
+// what is still missing, as plain text lines (📋 copy)
+function trackerLeftLines(){
+  const out = [];
+  if (TRKMODE === 'base'){
+    for (const r of trackerBaseList()) if (!r.done) out.push(r.name + ' × ' + r.qty.toLocaleString('en-US'));
+  } else {
+    for (const g of Object.values(tracker.groups))
+      for (const m of Object.values(g.mats)) if (!m.done) out.push(m.name + ' × ' + (+m.qty || 0));
+  }
+  return out;
+}
+function trackerCopyList(){
+  const lines = trackerLeftLines();
+  if (!lines.length){ toast('📋 Nothing left to gather'); return; }
+  const text = lines.join('\n');
+  const ok = () => toast('📋 Copied ' + lines.length + ' material' + (lines.length === 1 ? '' : 's'));
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch { toast('⚠ Copy failed'); }
+    ta.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  else fallback();
+}
 
 // which crafting route do we follow for an intermediate item? The first normal recipe in data order
 // (same one the card's "How to make" list shows first) — never an [Event] recipe, never a
@@ -4241,6 +4350,18 @@ function onTrackerClick(e){
     toast('Removed ' + g.name);
     return;
   }
+  if (e.target.closest('.trk-gall')){                 // ✓ tick / untick the whole group
+    const list = Object.values(g.mats);
+    const allDone = list.length > 0 && list.every(m => m.done);
+    for (const m of list) m.done = !allDone;
+    saveTracker(); renderTracker();
+    return;
+  }
+  if (e.target.closest('.trk-ghead')){              // click the header → collapse / expand
+    if (TRKCOLL[gid]) delete TRKCOLL[gid]; else TRKCOLL[gid] = 1;
+    saveTrkPrefs(); renderTracker();
+    return;
+  }
   const row = e.target.closest('.trk-row');
   if (!row) return;
   const key = row.dataset.key;
@@ -4303,17 +4424,22 @@ function paintTrackerSummary(){
 }
 
 function renderTrackerBase(){
-  const rows = trackerBaseList();
+  const all = trackerBaseList();
+  const rows = all.filter(r => trkHit(r.name) && !(TRKHIDE && r.done));
+  if (all.length && !rows.length){
+    el.trkList.innerHTML = `<div class="trk-none">${TRKHIDE ? '✔ Everything ticked — nothing left to gather' : 'No base material matches “' + esc(TRKQ.trim()) + '”'}</div>`;
+    return;
+  }
   if (!rows.length){
     el.trkList.innerHTML = `<div class="empty"><b>No base materials yet</b>Track a recipe with <span style="color:#e8b02e">＋ Track materials</span> — this tab then shows every ingredient expanded all the way down to the raw base materials you have to gather.</div>`;
     return;
   }
-  const done = rows.filter(r => r.done).length;
+  const done = all.filter(r => r.done).length;
   el.trkList.innerHTML = `<div class="trk-group" data-base="1">
     <div class="trk-ghead">
       <span class="trk-gname">⛏ Base materials</span>
       <span class="badge xp">${Object.keys(tracker.groups).length} tracked item${Object.keys(tracker.groups).length > 1 ? 's' : ''}</span>
-      <span class="trk-gcount">${done}/${rows.length}</span>
+      <span class="trk-gcount">${done}/${all.length}</span>
     </div>
     <div class="trkb-note">every tracked recipe expanded down to raw materials — amounts scaled per craft</div>
     ${rows.map(r => `<div class="trk-row trk-brow ${r.done ? 'done' : ''}" data-key="${esc(r.key)}">
@@ -4333,18 +4459,30 @@ function renderTracker(){
     return;
   }
   if (TRKMODE === 'base'){ renderTrackerBase(); return; }
-  el.trkList.innerHTML = entries.map(([gid, g]) => {
-    const mats = Object.entries(g.mats).sort((a,b) => (a[1].done ? 1 : 0) - (b[1].done ? 1 : 0) || a[1].name.localeCompare(b[1].name));
-    const done = mats.filter(([,m]) => m.done).length;
+  const filtering = !!(TRKQ.trim() || TRKHIDE);
+  const html = [];
+  for (const [gid, g] of entries){
+    const all = Object.entries(g.mats).sort((a,b) => (a[1].done ? 1 : 0) - (b[1].done ? 1 : 0) || a[1].name.localeCompare(b[1].name));
+    const gHit = trkHit(g.name);
+    let mats = all;
+    if (!gHit) mats = mats.filter(([,m]) => trkHit(m.name));
+    if (TRKHIDE) mats = mats.filter(([,m]) => !m.done);
+    if (filtering && !mats.length) continue;
+    const done = all.filter(([,m]) => m.done).length;
+    const pct = all.length ? Math.round(done / all.length * 100) : 0;
     const col = TYPE_COLORS[g.t] || '#8d9ab0';
-    return `<div class="trk-group" data-gid="${esc(gid)}">
-      <div class="trk-ghead">
+    const coll = !!TRKCOLL[gid];
+    html.push(`<div class="trk-group${coll ? ' collapsed' : ''}" data-gid="${esc(gid)}">
+      <div class="trk-ghead" title="Click to collapse / expand this item">
+        <span class="trk-gcaret">${coll ? '▸' : '▾'}</span>
         <span class="trk-gname">${esc(g.name)}</span>
         ${g.single ? `<span class="badge single" title="Tracked on its own">📌 material</span>`
           : (g.t ? `<span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(g.t)}">${esc(shortType(g.t))}</span>` : '')}
-        <span class="trk-gcount">${done}/${mats.length}</span>
+        <span class="trk-gcount" title="${done} of ${all.length} ticked">${done}/${all.length}</span>
+        <button class="trk-gall" title="${done === all.length ? 'Untick the whole group' : 'Tick the whole group'}">✓</button>
         <button class="trk-gdel" title="Remove ${esc(g.name)}">✕</button>
       </div>
+      <div class="trk-gprog"><i style="width:${pct}%"></i></div>
       ${mats.map(([key, m]) => {
         const mid = m.id || (/^\d+$/.test(key) ? key : (key.startsWith('c:') && /^\d+$/.test(key.slice(2)) ? key.slice(2) : ''));
         return `<div class="trk-row ${m.done ? 'done' : ''}" data-key="${esc(key)}">
@@ -4354,8 +4492,10 @@ function renderTracker(){
         <div class="trk-qtywrap"><span class="trk-x">×</span><input class="trk-qty" type="number" min="0" step="1" value="${m.qty}" data-gid="${esc(gid)}" data-key="${esc(key)}" title="Custom amount — edit and press Enter"></div>
         <button class="trk-del" title="Remove">✕</button>
       </div>`; }).join('')}
-    </div>`;
-  }).join('');
+    </div>`);
+  }
+  el.trkList.innerHTML = html.length ? html.join('')
+    : `<div class="trk-none">${TRKHIDE ? '✔ Everything ticked — nothing left to gather' : 'No tracked material matches “' + esc(TRKQ.trim()) + '”'}</div>`;
 }
 
 /* ── 🎒 pantry: recipes from the materials you own ─────────────── */

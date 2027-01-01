@@ -340,7 +340,12 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   Items with no real recipe (dismantle/grinding rows, self-loop recipes like Memory Fragment)
   get no `+`. **When a craft ×N is set, the tree is need-aware**: the panel title reads
   `need N` and each sub-recipe shows `need N → ×M crafts` with its own materials scaled by M
-  (`ceil(need / yield)` — range yields use their lowest value, so you're never short).
+  (`ceil(need / yield)` — range yields use their lowest value, so you're never short; a range yield now
+  prints the honest span, e.g. `need 30 → ×8–30 crafts` for a `1~4` recipe).
+  **Each expanded sub-recipe also lists the ⛏ base materials for ONE craft** — raw gatherables, fully
+  expanded and summed (`⛏ Base for 1 craft: 4 Bear Blood · 4 Dwarf Mushroom · 3 Bottle of River Water ·
+  1 Ash Sap` for Elixir of Fury — Purified Water already walked down to its Bottle of River Water). Long
+  lists show the top 8 and `+N more`, the rest in the tooltip.
 - **✎ Edit materials**: every card and every variant recipe has an **✎ Edit** button. It opens an
   inline editor over the material list — change a material's name or quantity, `✕` a row,
   `＋ Add material` for a new one, then **✓ Save** (Enter saves, Esc cancels). Your version replaces
@@ -353,6 +358,15 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   materials underneath: tick items off while gathering, **edit the amount** inline (press Enter;
   `0` removes the material), or delete a whole item group. Everything persists between sessions
   (localStorage). Typing in the search box (or pressing `/`) jumps back to the normal recipe results.
+  **Tracker tools** (same view, both Direct and Base modes):
+  - **filter box** — narrows the list to materials / items matching what you type (the summary line
+    keeps counting everything);
+  - **✓ hide** — hides the rows you already ticked, so only what is still missing stays on screen
+    (remembered in `bdo.trkhide`); with everything ticked it says *✔ Everything ticked*;
+  - **📋 copy** — puts what is still missing on the clipboard as a plain list (`Coal × 5` per line);
+  - **per-group progress** — each item header has a caret to **collapse / expand** it (saved in
+    `bdo.trkcoll`), a `done/total` count with a mini progress bar under the header, and a **✓** button
+    that ticks — or unticks — every material of that item at once.
 - **⛏ Base materials** (the **📦 Direct / ⛏ Base materials** switch at the top of the Tracked view):
   every tracked recipe is expanded all the way down to the **raw gatherable materials**, with the amounts
   scaled per craft — track *Steel* (5 Melted Iron Shard + 5 Coal) and the base tab lists **Iron Ore ×25** +
