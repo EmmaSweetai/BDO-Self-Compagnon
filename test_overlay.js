@@ -36,6 +36,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('data:grinditems', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'grinditems.json'), 'utf8')); } catch { return {}; } });
   ipcMain.handle('data:pvecombos', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'pvecombos.json'), 'utf8')); } catch { return { classes: [] }; } });
   ipcMain.handle('data:buffs', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'buffs.json'), 'utf8')); } catch { return { count: 0, items: [] }; } });
+  let histCalls = 0, ordCalls = 0, icoCalls = 0, tipCalls = 0;
+  const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  ipcMain.handle('market:history', (_e, id) => {
+    histCalls++;
+    const out = [], now = Date.now();
+    for (let i = 89; i >= 0; i--) out.push([now - i * 86400000, 100000 + Math.round(20000 * Math.sin(i / 7)) + (90 - i) * 250]);
+    return { id: String(id), name: 'Elixir of Amity', points: out };
+  });
+  ipcMain.handle('market:orders', (_e, id) => { ordCalls++; return { id: String(id), name: 'Elixir of Amity', orders: [{ price: 158000, sellers: 8626, buyers: 0 }, { price: 147000, sellers: 1475, buyers: 0 }, { price: 136000, sellers: 0, buyers: 992 }] }; });
+  ipcMain.handle('item:icons', (_e, ids) => { icoCalls++; const o = {}; for (const id of (ids || [])) o[String(id)] = TINY_PNG; return o; });
+  ipcMain.handle('item:tooltip', (_e, id) => { tipCalls++; return { id: String(id), name: 'Elixir of Amity', category: 'Consumable', weight: '0.20', desc: 'An elixir with a practical function.', price: '1,744', trade: 'Personal transaction available', sections: [] }; });
   let marketCalls = 0;
   ipcMain.handle('market:prices', (_e, ids) => {
     marketCalls++;
@@ -1439,11 +1450,95 @@ app.whenReady().then(async () => {
   ok('✕ close leaves the buff checklist', bf9on && !(await js(`document.getElementById('bview').classList.contains('on')`)), 'wasOn=' + bf9on);
   await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 400)); return 1; })()`);
   await sleep(250);
+  await js(`(() => { if (BSIDE){ BSIDE = false; bSaveSide(); renderSide(); } return 1; })()`);   // the side panel closes before the page does
   await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await sleep(150);
   ok('Esc closes the buff checklist too', await js(`!document.getElementById('bview').classList.contains('on') && escTimer === null`));
   const bexp = await js(`(() => { const b = exportBundle(); return { buffs: b.buffs, n: Object.keys(b.buffs || {}).length, ticks: Object.keys(BCHK).length }; })()`);
   ok('the buff ticks are part of the ⬇ Export data bundle', bexp.n > 0 && bexp.n === bexp.ticks, JSON.stringify(bexp));
+
+  // ── 📋 tracked-buffs side panel + readable dropdowns + game stack notes for scrolls ──
+  const bsn = await js(`(() => { const counts = BUFFS.filter(x => x.sn && x.sn.length).length; const sc = BUFFS.filter(x => x.g === 'scroll'); const s555 = BUFFS.find(x => x.id === '750572') || {}; const dr = BUFFS.find(x => x.id === '792') || {}; return { counts, scroll: sc.map(x => x.n), notes: sc.map(x => (x.sn || []).length), note: ((s555.sn || []).join(' | ')), dnote: ((dr.sn || []).join(' | ')).slice(0, 160) }; })()`);
+  ok('buffs.json carries the game\'s own stack notes (sn, 58 buffs) — the 555% scroll says it does not stack with the 530% scrolls, a draught says elixir/draught effects do not stack',
+    bsn.counts === 58 && bsn.scroll.length === 4 && bsn.notes.every(n => n > 0) && /555% Scrolls do not stack with Combat & Skill EXP 530% Scrolls/.test(bsn.note) && /do not stack with other elixir\/draught effects/.test(bsn.dnote), JSON.stringify(bsn).slice(0, 420));
+  await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 400)); return 1; })()`);
+  await sleep(350);
+  const bsd0 = await js(`(() => { BSIDE = false; bSaveSide(); renderSide(); const s = document.getElementById('bside'); return { btn: !!document.getElementById('btrackbtn'), closed: !s.classList.contains('open'), n: document.getElementById('btrackn').textContent, ticks: Object.keys(BCHK).length, esc: document.querySelector('#bside-body .bside-empty') ? document.querySelector('#bside-body .bside-empty').textContent.slice(0, 30) : '' }; })()`);
+  ok('the buff page has a 📋 tracked-buffs side panel button showing the tick count; the panel starts closed and off-screen',
+    bsd0.btn && bsd0.closed && bsd0.n === String(bsd0.ticks) && bsd0.ticks > 0, JSON.stringify(bsd0));
+  await js(`(() => { BCHK = {}; const by = n => (BUFFS.find(x => x.n === n) || {}).id; for (const nm of ['Simple Cron Meal', 'Frenzy Draught of Corruption', 'Perfume of Envy', 'Combat & Skill EXP 555% Scroll (180 min)', 'Combat & Skill EXP 530% Scroll (60 min)', "Mercenary's Experience (60 min)", 'Breath of All Creations']) { const id = by(nm); if (id) BCHK[id] = 1; } bSaveChk(); BSIDE = false; renderBuffs(); document.getElementById('btrackbtn').click(); })()`);
+  await sleep(300);
+  const bsd1 = await js(`(() => { const s = document.getElementById('bside'); const secs = [...s.querySelectorAll('.bside-sec')].map(x => x.textContent.trim()); return { open: s.classList.contains('open'), stored: localStorage.getItem('bdo.bside'), vis: getComputedStyle(s).visibility, head: document.getElementById('bside-n').textContent, secs, rows: s.querySelectorAll('.bside-row').length, warn: s.querySelectorAll('.bside-sec.warn').length, note: ((s.querySelector('.bside-note') || {}).textContent || '').slice(0, 150), foot: document.getElementById('bside-foot').textContent, profNote: ((document.querySelector('#bprof .bslot.bad .bnote') || {}).textContent || '').slice(0, 150), rect: Math.round(s.getBoundingClientRect().left) }; })()`);
+  ok('📋 opens the side panel: 7 tracked buffs in 6 slots, the EXP scroll slot flagged ⚠ with the game\'s own note (※ … do not stack …), 1 conflict in the footer — and the profile shows the same note',
+    bsd1.open && bsd1.stored === '1' && bsd1.vis === 'visible' && /7 buffs · 6 slots/.test(bsd1.head) && bsd1.rows === 7 && bsd1.warn === 1 && /EXP scroll — only the last used applies/.test(bsd1.secs.join('|')) && /do not stack/.test(bsd1.note) && /7 buffs · 6 slots · ⚠ 1 conflict/.test(bsd1.foot) && /do not stack/.test(bsd1.profNote), JSON.stringify(bsd1).slice(0, 520));
+  await js(`(() => { const rows = [...document.querySelectorAll('#bside-body .bside-row')]; const r = rows.find(x => x.dataset.bside === '750298') || rows.find(x => /530%/.test(x.textContent)); if (!r) throw new Error('no 530 row — rows=' + rows.length + ' open=' + document.getElementById('bside').classList.contains('open') + ' :: ' + rows.map(x => x.dataset.bside + ':' + x.textContent.slice(0, 40)).join(' | ') + ' :: ticks=' + Object.keys(BCHK).join(',')); r.click(); })()`);
+  await sleep(250);
+  const bsd2 = await js(`(() => ({ ticks: Object.keys(BCHK).length, has530: BUFFS.some(x => x.n === 'Combat & Skill EXP 530% Scroll (60 min)' && BCHK[x.id]), rows: document.querySelectorAll('#bside-body .bside-row').length, warn: document.querySelectorAll('#bside-body .bside-sec.warn').length, foot: document.getElementById('bside-foot').textContent, n: document.getElementById('btrackn').textContent }))()`);
+  ok('clicking a row in the side panel unticks that buff — the scroll conflict clears (6 buffs · 6 slots · all stack ✔)',
+    bsd2.ticks === 6 && !bsd2.has530 && bsd2.rows === 6 && bsd2.warn === 0 && /all stack/.test(bsd2.foot) && bsd2.n === '6', JSON.stringify(bsd2));
+  await js(`(() => { try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__bclip = t; return Promise.resolve(); } }, configurable: true }); } catch {} document.getElementById('bside-copy').click(); })()`);
+  await sleep(250);
+  const bsd3 = await js(`({ clip: window.__bclip || '', toast: document.getElementById('toast').textContent })`);
+  ok('⧉ in the side panel copies the tracked buffs as a grouped list (slot headers + Name (duration))',
+    /— Food \/ Meal —/.test(bsd3.clip) && /Simple Cron Meal \(120 min\)/.test(bsd3.clip) && /Frenzy Draught of Corruption \(20 min\)/.test(bsd3.clip) && /Copied 6 tracked buff/.test(bsd3.toast), JSON.stringify(bsd3).slice(0, 320));
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(200);
+  const bsd4 = await js(`({ sideOpen: document.getElementById('bside').classList.contains('open'), viewOn: document.getElementById('bview').classList.contains('on'), stored: localStorage.getItem('bdo.bside') })`);
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(200);
+  const bsd5 = await js(`({ viewOn: document.getElementById('bview').classList.contains('on'), esc: escTimer === null })`);
+  ok('Esc closes the side panel first (the buff page stays), a second Esc closes the page',
+    !bsd4.sideOpen && bsd4.viewOn && bsd4.stored === '0' && !bsd5.viewOn, JSON.stringify({ bsd4, bsd5 }));
+  // readable dropdowns
+  await js(`(async () => { wheelAction('buffs'); await new Promise(r => setTimeout(r, 400)); return 1; })()`);
+  await sleep(300);
+  const bdd = await js(`(() => { const sel = document.querySelector('#bpve-grid .bpve-sel'); const stat = document.getElementById('bstatsort'); const grid = document.getElementById('bpve-grid'); const cs = getComputedStyle(sel), gt = getComputedStyle(stat); const opt = sel.querySelector('option'); const oc = getComputedStyle(opt); return { selFont: cs.fontSize, selScheme: cs.colorScheme, statFont: gt.fontSize, statScheme: gt.colorScheme, statW: Math.round(stat.getBoundingClientRect().width), selW: Math.round(sel.getBoundingClientRect().width), cols: getComputedStyle(grid).gridTemplateColumns.split(' ').length, optBg: oc.backgroundColor, optColor: oc.color, optCount: sel.options.length, full: sel.options[sel.options.length - 1].textContent.length }; })()`);
+  ok('the dropdowns are readable: single-column loadout pickers at 10.4 px (332 px wide, full name + ⚔ score option text), sort picker at 10.6 px / ≥140 px, both with color-scheme dark and explicit dark option colours',
+    bdd.selFont === '10.4px' && bdd.selScheme === 'dark' && bdd.statFont === '10.6px' && bdd.statScheme === 'dark' && bdd.statW >= 140 && bdd.selW > 300 && bdd.cols === 1 && bdd.optBg !== 'rgba(0, 0, 0, 0)' && bdd.optColor !== 'rgb(0, 0, 0)', JSON.stringify(bdd));
+  await js(`(() => { BSIDE = false; bSaveSide(); renderSide(); return 1; })()`);
+
+  // ── 📈 price modal (90-day history + order book from arsha) + 🖼 icons + item tooltips ──
+  await js(`(() => { BCHK = { '664': 1 }; bSaveChk(); renderBuffs(); return 1; })()`);
+  await sleep(260);
+  await js(`(() => { const r = document.querySelector('#blist .brow[data-id="664"]'); r.querySelector('.bchart').click(); return 1; })()`);
+  await sleep(500);
+  const pm1 = await js(`(() => { const m = document.getElementById('pmodal'); const sv = m.querySelector('#pm-chart svg'); const path = m.querySelector('.pmpath'); return { on: m.classList.contains('on'), name: document.getElementById('pm-name').textContent, sub: document.getElementById('pm-sub').textContent, stats: document.getElementById('pm-stats').textContent, svg: !!sv, pts: path ? Math.round(path.getAttribute('d').split('L').length) : 0, orders: [...m.querySelectorAll('.pm-ord')].map(x => x.querySelector('.pr').textContent + '/' + x.querySelector('.n').textContent), bars: m.querySelectorAll('.pm-ord .bar i').length, note: document.getElementById('pm-note').textContent.slice(0, 120), ico: m.querySelector('#pm-ico').classList.contains('on') }; })()`);
+  ok('📈 on a buff row opens the price modal: 90-day SVG price line (90 points), order book levels (158,000 → 8,626 sellers · 136,000 → 992 buyers), last price + stock from the market, the item description, and the icon',
+    pm1.on && /Elixir of Amity/.test(pm1.name) && /90-day history/.test(pm1.sub) && /3 order levels/.test(pm1.sub) && pm1.svg && pm1.pts === 90 && pm1.orders.length === 3 && pm1.orders[0] === '158,000/8,626 sellers' && pm1.orders[2] === '136,000/992 buyers' && pm1.bars === 3 && /Last/.test(pm1.stats) && /380,000/.test(pm1.stats) && /An elixir with a practical function/.test(pm1.note) && pm1.ico, JSON.stringify(pm1).slice(0, 520));
+  await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(160);
+  const pm2 = await js(`({ modal: document.getElementById('pmodal').classList.contains('on'), view: document.getElementById('bview').classList.contains('on') })`);
+  ok('Esc closes the price modal first — the buff page stays', !pm2.modal && pm2.view, JSON.stringify(pm2));
+  // icons load for the visible rows
+  await sleep(500);
+  const bi0 = await js(`({ icons: document.querySelectorAll('#blist img.iico.bico').length, loaded: document.querySelectorAll('#blist img.iico.bico.on').length, src: (document.querySelector('#blist img.iico.bico.on') || {}).src || '' })`);
+  ok('buff rows get their 🖼 item icon (fetched in batches through the main-process cache, 18 px, data URL)',
+    bi0.icons > 50 && bi0.loaded > 0 && /^data:image\//.test(bi0.src), JSON.stringify(bi0).slice(0, 240));
+  // hover an icon → item text card
+  await js(`(() => { const im = document.querySelector('#blist img.iico.bico[data-ico="664"]'); const r = im.getBoundingClientRect(); im.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: Math.round(r.left) + 4, clientY: Math.round(r.top) + 4 })); return 1; })()`);
+  await sleep(350);
+  const bi1 = await js(`(() => { const t = document.getElementById('tip'); return { show: t.classList.contains('show'), for: t.dataset.for, txt: t.textContent.replace(/[ \t]+/g, ' ').slice(0, 200) }; })()`);
+  ok('hovering an item icon shows the item tooltip card (name · category · weight · description · base price) from the API — Elixir of Amity',
+    bi1.show && bi1.for === 'i664' && /Elixir of Amity/.test(bi1.txt) && /Consumable/.test(bi1.txt) && /0.20 wt/.test(bi1.txt) && /An elixir with a practical function/.test(bi1.txt) && /1,744/.test(bi1.txt), JSON.stringify(bi1));
+  await js(`(() => { const im = document.querySelector('#blist img.iico.bico[data-ico="664"]'); im.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })); return 1; })()`);
+  await sleep(120);
+  ok('moving the mouse off the icon hides the tooltip again', await js(`!document.getElementById('tip').classList.contains('show')`));
+  await js(`(() => { BCHK = {}; bSaveChk(); renderBuffs(); closeBuffs(); return 1; })()`);
+  // card 📈 + card/material icons on the recipes tab
+  await js(`(() => { switchTab('recipes'); setChip('All'); el.q.value = 'Elixir of Amity'; runSearch(); return 1; })()`);
+  await sleep(400);
+  const pm3 = await js(`(() => { const c = document.querySelector('#list .card'); return { cardIco: !!c.querySelector('img.iico.cardico'), matIcos: c.querySelectorAll('.matrow img.iico.mico').length, btn: !!c.querySelector('.cardchart'), pid: (c.querySelector('.cardchart') || {}).dataset ? c.querySelector('.cardchart').dataset.chart : '' }; })()`);
+  ok('recipe cards carry the item icon, a 🖼 icon on every material row and a 📈 chart button',
+    pm3.cardIco && pm3.matIcos >= 4 && pm3.btn && pm3.pid === '664', JSON.stringify(pm3));
+  await js(`document.querySelector('#list .card .cardchart').click()`);
+  await sleep(450);
+  const pm4 = await js(`(() => { const m = document.getElementById('pmodal'); return { on: m.classList.contains('on'), name: document.getElementById('pm-name').textContent, pts: m.querySelector('.pmpath') ? Math.round(m.querySelector('.pmpath').getAttribute('d').split('L').length) : 0, stats: document.getElementById('pm-stats').textContent.slice(0, 80), cardIcoOn: document.querySelector('#list .card img.iico.cardico').classList.contains('on') }; })()`);
+  ok('the 📈 button on a recipe card opens the same modal for the product (Elixir of Amity, 90 points) and the card icon is loaded',
+    pm4.on && pm4.name === 'Elixir of Amity' && pm4.pts === 90 && /Last/.test(pm4.stats) && pm4.cardIcoOn, JSON.stringify(pm4));
+  await js(`document.getElementById('pm-close').click()`);
+  await sleep(160);
+  ok('✕ closes the price modal', await js(`!document.getElementById('pmodal').classList.contains('on')`));
+  await js(`(() => { el.q.value = ''; runSearch(); return 1; })()`);
 
   await js(`applyModeUI('compact'); document.querySelector('#wheel .whl[data-act="craft"]').click()`);
   await sleep(300);

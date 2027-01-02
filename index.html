@@ -726,7 +726,78 @@
                 color:var(--accent-hi); background:transparent; border:1px solid rgba(var(--accent-rgb),.45); white-space:nowrap}
   .bslot .bkeep:hover{background:rgba(var(--accent-rgb),.18)}
   .brow.conf{border-color:rgba(255,154,114,.5)}
-  .bstatsel{max-width:150px; font-size:9.4px; padding:2px 4px}
+  .bslot.bad{flex-wrap:wrap}
+  .bnote{flex:1 0 100%; font-size:8.4px; line-height:1.4; color:var(--muted); padding:2px 0 0 92px; font-style:normal}
+  .bnote b{color:#ff9a72; font-weight:800}
+  /* 🖼 item icons + 📈 price modal (arsha 90-day history + order book) */
+  img.iico{flex:0 0 auto; border-radius:4px; background:rgba(var(--fg-rgb),.06); object-fit:cover; opacity:0; transition:opacity .15s; cursor:help}
+  img.iico.on{opacity:1}
+  img.iico.mico{width:15px; height:15px}
+  img.iico.bico{width:18px; height:18px}
+  img.iico.cardico{width:24px; height:24px}
+  .pbtn{font-family:inherit; font-size:10px; line-height:1; padding:3px 5px; border-radius:6px; cursor:pointer; color:var(--muted);
+        background:rgba(var(--fg-rgb),.05); border:1px solid rgba(var(--fg-rgb),.12)}
+  .pbtn:hover{color:var(--gold); border-color:rgba(var(--accent-rgb),.5)}
+  .brow .bchart{flex:0 0 auto; font-size:11px; opacity:.55; padding:0 1px; cursor:pointer}
+  .brow .bchart:hover{opacity:1}
+  .pmodal{position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.55)}
+  .pmodal.on{display:flex}
+  .pm-box{width:min(430px, 96vw); max-height:92vh; overflow-y:auto; background:var(--solid-bg); border:1px solid rgba(var(--accent-rgb),.45);
+          border-radius:12px; padding:10px 11px 11px; box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .pm-head{display:flex; align-items:center; gap:8px; margin-bottom:7px}
+  #pm-close{flex:0 0 auto; padding:3px 7px; font-size:10px; line-height:1.3; align-self:flex-start; width:auto; height:auto}
+  .pm-head img{width:30px; height:30px}
+  .pm-ttl{flex:1; min-width:0}
+  .pm-ttl b{display:block; font-size:12.4px; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .pm-ttl span{font-size:9px; color:var(--muted)}
+  .pm-stats{display:flex; flex-wrap:wrap; gap:3px 10px; margin-bottom:5px; font-size:9.6px; color:var(--txt2)}
+  .pm-stats b{color:var(--gold); font-variant-numeric:tabular-nums}
+  .pm-sec{font-size:8.4px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); margin:7px 0 3px}
+  .pm-chart svg{display:block; width:100%; height:auto}
+  .pm-empty{font-size:9.4px; color:var(--muted); font-style:italic; padding:4px 0}
+  .pm-orders{display:flex; flex-direction:column; gap:2px}
+  .pm-ord{display:flex; align-items:center; gap:5px; font-size:9.2px; font-variant-numeric:tabular-nums}
+  .pm-ord .pr{flex:0 0 68px; color:var(--txt); font-weight:700; text-align:right}
+  .pm-ord .bar{flex:1; height:11px; border-radius:3px; background:rgba(var(--fg-rgb),.06); overflow:hidden; display:flex}
+  .pm-ord .bar i{display:block; height:100%}
+  .pm-ord .bar i.s{background:linear-gradient(90deg,rgba(255,140,110,.85),rgba(255,140,110,.4))}
+  .pm-ord .bar i.b{background:linear-gradient(90deg,rgba(120,220,150,.4),rgba(120,220,150,.85))}
+  .pm-ord .n{flex:0 0 82px; font-size:8.6px; color:var(--muted); text-align:right}
+  .pm-note{font-size:9.4px; line-height:1.45; color:var(--txt2); margin-top:6px}
+  .pm-note b{color:var(--accent-hi); font-weight:800}
+  .pm-note .pmcat{color:var(--muted); font-size:8.8px; margin-bottom:2px}
+  .tipcat{font-size:8.8px; color:var(--muted); margin:1px 0 4px}
+  .tiptxt{font-size:9.6px; line-height:1.45; color:var(--txt2); max-width:280px}
+  .tipprice{margin-top:4px; font-size:9px; color:var(--gold); font-weight:800}
+  /* 📋 side panel — all the tracked buffs, grouped by stack slot */
+  .bside{position:absolute; top:0; right:0; bottom:0; width:min(238px, 70%); z-index:6;
+         display:flex; flex-direction:column; padding:9px 9px 8px; visibility:hidden;
+         background:var(--solid-bg); border-left:1px solid rgba(var(--accent-rgb),.45); border-radius:0 14px 14px 0;
+         box-shadow:-16px 0 34px rgba(0,0,0,.5); transform:translateX(103%); transition:transform .19s ease, visibility 0s linear .19s}
+  .bside.open{transform:none; visibility:visible; transition:transform .19s ease, visibility 0s}
+  .bside-head{display:flex; align-items:center; gap:5px; margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(var(--accent-rgb),.22)}
+  #bside-copy, #bside-close{padding:2px 6px; font-size:9px; line-height:1.35; flex:0 0 auto}
+  .bside-t{flex:1; min-width:0; font-size:10.4px; font-weight:800; color:var(--accent-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bside-t em{font-style:normal; color:var(--muted); font-weight:700; font-size:8.8px}
+  .bside-body{flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:3px; padding-right:2px}
+  .bside-sec{font-size:8px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); margin-top:3px}
+  .bside-sec.warn{color:#ff9a72}
+  .bside-row{display:flex; align-items:baseline; gap:5px; font-size:9.8px; line-height:1.35; padding:3px 5px; border-radius:6px;
+             background:rgba(var(--fg-rgb),.035); border:1px solid rgba(var(--fg-rgb),.07); cursor:pointer}
+  .bside-row:hover{background:rgba(var(--accent-rgb),.12); border-color:rgba(var(--accent-rgb),.4)}
+  .bside-row .n{flex:1; min-width:0; color:var(--txt); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bside-row .d{flex:0 0 auto; font-size:8.4px; color:var(--muted); font-weight:700}
+  .bside-row .p{flex:0 0 auto; font-size:8.8px; color:var(--gold); font-weight:800; font-variant-numeric:tabular-nums}
+  .bside-row .x{flex:0 0 auto; font-size:9px; color:var(--muted); opacity:.55}
+  .bside-row:hover .x{opacity:1; color:#ff9a72}
+  .bside-note{font-size:8.4px; line-height:1.4; color:var(--muted); padding:0 5px 2px}
+  .bside-note b{color:#ff9a72; font-weight:800}
+  .bside-empty{padding:14px 6px; text-align:center; font-size:9.8px; color:var(--muted); line-height:1.55}
+  .bside-foot{border-top:1px solid rgba(var(--accent-rgb),.22); padding-top:5px; margin-top:5px; font-size:9px; color:var(--txt2); line-height:1.5}
+  .bside-foot .tot{color:var(--gold); font-weight:800}
+  .bside-foot .warn{color:#ff9a72}
+  #btrackbtn{margin-left:auto}
+  .bbar select.bstatsel{flex:1 1 160px; min-width:140px; max-width:none; font-size:10.6px; font-weight:700; padding:4px 6px; border-radius:7px}
   .bstatsel.on{border-color:var(--accent-btn); color:var(--accent-hi)}
   .brow .bstv{flex:0 0 auto; font-size:9.4px; font-weight:800; color:#8ee6a8; font-variant-numeric:tabular-nums; min-width:34px; text-align:right}
   .brow .bstv.no{color:var(--muted); font-weight:700}
@@ -738,13 +809,19 @@
   .bpve{border:1px solid rgba(var(--accent-rgb),.32); border-radius:9px; padding:5px 7px 6px; margin-bottom:5px; background:rgba(var(--fg-rgb),.03)}
   .bpve-head{display:flex; align-items:center; gap:6px; margin-bottom:4px}
   .bpve-head .t{flex:1; min-width:0; font-size:9.6px; font-weight:800; color:var(--accent-hi); letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .bpve-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:3px 6px}
+  .bpve-grid{display:grid; grid-template-columns:1fr; gap:3px}
   .bpve-slot{display:flex; align-items:center; gap:4px; min-width:0}
-  .bpve-slot .bsl{flex:0 0 74px; font-size:8px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted);
+  .bpve-slot .bsl{flex:0 0 78px; font-size:8.6px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--muted);
                   white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .bpve-sel{flex:1; min-width:0; font-family:inherit; font-size:9.2px; padding:2px 3px; border-radius:6px; cursor:pointer;
+  .bpve-sel{flex:1; min-width:0; font-family:inherit; font-size:10.4px; padding:3px 5px; border-radius:6px; cursor:pointer;
             background:var(--card); color:var(--txt); border:1px solid var(--line)}
   .bpve-sel.on{border-color:var(--accent-btn); color:var(--accent-hi)}
+  /* native dropdowns: a dark popup with light text instead of the Windows white list */
+  select{color-scheme:dark}
+  html[data-skin="light"] select{color-scheme:light}
+  select option, select optgroup{background:var(--solid-bg); color:var(--txt)}
+  select option:checked{color:var(--accent-hi); font-weight:700}
+  select option:disabled{color:var(--muted)}
   .brow .bstv.pve{cursor:pointer}
   .bpwhy{margin-top:4px; padding-top:3px; border-top:1px dashed rgba(var(--accent-rgb),.3); font-size:8.4px; line-height:1.4}
   .bpwhy .whead{display:flex; align-items:center; gap:5px; font-weight:800; color:var(--accent-hi); margin-bottom:2px}
@@ -1282,6 +1359,7 @@
   <div id="bview" class="bview">
     <div class="bview-head">
       <span id="bview-title">💪 Buffs — checklist</span>
+      <button id="btrackbtn" class="bsortch" type="button" title="Show / hide the 📋 side panel — every ticked buff grouped by stack slot">📋 <b id="btrackn"></b></button>
       <button id="bview-refresh" class="set-mini" title="Refresh the Central Market prices">⟳ prices</button>
       <button id="bview-close" class="set-mini" title="Close the buff checklist">✕ close</button>
     </div>
@@ -1316,6 +1394,31 @@
     <div id="bprofs" class="bprofs"></div>
     <div id="bprof" class="bprof"></div>
     <div id="blist" class="blist"></div>
+    <aside id="bside" class="bside" aria-label="Tracked buffs">
+      <div class="bside-head">
+        <span class="bside-t">📋 Tracked <em id="bside-n"></em></span>
+        <button id="bside-copy" class="set-mini" type="button" title="Copy the tracked buffs as a list">⧉</button>
+        <button id="bside-close" class="set-mini" type="button" title="Close the panel (Esc)">✕</button>
+      </div>
+      <div class="bside-body" id="bside-body"></div>
+      <div class="bside-foot" id="bside-foot"></div>
+    </aside>
+  </div>
+  <!-- 📈 price modal: 90-day history + order book (arsha.io) -->
+  <div id="pmodal" class="pmodal">
+    <div class="pm-box">
+      <div class="pm-head">
+        <img id="pm-ico" class="iico" alt="">
+        <div class="pm-ttl"><b id="pm-name"></b><span id="pm-sub"></span></div>
+        <button id="pm-close" class="set-mini" type="button" title="Close (Esc)">✕</button>
+      </div>
+      <div class="pm-stats" id="pm-stats"></div>
+      <div class="pm-sec">📈 90-day price</div>
+      <div class="pm-chart" id="pm-chart"></div>
+      <div class="pm-sec">📊 Order book</div>
+      <div class="pm-orders" id="pm-orders"></div>
+      <div class="pm-note" id="pm-note"></div>
+    </div>
   </div>
   <div id="toast"></div>
   <div id="tip"></div>
@@ -1582,6 +1685,17 @@ function wireTips(){
     tipHide();
   }, true);
   el.list.addEventListener('scroll', tipHide, true);
+  // hover an item icon → the item text from the API (name, category, weight, description, base price)
+  document.addEventListener('mouseover', (e) => {
+    const im = e.target && e.target.closest ? e.target.closest('img.iico') : null;
+    if (!im || !im.dataset.ico) return;
+    if (el.tip && el.tip.classList.contains('show') && el.tip.dataset.for === 'i' + im.dataset.ico) return;
+    itemTipShow(im.dataset.ico, e.clientX, e.clientY);
+  });
+  document.addEventListener('mouseout', (e) => {
+    const im = e.target && e.target.closest ? e.target.closest('img.iico') : null;
+    if (im) tipHide();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tipHide(); });
 }
 
@@ -2043,6 +2157,8 @@ async function boot(){
   renderTracker();
   buildUsedIn();
   runSearch();
+  wireIcons();
+  wirePriceModal();
   // keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     const ae = document.activeElement;
@@ -2197,10 +2313,15 @@ function hideToTray(){
   if (window.overlay.hide) window.overlay.hide();
 }
 function escPress(){
+  const pm = document.getElementById('pmodal');
+  if (pm && pm.classList.contains('on')){ closePrice(); return; }   // 📈 price modal first
   const cf = $('#settings');
   if (cf && cf.classList.contains('on')){ leaveConfig(); return; }   // Config page: Esc = back to the radial menu
   const bvp = document.getElementById('bview');
-  if (bvp && bvp.classList.contains('on')){ closeBuffs(); return; }   // Buff checklist: Esc = back to crafting
+  if (bvp && bvp.classList.contains('on')){
+    if (BSIDE){ BSIDE = false; bSaveSide(); renderSide(); return; }   // 📋 side panel first
+    closeBuffs(); return;                                            // then the buff checklist: Esc = back to crafting
+  }
   if (escTimer){
     clearTimeout(escTimer); escTimer = null;
     if (window.overlay.quit) window.overlay.quit();
@@ -2210,6 +2331,168 @@ function escPress(){
   const ae = document.activeElement;
   if (ae === el.q){ if (el.q.value){ el.q.value = ''; runSearch(); } el.q.blur(); }
   toast('Press Esc again to quit the app');
+}
+
+/* ── 🖼 item icons (api.blackdesertmarket.com — cached in main) + item hover tooltips ─────────────────
+   Every icon is an <img class="iico" data-ico="<itemId>"> with no src at first. A MutationObserver sees
+   new ones, an IntersectionObserver only asks for the icons that actually scroll into view, and the
+   main process serves them from its disk cache (userData/icons/<id>.png). */
+const ICON = {};            // itemId → data URL
+const ICO_PEND = new Set(); // ids already requested
+let icoObs = null, icoMut = null;
+function paintIcons(ids){
+  for (const id of ids){
+    const d = ICON[id]; if (!d) continue;
+    document.querySelectorAll(`img.iico[data-ico="${id}"]`).forEach(im => { if (im.src !== d){ im.src = d; } im.classList.add('on'); });
+  }
+}
+function loadIcons(ids){
+  const want = [...new Set(ids.map(String).filter(id => /^\d+$/.test(id) && !ICON[id] && !ICO_PEND.has(id)))];
+  if (!want.length || !(window.overlay && window.overlay.getItemIcons)) return;
+  want.forEach(id => ICO_PEND.add(id));
+  (async () => {
+    for (let i = 0; i < want.length; i += 24){
+      const chunk = want.slice(i, i + 24);
+      try {
+        const got = (await window.overlay.getItemIcons(chunk)) || {};
+        for (const id of Object.keys(got)){ if (got[id]) ICON[id] = got[id]; }
+      } catch { /* offline → icons stay hidden */ }
+      chunk.forEach(id => ICO_PEND.delete(id));
+      paintIcons(chunk);
+    }
+  })();
+}
+function watchIcons(root){
+  const imgs = (root || document).querySelectorAll('img.iico[data-ico]:not(.on)');
+  if (!imgs.length) return;
+  if (!('IntersectionObserver' in window)){ loadIcons([...imgs].map(x => x.dataset.ico)); return; }
+  if (!icoObs) icoObs = new IntersectionObserver((ents) => {
+    const ids = [];
+    for (const en of ents) if (en.isIntersecting){ ids.push(en.target.dataset.ico); icoObs.unobserve(en.target); }
+    if (ids.length) loadIcons(ids);
+  }, { rootMargin: '180px' });
+  imgs.forEach(im => { if (!im.__icoWatched){ im.__icoWatched = 1; icoObs.observe(im); } });
+}
+function wireIcons(){
+  if (icoMut || !document.body) return;
+  let t = null;
+  icoMut = new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = null; watchIcons(document); }, 120); });
+  icoMut.observe(document.body, { childList: true, subtree: true });
+  watchIcons(document);
+}
+
+// hover an item icon → its item text (name, category, weight, description, base price) from the API
+const ITIP = {};            // itemId → tooltip payload
+let itipAsk = '';
+async function itemTipShow(id, x, y){
+  if (!id || !(window.overlay && window.overlay.getItemTooltip)) return;
+  itipAsk = id;
+  let t = ITIP[id];
+  if (!t){
+    try { t = ITIP[id] = await window.overlay.getItemTooltip(id, 0); } catch { t = null; }
+    if (itipAsk !== id) return;
+  }
+  if (!t || !el.tip) return;
+  const sub = [t.category, t.weight ? t.weight + ' wt' : ''].filter(Boolean).join(' · ');
+  tipShow(`<span class="tipname">${esc(t.name || '')}</span>` +
+    (sub ? `<div class="tipcat">${esc(sub)}</div>` : '') +
+    (t.desc ? `<div class="tiptxt">${esc(t.desc)}</div>` : '') +
+    (t.price ? `<div class="tipprice">Base price ${esc(t.price)}</div>` : '') +
+    (t.trade ? `<div class="tipcat">${esc(t.trade)}</div>` : ''), x, y);
+  if (el.tip) el.tip.dataset.for = 'i' + id;
+}
+
+// ── 📈 price modal: 90-day history line + order book (arsha.io via main) ──────────────────
+const PMK = {};             // itemId → { price, min, max, last, base, stock } (transient)
+let PMID = '';
+function pmDay(ms){ try { return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return ''; } }
+function pmChartSVG(points){
+  if (!points || points.length < 2) return '<div class="pm-empty">No price history for this item.</div>';
+  const W = 396, H = 110, L = 54, R = 8, T = 8, B = 18;
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (y1 === y0){ y0 *= 0.9; y1 *= 1.1; }
+  const sx = x => L + (x - x0) / (x1 - x0) * (W - L - R);
+  const sy = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  const d = points.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join(' ');
+  const area = d + ` L${sx(x1).toFixed(1)} ${(H - B).toFixed(1)} L${sx(x0).toFixed(1)} ${(H - B).toFixed(1)} Z`;
+  const grid = [0, 0.5, 1].map(t => { const y = T + t * (H - T - B); return `<line x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}" stroke="rgba(140,140,140,.28)" stroke-width="1"/>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="price history">
+    ${grid}
+    <path d="${area}" fill="rgba(var(--accent-rgb),.16)"/>
+    <path class="pmpath" d="${d}" fill="none" stroke="var(--accent-btn)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="${L - 4}" y="${T + 7}" text-anchor="end" font-size="8" fill="var(--muted)">${esc(fmtShort(y1))}</text>
+    <text x="${L - 4}" y="${H - B}" text-anchor="end" font-size="8" fill="var(--muted)">${esc(fmtShort(y0))}</text>
+    <text x="${L}" y="${H - 4}" font-size="8" fill="var(--muted)">${esc(pmDay(x0))}</text>
+    <text x="${W - R}" y="${H - 4}" text-anchor="end" font-size="8" fill="var(--muted)">${esc(pmDay(x1))}</text>
+    <text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-size="8" fill="var(--muted)">${points.length} days</text>
+  </svg>`;
+}
+function pmOrdersHTML(orders){
+  if (!orders || !orders.length) return '<div class="pm-empty">No open buy / sell orders.</div>';
+  const max = Math.max(...orders.map(o => o.sellers + o.buyers), 1);
+  return orders.map(o => {
+    const b = o.buyers ? `<i class="b" style="width:${(o.buyers / max * 100).toFixed(1)}%"></i>` : '';
+    const sl = o.sellers ? `<i class="s" style="width:${(o.sellers / max * 100).toFixed(1)}%"></i>` : '';
+    const side = o.buyers ? o.buyers.toLocaleString('en-US') + ' buyers' : (o.sellers ? o.sellers.toLocaleString('en-US') + ' sellers' : '—');
+    return `<div class="pm-ord"><span class="pr">${esc((+o.price).toLocaleString('en-US'))}</span><span class="bar">${b}${sl}</span><span class="n">${esc(side)}</span></div>`;
+  }).join('');
+}
+function pmStats(p){
+  if (!p) return '<span>No market data — press ⟳ prices later.</span>';
+  const f = v => v ? Number(v).toLocaleString('en-US') : '—';
+  return `<span>Last <b>${f(p.last)}</b></span><span>Sold at <b>${f(p.price)}</b></span>` +
+    `<span>Min <b>${f(p.min)}</b></span><span>Max <b>${f(p.max)}</b></span>` +
+    `<span>Base <b>${f(p.base)}</b></span><span>Stock <b>${f(p.stock)}</b></span>`;
+}
+async function openPrice(id, name){
+  const m = document.getElementById('pmodal'); if (!m || !id) return;
+  PMID = String(id);
+  const nm = document.getElementById('pm-name'), sub = document.getElementById('pm-sub');
+  if (nm) nm.textContent = name || '';
+  if (sub) sub.textContent = 'loading…';
+  for (const k of ['pm-stats', 'pm-chart', 'pm-orders', 'pm-note']) { const e2 = document.getElementById(k); if (e2) e2.innerHTML = ''; }
+  const ico = document.getElementById('pm-ico'); if (ico){ ico.classList.remove('on'); ico.removeAttribute('src'); ico.dataset.ico = PMID; }
+  m.classList.add('on');
+  if (ICON[PMID]) paintIcons([PMID]); else loadIcons([PMID]);
+  const ov = window.overlay || {};
+  const [hist, ord, tip] = await Promise.all([
+    ov.getMarketHistory ? ov.getMarketHistory(PMID, 0).catch(() => null) : null,
+    ov.getMarketOrders ? ov.getMarketOrders(PMID, 0).catch(() => null) : null,
+    ITIP[PMID] ? Promise.resolve(ITIP[PMID]) : (ov.getItemTooltip ? ov.getItemTooltip(PMID, 0).catch(() => null) : null),
+  ]);
+  if (tip) ITIP[PMID] = tip;
+  if (PMID !== String(id)) return;
+  if (!name && tip && tip.name && nm) nm.textContent = tip.name;
+  let p = PMK[PMID];
+  if (!p && ov.getMarketPrices){ try { const got = await ov.getMarketPrices([PMID]); if (got && got[PMID]) p = PMK[PMID] = got[PMID]; } catch { /* offline */ } }
+  if (PMID !== String(id)) return;
+  const st = document.getElementById('pm-stats'); if (st) st.innerHTML = pmStats(p);
+  const ch = document.getElementById('pm-chart');
+  if (ch) ch.innerHTML = pmChartSVG(hist && hist.points);
+  const od = document.getElementById('pm-orders');
+  if (od) od.innerHTML = pmOrdersHTML(ord && ord.orders);
+  const nt = document.getElementById('pm-note');
+  if (nt){
+    const sub2 = [tip && tip.category, tip && tip.weight ? tip.weight + ' wt' : ''].filter(Boolean).join(' · ');
+    nt.innerHTML = (sub2 ? `<div class="pmcat">${esc(sub2)}</div>` : '') +
+      (tip && tip.desc ? `<div>${esc(tip.desc)}</div>` : '') +
+      ((hist && hist.points && hist.points.length) ? `<div class="pmcat" style="margin-top:4px">90 days · ${hist.points.length} points · arsha.io Central Market · ${esc((window.MKREGION || 'na'))}</div>` : '');
+  }
+  const s2 = document.getElementById('pm-sub');
+  if (s2) s2.textContent = (historyNote(hist, ord));
+}
+function historyNote(hist, ord){
+  const n = hist && hist.points ? hist.points.length : 0;
+  const o = ord && ord.orders ? ord.orders.length : 0;
+  return (n ? n + '-day history' : 'no history') + ' · ' + (o ? o + ' order level' + (o === 1 ? '' : 's') : 'no orders');
+}
+function closePrice(){ const m = document.getElementById('pmodal'); if (m) m.classList.remove('on'); PMID = ''; }
+function wirePriceModal(){
+  const m = document.getElementById('pmodal'); if (!m) return;
+  const c = document.getElementById('pm-close'); if (c) c.addEventListener('click', closePrice);
+  m.addEventListener('click', (e) => { if (e.target === m) closePrice(); });
 }
 
 /* ── 💪 buff checklist page: every buff in the recipe library, ticked what you keep up, sorted by cost ──
@@ -2226,6 +2509,7 @@ let BPWHY = '';            // buff id whose ⚔ PvE score is expanded in #bpve-w
 let BONLY = false;         // with a stat sort: hide the buffs that do not have that stat
 let BQ = '';
 let BPROF = [];            // saved stack profiles [{ n, ids:[…] }]
+let BSIDE = false;         // 📋 tracked-buffs side panel open? (bdo.bside)
 const BKINDS = ['All', 'Elixir', 'Draught', 'Perfume', 'Meal', 'Food', 'Misc'];
 // stack slots — the game's own rules (see the ※ lines of the item text): one food/meal, one
 // elixir-or-draught, one perfume; EXP scrolls conflict 530% ↔ 555%; mercenary buffs conflict;
@@ -2283,7 +2567,9 @@ function bSaveChk(){ try { localStorage.setItem('bdo.buffs', JSON.stringify(BCHK
 function bSaveSort(){ try { localStorage.setItem('bdo.bsort', JSON.stringify({ s: BSORT, d: BDIR, st: BSTAT, only: BONLY })); } catch {} }
 function bSaveMk(){ try { localStorage.setItem('bdo.buffmk', JSON.stringify({ ts: Date.now(), m: BMK })); } catch {} }
 function bSaveProf(){ try { localStorage.setItem('bdo.bprofiles', JSON.stringify(BPROF)); } catch {} }
+function bSaveSide(){ try { localStorage.setItem('bdo.bside', BSIDE ? '1' : '0'); } catch {} }
 function bLoad(){
+  try { BSIDE = localStorage.getItem('bdo.bside') === '1'; } catch { BSIDE = false; }
   try { const o = JSON.parse(localStorage.getItem('bdo.buffs') || '{}'); BCHK = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch { BCHK = {}; }
   try {
     const v = JSON.parse(localStorage.getItem('bdo.bsort') || 'null');
@@ -2359,6 +2645,62 @@ function bStack(){                              // ticked buffs grouped by stack
   return out;
 }
 
+// the game's own stacking sentence for a conflicted slot ("… do not stack with …"), when the item text has one
+function bStackNote(items){
+  const notes = [];
+  for (const it of items) for (const s of (it.sn || [])) if (!notes.includes(s)) notes.push(s);
+  return notes.find(s => /not stack/i.test(s)) || notes[0] || '';
+}
+// 📋 side panel — every ticked buff, grouped by stack slot, always on the right of the buff page
+function renderSide(){
+  const side = document.getElementById('bside'); if (!side) return;
+  side.classList.toggle('open', !!BSIDE);
+  const st = bStack(), keys = Object.keys(st).sort((a, b) => BSLOT_ORDER.indexOf(a) - BSLOT_ORDER.indexOf(b));
+  let n = 0, total = 0;
+  const bad = keys.filter(g => st[g].length > 1);
+  for (const g of keys) for (const it of st[g]){ n++; total += bPrice(it); }
+  const btnN = document.getElementById('btrackn'); if (btnN) btnN.textContent = n ? String(n) : '';
+  const ttl = document.getElementById('btrackbtn');
+  if (ttl) ttl.title = (n ? n + ' buff' + (n === 1 ? '' : 's') + ' tracked' : 'Nothing tracked yet') + ' — show / hide the 📋 side panel';
+  const bn = document.getElementById('bside-n');
+  if (bn) bn.textContent = n ? n + ' buff' + (n === 1 ? '' : 's') + ' · ' + keys.length + ' slot' + (keys.length === 1 ? '' : 's') : '';
+  const body = document.getElementById('bside-body');
+  if (body){
+    body.innerHTML = keys.length ? keys.map(g => {
+      const items = st[g].slice().sort((a, b) => bPrice(b) - bPrice(a) || a.n.localeCompare(b.n));
+      const conf = items.length > 1, note = conf ? bStackNote(items) : '';
+      return `<div class="bside-sec${conf ? ' warn' : ''}">${conf ? '⚠ ' : ''}${esc(BSLOT[g] || g)}${conf ? ' — only the last used applies' : ''}</div>` +
+        items.map(it => {
+          const p = bPrice(it);
+          return `<div class="bside-row" data-bside="${esc(it.id)}" title="${esc(it.n)} — click to untick">` +
+            `<span class="n">${esc(it.n)}</span><span class="d">${esc(it.dur)}</span>` +
+            (p ? `<span class="p">${fmtShort(p)}</span>` : '') + `<span class="x">✕</span></div>`;
+        }).join('') +
+        (note ? `<div class="bside-note"><b>※</b> ${esc(note)}</div>` : '');
+    }).join('') : `<div class="bside-empty">No buff tracked yet.<br>Tick a buff on the left — it shows up here,<br>grouped by stack slot.</div>`;
+  }
+  const foot = document.getElementById('bside-foot');
+  if (foot) foot.innerHTML = n
+    ? `<span>${n} buff${n === 1 ? '' : 's'} · ${keys.length} slot${keys.length === 1 ? '' : 's'} · ` +
+      (bad.length ? `<span class="warn">⚠ ${bad.length} conflict${bad.length === 1 ? '' : 's'}</span>` : 'all stack ✔') + `</span>` +
+      (total ? `<br>Total <span class="tot">${fmtFull(total)}</span> silver` : '')
+    : '';
+}
+function bSideCopy(){
+  const st = bStack(), keys = Object.keys(st).sort((a, b) => BSLOT_ORDER.indexOf(a) - BSLOT_ORDER.indexOf(b));
+  if (!keys.length){ toast('📋 Nothing tracked yet'); return; }
+  const lines = [];
+  for (const g of keys){
+    lines.push('— ' + (BSLOT[g] || g) + ' —');
+    for (const it of st[g]) lines.push(it.n + ' (' + it.dur + ')');
+  }
+  const text = lines.join('\n');
+  const ok = () => toast('📋 Copied ' + Object.keys(BCHK).length + ' tracked buff' + (Object.keys(BCHK).length === 1 ? '' : 's'));
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch {} ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fb); else fb();
+}
+
 function renderBuffs(){
   const box = document.getElementById('blist'); if (!box) return;
   const kinds = document.getElementById('bkinds');
@@ -2394,18 +2736,22 @@ function renderBuffs(){
     const p = bPrice(it), on = !!BCHK[it.id];
     const statMode = (BSORT === 'stat' && BSTAT), pveMode = (BSORT === 'pve');
     const stv = statMode ? bStatText(it, BSTAT) : (pveMode ? ('⚔ ' + pveScore(it)) : '');
-    const tip = p ? `${it.n} — ${fmtFull(p)} silver on the Central Market · click to tick / untick`
-                  : `${it.n} — no Central Market price yet (press ⟳ prices) · click to tick / untick`;
+    const sn = (it.sn && it.sn.length) ? ' · ※ ' + (it.sn.find(x => /not stack/i.test(x)) || it.sn[0]) : '';
+    const tip = (p ? `${it.n} — ${fmtFull(p)} silver on the Central Market · click to tick / untick`
+                   : `${it.n} — no Central Market price yet (press ⟳ prices) · click to tick / untick`) + sn;
     return `<div class="brow${on ? ' on' : ''}${confIds.has(it.id) ? ' conf' : ''}" data-id="${esc(it.id)}" title="${esc(tip)}">` +
       `<span class="bchk">${on ? '✔' : ''}</span>` +
+      `<img class="iico bico" data-ico="${esc(it.id)}" alt="">` +
       `<span class="bmain"><span class="bn"><span class="bname">${esc(it.n)}</span><i class="bkind">${esc(it.k)}</i><span class="bdur">${esc(it.dur)}</span></span>` +
       `<span class="beff">${esc(it.e)}</span></span>` +
       ((statMode || pveMode) ? `<span class="bstv${pveMode ? ' pve' : ''}${stv ? '' : ' no'}"${pveMode ? ` data-pve="${esc(it.id)}" title="${esc(pveBreakText(it))} — click to see the maths"` : ''}>${stv ? esc(stv) : '—'}</span>` : '') +
       `<span class="bcost${p ? '' : ' none'}">${p ? fmtShort(p) : '—'}</span>` +
+      `<span class="bchart" data-chart="${esc(it.id)}" data-cname="${esc(it.n)}" title="📈 90-day price history + order book">📈</span>` +
       `<span class="bcra" data-craft="1" title="Open its recipe in the crafting tab">🔨</span></div>`;
   }).join('') : `<div class="bempty">No buff matches “${esc(BQ)}”${BKIND !== 'All' ? ' in ' + esc(BKIND) : ''}${BSORT === 'stat' && BONLY && BSTAT ? ' with ' + esc(BSTAT) : ''}.</div>`;
   renderPve();
   renderProfile();
+  renderSide();
 }
 
 // ── ⚔ PvE loadout: one buff per slot, candidates sorted by the PvE score ──
@@ -2458,10 +2804,11 @@ function renderProfile(){
              `<span class="sb"><b>${esc(it.n)}</b> <i>· ${esc(it.dur)}${bPrice(it) ? ' · ' + fmtShort(bPrice(it)) : ''}</i></span></div>`;
     }
     // two buffs fighting for the same slot → only the last one used applies
+    const note = bStackNote(items);
     return `<div class="bslot bad"><span class="sl">${esc(BSLOT[g] || g)} ⚠</span>` +
            `<span class="sb"><b>${items.length} ticked — only the last used applies:</b> ` +
            items.map((it, k) => `<b>${esc(it.n)}</b>${(k < items.length - 1 ? ', ' : ' ')}<button class="bkeep" type="button" data-keep="${esc(it.id)}" data-slot="${esc(g)}" title="Keep only this one in this slot">keep</button> `).join('') +
-           `</span></div>`;
+           `</span>` + (note ? `<div class="bnote"><b>※</b> ${esc(note)}</div>` : '') + `</div>`;
   }).join('');
   box.innerHTML =
     `<div class="bphead"><span>🧬 Stack profile</span>` +
@@ -2477,6 +2824,7 @@ function openBuffs(){
   const v = document.getElementById('bview'); if (!v) return;
   v.classList.add('on');
   renderBuffs();
+  const sd = document.getElementById('bside'); if (sd) sd.classList.toggle('open', !!BSIDE);
   let stale = true;
   try { const c = JSON.parse(localStorage.getItem('bdo.buffmk') || 'null'); stale = !c || Date.now() - (c.ts || 0) > 12 * 3600e3; } catch { stale = true; }
   if (stale) bMarketRefresh(true);
@@ -2531,6 +2879,7 @@ async function bMarketRefresh(silent){
     BCHK = {};
     let n = 0, tot = 0;
     for (const slot of PVE_SLOTS){ const c = pveCands(slot); if (c.length){ BCHK[c[0].id] = 1; n++; tot += bPrice(c[0]); } }
+    BSIDE = true; bSaveSide();
     bSaveChk(); renderBuffs();
     toast('⚔ PvE loadout — best in ' + n + ' slot' + (n === 1 ? '' : 's') + (tot ? ' · ' + fmtFull(tot) + ' silver' : ''));
   });
@@ -2545,6 +2894,10 @@ async function bMarketRefresh(silent){
       BPWHY = (BPWHY === id0) ? '' : id0;
       renderBuffs();
       const w = document.getElementById('bpve-why'); if (w) w.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (e.target.closest('.bchart')){                  // 📈 → 90-day history + order book
+      openPrice(row.dataset.id, (BUFFS.find(x => x.id === row.dataset.id) || {}).n || '');
       return;
     }
     if (e.target.closest('.bcra')){                    // 🔨 → open that buff's recipe
@@ -2587,6 +2940,18 @@ async function bMarketRefresh(silent){
   });
   const pclr = document.getElementById('bprof-clear');
   if (pclr) pclr.addEventListener('click', () => { BCHK = {}; bSaveChk(); renderBuffs(); });
+  // 📋 tracked-buffs side panel
+  const tb = document.getElementById('btrackbtn');
+  if (tb) tb.addEventListener('click', () => { BSIDE = !BSIDE; bSaveSide(); renderSide(); });
+  const scl = document.getElementById('bside-close');
+  if (scl) scl.addEventListener('click', () => { BSIDE = false; bSaveSide(); renderSide(); });
+  const scp = document.getElementById('bside-copy');
+  if (scp) scp.addEventListener('click', bSideCopy);
+  const sbody = document.getElementById('bside-body');
+  if (sbody) sbody.addEventListener('click', (e) => {
+    const row = e.target.closest ? e.target.closest('.bside-row') : null; if (!row) return;
+    delete BCHK[row.dataset.bside]; bSaveChk(); renderBuffs();
+  });
 })();
 
 /* ── radial wheel (compact mode) ────────────────────────────────── */
@@ -3707,11 +4072,13 @@ function cardHTML(g){
   return `<div class="card" data-id="${esc(r.id)}" data-key="${esc(g.key)}">
     <div class="top">
       <button class="favbtn ${fav ? 'on' : ''}" data-key="${esc(g.key)}" title="${fav ? 'Remove from favorites' : 'Add to favorites'}">${fav ? '★' : '☆'}</button>
+      ${pid ? `<img class="iico cardico" data-ico="${esc(pid)}" alt="" title="${esc(r.n)}">` : ''}
       <div class="namewrap">
         <div class="name">${esc(r.n)}</div>
         ${pid && DESC[pid] ? `<button class="descbtn" data-oid="${esc(pid)}" data-name="${esc(r.n)}" title="Item description">${DESC_ICON}</button>` : ''}
         ${usedBy.length ? `<button class="usebtn" data-count="${usedBy.length}" title="Used in ${usedBy.length} recipe${usedBy.length > 1 ? 's' : ''} — click to list">${USE_ICON}<span class="n">${usedBy.length > 99 ? '99+' : usedBy.length}</span></button>` : ''}
       </div>
+      ${pid ? `<button class="pbtn cardchart" data-chart="${esc(pid)}" data-cname="${esc(r.n)}" type="button" title="📈 90-day price history + order book">📈</button>` : ''}
       <a class="extlink title" href="${rurl}" data-ext title="Recipe details on BDOCodex">↗</a>
       <span class="badge" style="background:${col}22;color:${col};border-color:${col}44" title="${esc(r.t)}">${esc(shortType(r.t))}</span>
       ${r.lv && r.lv !== 'Beginner 0' ? `<span class="badge lv" title="Required level: ${esc(r.lv)}">${esc(shortLv(r.lv))}</span>` : ''}
@@ -3792,7 +4159,7 @@ function matRowHTML(m, depth, path, mult){
   const canUse = uses.length > 0;
   return `<div class="matrow${mult > 1 ? ' scaled' : ''}" data-mid="${esc(id)}" data-name="${esc(m.n)}" data-depth="${depth}" data-path="${esc(path.join(','))}" data-need="${shown}" data-mult="${mult}">
     <div class="mat">
-      <span class="dot"></span><span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
+      <span class="dot"></span>${id ? `<img class="iico mico" data-ico="${esc(id)}" alt="">` : ''}<span class="qty"${mult > 1 ? ` title="${esc(m.qr || m.q || 1)} × ${mult} crafts"` : ''}>${esc(shown)}</span>
       <span class="mname">${esc(m.n)}</span>
       ${bld ? `<span class="msub" title="Blood group — any of these can replace ${esc(m.n)}: ${esc(bld.join(', '))}">or ${esc(bld.join(', '))}</span>` : ''}
       ${id && DESC[id] ? `<button class="descbtn" data-mat="1" data-oid="${esc(id)}" data-name="${esc(m.n)}" title="Item description">${DESC_ICON}</button>` : ''}
@@ -4124,6 +4491,8 @@ function onListClick(e){
     }
     return;
   }
+  const cch = e.target.closest ? e.target.closest('.cardchart') : null;
+  if (cch){ openPrice(cch.dataset.chart, cch.dataset.cname || ''); return; }
   // "Show all N recipes" inside an expanded panel
   const sa = e.target.closest('.showall');
   if (sa){

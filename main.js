@@ -861,6 +861,141 @@ ipcMain.handle('market:prices', async (_e, ids) => {
   return out;
 });
 
+// ── 📈 price history (90 days) + order book — same arsha.io cache, different endpoints ─────────────
+// GetMarketPriceInfo → { history: { epochMs: price } } ; GetBiddingInfoList → { orders: [{price, sellers, buyers}] }
+const MK_CACHE = new Map();     // key → { ts, data }
+function mkRegion(){
+  return String((settings && settings.marketRegion) || process.env.BDO_MARKET_REGION || 'na').toLowerCase();
+}
+async function arshaCached(pathname, ttlMs){
+  const key = mkRegion() + '|' + pathname;
+  const hit = MK_CACHE.get(key);
+  if (hit && Date.now() - hit.ts < ttlMs) return hit.data;
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(`https://api.arsha.io/v2/${encodeURIComponent(mkRegion())}/${pathname}`,
+      { signal: ctl.signal, headers: { Accept: 'application/json', 'User-Agent': 'BDOSelfCompagnon (overlay)' } });
+    clearTimeout(to);
+    if (!r.ok) return hit ? hit.data : null;
+    const j = await r.json();
+    MK_CACHE.set(key, { ts: Date.now(), data: j });
+    return j;
+  } catch { return hit ? hit.data : null; }
+}
+ipcMain.handle('market:history', async (_e, id, sid) => {
+  const item = String(id || '').replace(/[^\d]/g, '');
+  if (!item) return null;
+  const j = await arshaCached(`GetMarketPriceInfo?id=${item}&sid=${+sid || 0}&lang=en`, 6 * 3600e3);
+  if (!j) return null;
+  const h = j.history || {};
+  const points = Object.keys(h)
+    .map(k => [+k, +h[k]])
+    .filter(p => isFinite(p[0]) && isFinite(p[1]) && p[1] > 0)
+    .sort((a, b) => a[0] - b[0]);
+  return { id: item, name: j.name || '', points };
+});
+ipcMain.handle('market:orders', async (_e, id, sid) => {
+  const item = String(id || '').replace(/[^\d]/g, '');
+  if (!item) return null;
+  const j = await arshaCached(`GetBiddingInfoList?id=${item}&sid=${+sid || 0}&lang=en`, 10 * 60e3);
+  if (!j) return null;
+  const orders = (j.orders || [])
+    .map(o => ({ price: +o.price || 0, sellers: +o.sellers || 0, buyers: +o.buyers || 0 }))
+    .filter(o => o.price > 0)
+    .sort((a, b) => b.price - a.price);
+  return { id: item, name: j.name || '', orders };
+});
+
+// ── 🖼 item icons + tooltips (api.blackdesertmarket.com — free, no key) ─────────────────────────────
+// /item/{id}/icon → PNG (cached on disk under userData/icons so a restart needs no network)
+// /item/{id}/{enh}/tooltip → { name, category, weight, sections:[{id,name,values}] }
+const ICON_MEM = new Map();     // id → data URL
+const TIP_MEM = new Map();      // "id:enh" → simplified tooltip
+function iconDir(){
+  const d = path.join(app.getPath('userData'), 'icons');
+  try { fs.mkdirSync(d, { recursive: true }); } catch { /* ignore */ }
+  return d;
+}
+async function fetchIcon(id){
+  if (ICON_MEM.has(id)) return ICON_MEM.get(id);
+  const file = path.join(iconDir(), id + '.png');
+  try {
+    if (fs.existsSync(file)){
+      const d = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64');
+      ICON_MEM.set(id, d); return d;
+    }
+  } catch { /* ignore */ }
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch(`https://api.blackdesertmarket.com/item/${id}/icon`,
+      { signal: ctl.signal, headers: { Accept: 'image/png', 'User-Agent': 'BDOSelfCompagnon (overlay)' } });
+    clearTimeout(to);
+    if (!r.ok) return '';
+    const ct = String(r.headers.get('content-type') || '');
+    if (!/^image\//.test(ct)) return '';
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 60 || buf.length > 500000) return '';
+    try { fs.writeFileSync(file, buf); } catch { /* ignore */ }
+    const d = 'data:' + ct.split(';')[0] + ';base64,' + buf.toString('base64');
+    ICON_MEM.set(id, d); return d;
+  } catch { return ''; }
+}
+ipcMain.handle('item:icons', async (_e, ids) => {
+  const list = (Array.isArray(ids) ? ids : [ids]).map(String).filter(x => /^\d+$/.test(x)).slice(0, 60);
+  const out = {};
+  const queue = [];
+  for (const id of list){
+    if (ICON_MEM.has(id)){ out[id] = ICON_MEM.get(id); continue; }
+    queue.push(id);
+  }
+  if (queue.length){                      // 6 requests at a time — 30 icons paint in ~1.5 s instead of 8 s
+    let qi = 0;
+    const worker = async () => {
+      while (qi < queue.length){
+        const id = queue[qi++];
+        const d = await fetchIcon(id);
+        if (d) out[id] = d;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, queue.length) }, worker));
+  }
+  return out;
+});
+ipcMain.handle('item:tooltip', async (_e, id, enh) => {
+  const item = String(id || '').replace(/[^\d]/g, '');
+  if (!item) return null;
+  const e0 = Math.max(0, parseInt(enh, 10) || 0);
+  const key = item + ':' + e0;
+  if (TIP_MEM.has(key)) return TIP_MEM.get(key);
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://api.blackdesertmarket.com/item/${item}/${e0}/tooltip`,
+      { signal: ctl.signal, headers: { Accept: 'application/json', 'User-Agent': 'BDOSelfCompagnon (overlay)' } });
+    clearTimeout(to);
+    if (!r.ok) return null;
+    const j = await r.json();
+    const d = j && j.data;
+    if (!d) return null;
+    const secs = Array.isArray(d.sections) ? d.sections : [];
+    const val = (s) => (s && Array.isArray(s.values) ? s.values.join(' ') : '');
+    const out = {
+      id: item, name: String(d.name || ''),
+      category: String(d.category || '').replace(/^[\s\-]+/, '').trim(),
+      weight: String(d.weight || ''),
+      desc: val(secs.find(s => s.id === 'description')),
+      price: val(secs.find(s => s.id === 'price')),
+      trade: String((secs.find(s => s.id === 'personalTransaction') || {}).name || ''),
+      sections: secs.filter(s => !['description', 'price', 'personalTransaction'].includes(s.id))
+        .slice(0, 4).map(s => ({ n: String(s.name || ''), v: val(s) })),
+    };
+    TIP_MEM.set(key, out);
+    return out;
+  } catch { return null; }
+});
+
 // ── 🔌 Twitch chat integration ───────────────────────────────────────────────────────
 // Device-code login (public client, no secret) → IRC over WebSocket (chat:read + chat:edit).
 // Viewer commands:  !price <item>   !recipe <item>   !loot

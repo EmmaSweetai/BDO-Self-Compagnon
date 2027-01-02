@@ -106,6 +106,27 @@ def parse_effects(text):
     return ' · '.join(lines)[:300]
 
 
+def parse_stack_notes(text):
+    """The game's own stacking rules — the ※ lines that talk about stacking.
+       e.g. '※ However, Combat & Skill EXP 555% Scrolls do not stack with Combat & Skill EXP 530% Scrolls.'
+            '※ Draught effects do not stack with other elixir/draught effects, except with perfumes, …'"""
+    out = []
+    for ln in text.split('\n'):
+        ln = ln.strip()
+        if not ln.startswith('※'):
+            continue
+        body = re.sub(r'^※\s*', '', ln)
+        body = re.sub(r'\s+', ' ', body).strip()
+        if 'tack' not in body:            # stack / Stacks / do not stack
+            continue
+        if not body or body in out:
+            continue
+        out.append(body[:190])
+        if len(out) >= 3:
+            break
+    return out
+
+
 def main():
     recs = json.load(open(REC, encoding='utf-8'))['recipes']
     desc = json.load(open(DESC, encoding='utf-8'))
@@ -130,9 +151,10 @@ def main():
         if not e:
             continue
         k = kind_of(name)
+        sn = parse_stack_notes(t)
         items.append({'id': i, 'n': name, 'k': k, 'g': group_of(k, name),
                       'dur': re.sub(r'\s+', ' ', dur.group(1)).strip(),
-                      'e': e, 'st': parse_stats(e)})
+                      'e': e, 'st': parse_stats(e), **({'sn': sn} if sn else {})})
     items.sort(key=lambda x: (x['k'], x['n']))
     json.dump({'count': len(items),
                'source': 'data/descriptions.json — recipe outputs with "- Effects:" + "- Duration:"',
@@ -141,6 +163,9 @@ def main():
     ks = collections.Counter(x['k'] for x in items)
     print('buffs written: %d (skipped %d: event/ring/tool)' % (len(items), dropped), dict(ks))
     print('  stack slots:', dict(collections.Counter(x['g'] for x in items)))
+    print('  buffs with a game stack note (sn):', sum(1 for x in items if x.get('sn')))
+    for x in items:
+        if x['g'] == 'scroll': print('   scroll note:', x['n'], '|', ' / '.join(x.get('sn', [])))
     stats = collections.Counter(st['s'] for x in items for st in x['st'])
     print('  stats (%d):' % len(stats), ', '.join('%s×%d' % (k, v) for k, v in stats.most_common(12)))
     for k in ('Elixir', 'Draught', 'Perfume', 'Meal', 'Food', 'Misc'):

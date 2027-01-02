@@ -268,6 +268,24 @@ Every hotkey can be rebound in **⚙ Settings → ⌨ Keybinds**: click a combo,
   HP Recovery on Critical Hits ×0.2, Fixed Damage on Crit/Back hits ×0.4, MP/WP/SP Recovery ×0.002,
   Weight Limit ×0.01, Combat EXP ×0.15 / Skill EXP ×0.08; region AP (Kamasylvia/Edania) ×1; PvP-only lines
   (Extra AP Against Adventurers/Humans) and life-skill lines score 0.
+- **📋 Tracked side panel**: the header button `📋 N` (N = ticked buffs) slides a panel in from the right
+  of the buff page — every ticked buff grouped by stack slot (Food / Meal · Elixir / Draught · Perfume ·
+  EXP scroll · Whale tendon · Mercenary · Extra), each row with its duration and price, a `✕` at the end
+  to untick it, a slot marked `⚠ … — only the last used applies` when two buffs fight for it, and the
+  footer totals (`8 buffs · 7 slots · ⚠ 1 conflict` / `all stack ✔` + total silver). `⧉` copies the list
+  (`— Elixir / Draught —` header + `Name (20 min)` lines). `⚔ auto-pick best` opens the panel with your
+  loadout; Esc closes the panel first, a second Esc closes the page. Open state in `bdo.bside`.
+- **Readable dropdowns**: the loadout pickers are one column now (full `Name · ⚔ score` option text, 10.4 px,
+  ~330 px wide), the sort-by-stat picker is 10.6 px and fills its row, and every `<select>` sets
+  `color-scheme: dark` (light skin → light) with explicit `option` colours — the Windows popup used to come
+  up as a white list with pale text.
+- **The game's own stack notes (`sn`)**: `build_buffs.py` also reads the `※ … stacks …` lines of each item
+  text (58 buffs have one). A conflicted slot now shows the sentence that explains it, in the profile and
+  in the side panel — the four EXP scrolls share one slot, and the text says why:
+  `530% (180 min)` → `※ However, the effects of this item do not stack with Combat & Skill EXP 530% Scroll
+  (60 min) and [Event] 530 Times Sweet Cake.`; `555%` → `※ … Combat & Skill EXP 555% Scrolls do not stack
+  with Combat & Skill EXP 530% Scrolls.` (they *do* stack with Combat/Skill EXP from food, elixirs and
+  other buffs, which is why they are their own slot). Row tooltips carry the note too.
 - **Stats are read cleanly**: `build_buffs.py` parses **71** distinct stats out of the effect text, no
   buff is left without one, and the flat lines the `+N` pattern cannot read are covered too — `Recover N
   HP on Hits` → HP Recovery on Hits, `Recover N HP` → HP Recovery, `Deal N Fixed Damage on Critical Hits`
@@ -403,6 +421,25 @@ yes, `25` vs `165` no — those stay separate). **7,978 → 6,896 recipes** (306
 Simple Alchemy 558 · Heating 224 · Grinding 117 · Cooking 77 · Guild Processing 41 · Drying 20 · Simple
 Cooking 17 · Manufacture 15 · Alchemy 13). Examples: Oatmeal 2→1, Honeycomb Cookie 7→4, Beer 3→2,
 [Guild] Parchment 5→2. `build_data.py` runs it automatically after scraping.
+
+### 📈 Price modal, 🖼 item icons, item tooltips (arsha.io + api.blackdesertmarket.com)
+
+- **📈 90-day price + order book**: click the 📈 on a recipe card (next to ↗) or the 📈 on a buff row. The
+  modal shows the item icon, name, `Last / Sold at / Min / Max / Base / Stock`, an SVG line chart of the
+  last **90 days** (`GetMarketPriceInfo` → `{history:{epochMs:price}}`, min/max + date labels), the
+  **order book** (`GetBiddingInfoList` → `{orders:[{price,sellers,buyers}]}`) as seller (red) / buyer
+  (green) bars with the head-count, and the description + weight + category + base price
+  (`api.blackdesertmarket.com/item/{id}/0/tooltip`). Esc / ✕ / clicking the backdrop closes it. New IPC:
+  `market:history` (6 h cache) and `market:orders` (10 min cache), both arsha.io with the same region as
+  the prices (`settings.marketRegion`, default `na`).
+- **🖼 Item icons**: recipe cards (24 px), every material row (15 px) and every buff row (18 px) get the
+  real item icon — `<img class="iico" data-ico="<itemId>">` filled by `item:icons` (main fetches
+  `api.blackdesertmarket.com/item/{id}/icon`, caches the PNG in `userData/icons/<id>.png`, 6 parallel
+  requests per batch). Lazy: a MutationObserver finds new icons and an IntersectionObserver only asks for
+  the ones that scroll into view (24 per call), so a 230-row buff list never fires 230 requests at once.
+- **Item tooltip on hover**: hover any icon → the `#tip` card with the item's name, category, weight,
+  description and base price (`item:tooltip`, cached per item in memory). The ⓘ button still shows the
+  local BDOCodex text.
 
 ## Data
 
